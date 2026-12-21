@@ -1,0 +1,432 @@
+import {anchors} from './rig-data.js'
+import {T,v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
+import {crew,figure} from './figures.js'
+import {firstWind} from './wind.js'
+import {rigCrew} from './joints.js'
+import {detailSlot,chooseDetail} from './closeup.js'
+import {wishes,themes} from './crew-effects.js'
+import {menus,acts,tune,pitches,duration,perform} from './duet-score.js'
+import {stageLights,starButtons,winner} from './friend-lights.js'
+
+const journal='noel.orbit.play.v1'
+const title=id=>id<0?'床头熊':crew[id][0]
+const blink=t=>Math.max(0,1-Math.abs((t+1.44)%3.24-.123)/.123)
+const ease=(x,t,dt)=>x+(t-x)*(1-Math.exp(-dt*12))
+export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
+ const notes=crew.map(()=>0)
+ try{
+  const data=JSON.parse(localStorage.getItem(journal)||'[]')
+  for(let i=0;i<notes.length;i++)if(album.seen.has(i)&&Number.isInteger(data?.[i]))notes[i]=data[i]&15
+ }catch{}
+ // The near layer has its own depth buffer pass. A wall or a raised drawer cannot hide a held friend.
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.025,850)
+ scene.add(new T.HemisphereLight(0xfff8f3,0xfbd5d7,1.29))
+ add(scene,new T.DirectionalLight(0xfff2e6,1.69),-3,5,4)
+ add(scene,new T.DirectionalLight(0x95e6ff,2.16),4,2,-2)
+ add(scene,new T.DirectionalLight(0xffbc77,1.24),-4,.8,-3)
+ const fx=wishes(scene,true),lights=stageLights(scene),buttons=starButtons(scene),crown=winner(scene)
+ const lens=Math.tan(PI*camera.fov/360)
+ let distance=2.22,width=0,height=0,halfX=0,halfY=0
+ function resize(w,h){
+  width=w;height=h
+  camera.aspect=w/h
+  distance=Math.max(2.22,.405/(lens*camera.aspect))
+  halfY=lens*distance;halfX=halfY*camera.aspect
+  camera.position.z=distance;camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
+ }
+ resize(1280,720)
+ let main=null,guest=null,food=null,held=null
+ let time=0,age=0,mode='idle',stars=0,note=-1,touch=0,petCount=0,petSide=1,celebrate=0
+ let hint='',hintLeft=0,beat=-1,combo=0,duetHit=0,duetMark=0,songLeft=0,songNote=-1
+ let angle=0,tilt=0,facing=0,tilting=0,viewX=0,viewY=0,fave=false
+ const profile=()=>acts[main.id]
+ const name=()=>main?title(main.id):''
+ function say(s,seconds=2.4){hint=s;hintLeft=seconds}
+ function earn(flag){
+  if(!held||!album.seen.has(main.id))return
+  const i=main.id
+  if(notes[i]&flag)return
+  notes[i]|=flag
+  try{localStorage.setItem(journal,JSON.stringify(notes))}catch{}
+  if(notes[i]===15){
+   celebrate=2.65
+   play('gift')
+   say('四颗心都亮了 · 解锁星冠',3.3)
+  }
+ }
+ function actor(id){
+  const root=group(scene)
+  let doll,rig
+  if(id>=0){
+   doll=figure(id)
+   if(id<firstWind)rig=rigCrew(doll,id)
+  }else{
+   doll=new T.Group()
+   const host=bear.clone();host.userData={}
+   host.position.set(0,-.278,-.039);host.rotation.set(0,0,0);host.scale.setScalar(1.1)
+   doll.add(host)
+  }
+  const h=doll.userData.height||.663
+  root.add(doll)
+  const mouth=id<0?v(0,.06,.22):id>=firstWind?v(0,.035,.183):v(...anchors[id].mouth).multiplyScalar(.000196).multiplyScalar(doll.children[0].scale.x).add(doll.children[0].position)
+  const detail=id<0?null:detailSlot(doll,id,rig)
+  return {id,root,doll,rig,detail,h,mouth,dispose(){detail?.dispose();rig?.dispose();root.removeFromParent()}}
+ }
+ // Keep the held render and its floor counterpart in the same 01 outfit.
+ // Each previously opened box remains independent until that toy is recalled.
+ function syncMelody(){
+  if(main?.id!==0&&guest?.id!==0)return
+  const replace=previous=>{
+   const current=actor(0)
+   current.root.position.copy(previous.root.position)
+   current.root.quaternion.copy(previous.root.quaternion)
+   current.root.scale.copy(previous.root.scale)
+   previous.dispose()
+   return current
+  }
+  if(main?.id===0){
+   main=replace(main)
+   syncHeldMelody()
+  }
+  if(guest?.id===0)guest=replace(guest)
+ }
+ function syncHeldMelody(){
+  if(main?.id!==0||held?.type!=='toy'||held.id!==0)return
+  const loose=held.o.children[0]
+  if(!!loose.userData.flower===!!main.doll.userData.flower)return
+  loose.removeFromParent()
+  held.o.add(figure(0))
+ }
+ function clearSnack(){
+  if(!food)return
+  if(!food.done)food.item.o.visible=true
+  food.o.removeFromParent();food=null
+ }
+ function clearGuest(){guest?.dispose();guest=null}
+ function leave(){
+  if(!main)return
+  held.o.visible=true
+  clearSnack();clearGuest();main.dispose()
+  for(const b of buttons)b.o.visible=false
+  main=held=null;fx.clear();lights.clear();crown.visible=false;mode='idle'
+ }
+ function enter(b){
+  leave()
+  if(!b||b.type!=='toy')return
+  held=b;held.o.visible=false
+  main=actor(b.id)
+  syncHeldMelody()
+  angle=tilt=facing=tilting=viewX=viewY=touch=time=age=petCount=stars=celebrate=combo=songLeft=0
+  mode='idle';note=-1
+  say('拖动头部摸摸 · 拖动身体转身',4)
+  step(0)
+ }
+ function reset(next){
+  if(mode==='duet')clearGuest()
+  clearSnack();fx.clear()
+  for(const b of buttons)b.o.visible=false
+  age=stars=0;mode=next;hintLeft=0;beat=-1;songLeft=0
+  angle=((angle%tau)+tau*1.5)%tau-PI
+  facing=tilting=0
+ }
+ function emit(which=main,kind=0,count=5,color=0xffc066,strength=1,x=.23,y=.195,z=.17){
+  const p=which.root.position.clone().add(v(x,y,z).multiplyScalar(which.root.scale.x))
+  lights.puff(p,kind,count,color,strength)
+ }
+ function like(which=main,s=1){
+  for(const part of [-1,1]){
+   emit(which,0,Math.ceil(3*s),0xff6a92,s,part*.235,.162,.08)
+   emit(which,1,Math.ceil(7*s),0xffd665,s,part*.24,.14,.08)
+  }
+ }
+ function pet(side=0){
+  if(!main)return
+  if(mode==='eat'&&age<1.15)return
+  if(mode==='pet'&&age<.27){if(side)petSide=side;return}
+  if(mode!=='pet'&&mode!=='idle')reset('pet')
+  petCount=time-touch<2.2?petCount+1:1
+  petSide=side||-petSide;touch=time;age=0;mode='pet';facing=tilting=0
+  if(petCount%3===0){
+   like(main,1.45);play('heart')
+   say(name()+' 贴了贴你的手')
+  }else{
+   emit(main,0,3,0xff94bf,.76,.211*petSide,.184)
+   emit(main,1,7,0xffc387,.83,.244*petSide,.17)
+   play(petCount%2?659.26:783.99)
+   say('再摸摸看 · 连续三次有回应',1.72)
+  }
+  earn(1)
+ }
+ function twist(dx,dy,who=0){
+  if(!main)return
+  if(who&&guest){guest.angle=(guest.angle||0)+dx*.014;return}
+  facing+=dx*.014;tilting=clamp(tilting+dy*.006,-.84,.84)
+  if(mode==='idle')say('转一转看背面 · 点合影定格',1.6)
+ }
+ function look(x,y){viewX=x;viewY=y}
+ function stocks(){
+  const result=menus.map(()=>0)
+  for(const item of pantry)if(item.o.visible)result[menus.indexOf(item.name)]++
+  return result
+ }
+ function feed(index){
+  if(!main||mode==='eat'&&age<1.19)return false
+  if(index==null)index=profile()[1]
+  const item=typeof index==='object'?index:pantry.find(i=>i.name===menus[index]&&i.o.visible)
+  if(!item||!pantry.includes(item)||!item.o.visible){
+   say('这个口味吃完了 · 图鉴可补充礼盒');return false
+  }
+  reset('eat')
+  const o=item.o.clone()
+  o.visible=true;o.userData={};scene.add(o)
+  item.o.visible=false
+  food={o,item,kind:item.kind,name:item.name}
+  fave=item.name===menus[profile()[1]]
+  say('尝一口'+item.name+'…',.89)
+  play(523.25)
+  showSnack(0)
+  return true
+ }
+ function showSnack(t){
+  const {o,kind}=food
+  const p=smooth((t-.14)/.67),q=1-smooth((t-.75)/.239),r=main.root
+  const end=main.mouth.clone().multiplyScalar(r.scale.x).add(r.position)
+  o.position.set((1-p)*.322+end.x*p,end.y-.225*(1-p)+.108*sin(p*PI)-.052*q,(1-p)*.36+(end.z+.017)*p)
+  o.rotation.set(kind===1?.18:.54,(kind===1?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
+  o.scale.setScalar(Math.max(.00001,q*smooth((t+.02)/.22)*(.82+.14*sin(t*7))))
+  o.visible=q>.005
+  if(t>=.86&&!food.done){
+   food.done=true
+   play(fave?'heart':'bell')
+   if(fave){
+    like(main,1.16);say('最喜欢的'+food.name+'！',2.1);earn(2)
+   }else{
+    emit(main,1,12,0xffefb9,1,.18,.07,.25)
+    say('好吃！最喜欢的是'+menus[profile()[1]],2.7)
+   }
+  }
+ }
+ function launch(size=.67){
+  fx.launch(profile()[2],main.root,main.root.position.clone().add(v(0,-.19,-.08)),size)
+ }
+ function talent(){
+  if(!main)return
+  if(mode==='show'||mode==='encore'){reset('idle');return}
+  reset('show');launch(.665)
+  play(profile()[2]===15?392:profile()[2]===11?'dream':'bell')
+ }
+ function tone(key,manual=true){
+  if(!main||main.id!==15||!['show','encore'].includes(mode)||key<0||key>7)return
+  note=key
+  if(manual){songLeft=1.12;songNote=key}
+  play(pitches[key],manual)
+  emit(main,2,manual?3:1,[0xe6baff,0xff90da,0x8ddfff,0xffe3a8][key%4],.78,(key-3.5)*.047,-.113,.233)
+ }
+ function collect(i){
+  if(!main||mode!=='show'||i<0||i>2||stars&(1<<i))return
+  const p=buttons[i].o.position.clone()
+  stars|=1<<i;buttons[i].o.visible=false
+  lights.puff(p,1,21,0xffdb74,.97)
+  const key=profile()[3][i]
+  if(main.id===15)tone(key);else play(pitches[key])
+  combo=.38;note=i
+  if(stars===7){
+   mode='encore';age=0;beat=-1;launch(.81)
+   like(main,.87);earn(4)
+   if([11,16,22].includes(main.id))events.shower()
+   if([0,3,13,17].includes(main.id))events.flurry()
+  }
+ }
+ function duet(){
+  if(!main)return
+  if(guest){reset('idle');play('bed');return}
+  reset('duet')
+  const id=[getBuddy(),album.last,...[...album.seen].reverse()].find(i=>i!==main.id&&album.seen.has(i))
+  guest=actor(id??-1)
+  guest.root.scale.setScalar(.0001)
+  duetHit=duetMark=0
+  play('gift')
+ }
+
+ function again(){
+  if(!guest||age<1.6)return
+  age=.53;duetHit=0;duetMark=0;guest.angle=0;facing=tilting=0
+  play(523.25)
+ }
+ function idle(i=0){
+  const t=time+i*.83
+  return {x:0,y:.011*sin(2.8*t),z:0,pitch:0,yaw:.076*sin(t*1.25),roll:.022*sin(t*1.7),
+   blink:blink(t),nod:.021*sin(t*3.1),turn:viewX*.12,lean:.022*sin(1.5*t),
+   arms:.026+.026*sin(t*3.14),lift:0,kick:0,ear:.032*sin(t*4.8),
+   wave:0,tail:.085*sin(t*3.9),wing:.07*(1+sin(t*5.2)),hat:0}
+ }
+ function pose(actor,p,scale=1,spin=0,tip=0){
+  const {root,id,h}=actor
+  root.position.set(p.x,p.y+.025-.43*(h-.59)*scale,p.z)
+  root.rotation.set(p.pitch+tip,p.yaw+spin,p.roll,'YXZ')
+  root.scale.setScalar(Math.max(.0001,scale))
+  if(id<0||id>=firstWind){
+   root.rotateZ(.69*p.lean)
+   root.rotateX(.64*p.nod)
+   root.rotateY(.44*p.turn)
+  }else{actor.rig.pose(p);actor.detail?.pose()}
+ }
+ function pair(t){
+  const arrive=smooth(t/.54),greet=smooth((t-.43)/.65)*(1-smooth((t-1.24)/.45))
+  const fall=smooth((t-1.7)/.62),dance=fall*(1-smooth((t-3.54)/.55))
+  const rhythm=sin((t-1.73)*8.45),k=Math.min(.858,halfX*1.42)
+  for(const [i,actor] of [main,guest].entries()){
+   const side=i?1:-1,p=idle(i),s=i?k*smooth((t-.067)/.421):1+(k-1)*arrive
+   p.x=side*k*(.313*arrive-.070*greet+.32*(i?1-arrive:0))
+   p.y+=.055*greet+.07*dance*Math.abs(rhythm)-.16*(i?1-arrive:0)
+   p.z=-.012+.025*side*dance*rhythm
+   p.yaw+=-side*(.235*arrive+.23*greet)+dance*rhythm*.19
+   p.roll+=side*.105*greet+.18*rhythm*dance
+   p.lean+=side*(.085*arrive+.028*dance)
+   p.arms+=.07+(.56+.24*rhythm)*dance
+   p.meet=-side*greet*1.16
+   p.nod+=.1*sin(PI*greet);p.tail=.19*sin(t*9)
+   p.kick+=dance*rhythm*.6;p.wing+=.6*greet
+   pose(actor,p,s,i?guest.angle||0:angle,i?0:tilt)
+  }
+  if(t>=.94&&!duetHit){
+   duetHit=1;play('heart')
+   lights.puff(v(0,.082,.286),0,8,0xff77af,.87)
+   lights.puff(v(0,.03,.265),1,20,0xffd976,1.12)
+   earn(8)
+  }
+  if(t>=1.85&&!duetMark){
+   duetMark=1
+   emit(main,1,18,0xffdf86,1.15,-.25)
+   emit(guest,1,18,0x82f0ff,1.15,.25)
+  }
+ }
+ function dance(t,dt){
+  const encore=mode==='encore',id=main.id
+  const p=perform(id,t,encore),intro=smooth(t/.33),scale=encore?.896:Math.min(.881,halfX*1.65)
+  const live=encore?1:intro
+  p.x*=live*clamp(halfX/.67);p.y=p.y*live-.055*live
+  p.yaw*=live;p.roll*=live;p.pitch*=live
+  const motif=profile()[2],part=Math.floor(t/.24)
+  if(beat!==part){
+   beat=part
+   if(id===15&&songLeft<=0)tone(tune[beat%16],false)
+   if(id!==15&&beat%4===1){
+    if(id===5||id===21)emit(main,3,7,0xffffff,1,.18,.11,.21)
+    else emit(main,1,7,themes[motif][1+(beat%3)],.92,beat%8===1?-.247:.247,.097)
+    if([3,9,17].includes(id))play(pitches[profile()[3][Math.floor(beat/4)%3]]*(id===3?2:1))
+   }
+   if(encore&&beat===1)play(id===15?392:'gift')
+   if(!encore&&beat>0&&beat%16===0)launch(.61)
+  }
+  if(id===15&&songLeft>0){
+   p.key=songNote;p.press=clamp(1-(1.12-songLeft)/.26)
+   p.turn+=.047*(songNote-3.5);p.nod+=p.press*.094
+  }
+  if(combo>0){
+   const b=sin(PI*combo/.38)
+   p.arms+=.62*b;p.ear+=.122*b;p.y+=.037*b
+   if(id!==15)p.lean+=(note-1)*.15*b
+  }
+  p.blink=Math.max(p.blink,blink(time))
+  pose(main,p,1+(scale-1)*live,angle,tilt)
+  // Keep all three targets outside the silhouette, including portrait aspect ratios.
+  for(let i=0;i<3;i++){
+   const {o,step}=buttons[i],side=i-1
+   o.visible=!encore&&!(stars&(1<<i))
+   if(!o.visible)continue
+   const z=.385,parallax=1-z/distance
+   const x=side*Math.min(.51,halfX*.775)
+   const y=side?.079+.037*cos(time*2+i):Math.min(.66*halfY,.524)+.017*sin(2.41*time)
+   o.position.set((x+.013*sin(2*time+i))*parallax,y*parallax,z)
+   const size=Math.min(1.08,halfX*1.47+.17)*(.94+.07*sin(5*time+i*2))*parallax
+   o.scale.setScalar(Math.max(.001,size*smooth((t-.098*i)/.285)))
+   step(time)
+  }
+  if(encore&&t>=duration){reset('idle');say('返场结束 · 再玩一次或拍张合影')}
+ }
+ function solo(t){
+  const p=idle(),id=main.id
+  const entering=1-smooth(time/.36)
+  p.y-=entering*.147;p.yaw-=.46*entering;p.pitch+=.115*entering
+  p.nod+=-.08*viewY
+  if(mode==='pet'){
+   const extra=petCount%3===0
+   const s=smooth(t/.15)*(1-smooth((t-(extra?.78:.53))/.47))
+   p.ear+=.115*sin(t*19)*s;p.tail=.41*sin(11*t)*s;p.blink=Math.max(p.blink,s)
+   p.lean+=petSide*.145*s;p.turn+=.097*petSide*s;p.nod-=(.12+.048*sin(t*12))*s
+   p.y+=.012*s;p.z+=s*(extra?.18:.052)
+   p.roll+=.069*s*petSide;p.arms+=.26*s;p.lift+=(extra?.87:.13)*s;p.wing+=s*.39
+   if(t>1.26)mode='idle'
+  }else if(mode==='eat'){
+   const bite=smooth((t-.27)/.53)*(1-smooth((t-1.08)/.33)),chew=smooth((t-.84)/.19)*(1-smooth((t-1.67)/.43))
+   p.nod+=.085*bite+.082*sin(18*t)*chew;p.ear+=.094*sin(t*15)*chew
+   p.blink=Math.max(p.blink,chew);p.turn=.22*sin(t*4)*bite
+   p.arms-=.18*bite;p.lift+=.85*bite+.17*chew
+   p.y+=.018*sin(18*t)*chew;p.tail+=.34*sin(16*t)*chew
+   if(fave){p.lean+=.14*chew;p.roll+=.14*sin(t*8)*chew;p.wing+=chew*.5}
+  }
+  const size=(1-.6*entering+.049*sin(PI*clamp(time/.47)))*Math.min(1.07,.659/main.h)
+  pose(main,p,size,angle,tilt)
+  if(food)showSnack(t)
+  if(mode==='eat'&&t>2.16){clearSnack();mode='idle'}
+ }
+ function step(dt){
+  if(!main)return
+  time+=dt;age+=dt
+  combo=Math.max(0,combo-dt);songLeft=Math.max(0,songLeft-dt)
+  celebrate=Math.max(0,celebrate-dt);hintLeft-=dt
+  angle=ease(angle,facing,dt);tilt=ease(tilt,tilting,dt)
+  if(guest)pair(age)
+  else if(mode==='show'||mode==='encore')dance(age,dt)
+  else solo(age)
+  crown.visible=notes[main.id]===15&&mode!=='show'&&mode!=='encore'&&(!guest||age>1.6)
+  if(crown.visible){
+   const r=main.root,peak=main.h-.278
+   crown.position.set(0,peak+.062+.011*sin(4*time),0).multiplyScalar(r.scale.x).applyQuaternion(r.quaternion).add(r.position)
+   crown.rotation.set(.21,time*1.17,.11)
+   crown.scale.setScalar(r.scale.x*(1+.28*sin(PI*celebrate/2.65)))
+  }
+  fx.step(dt,.15);lights.step(dt)
+ }
+ function point(o){
+  const k=distance/(distance-o.position.z)
+  return {x:o.position.x*k,y:o.position.y*k,r:o.scale.x*k}
+ }
+ function pick(nx,ny){
+  if(!main)return
+  const x=nx*halfX,y=ny*halfY
+  if(mode==='show')for(const [i,{o}] of buttons.entries())if(o.visible){
+   const b=point(o)
+   if(Math.hypot(x-b.x,y-b.y)<Math.max(halfY*46/height,.112*b.r))
+    return {label:'点亮星星 · '+'ZXC'[i],star:i,fn:()=>collect(i)}
+  }
+  for(const a of guest?[main,guest]:[main]){
+   const q=point(a.root),dx=(x-q.x)/q.r,dy=(y-q.y)/q.r
+   const head=dy>-.032,hw=a.id>=firstWind?.285:.264
+   if(Math.abs(dx)>(head?hw:.232)||dy<-.286||dy>a.h-.23)continue
+   if(a===guest)return {label:'再击一次掌 · '+title(guest.id),turn:1,fn:again}
+   return {label:head?'拖动摸头 · 单击抛出':'拖动转身 · 单击抛出',rub:head,turn:0,fn:held.o.userData.hot.fn}
+  }
+ }
+ function message(){
+  if(hintLeft>0)return hint
+  if(mode==='show')return '点亮三颗星星　'+[1,2,4].filter(k=>stars&k).length+'/3'
+  if(mode==='encore')return '三颗星点亮 · '+profile()[0]+'返场'
+  if(guest)return age<2?'和'+title(guest.id)+'击掌':'点右边的伙伴再击掌 · 可以合影'
+  if(notes[main.id]===15)return '星冠伙伴 · 四颗心已集齐'
+  return '最爱'+menus[profile()[1]]+' · 完成四项互动点亮星冠'
+ }
+ function reward(first,t){
+  say(first?'找到三次 · 合影解锁极光相框':'用时 '+t.toFixed(1)+' 秒 · 你又找到我了！',5.6)
+  launch(.69);lights.puff(v(0,.11,.12),1,43,0xffca8e,2.4)
+ }
+ return {scene,camera,resize,enter,leave,syncMelody,step,pet,twist,look,feed,stocks,talent,collect,duet,tone,again,pick,message,reward,
+  quality:q=>{fx.quality(q);chooseDetail(q)},flags:id=>notes[id]||0,
+  get fine(){return !!main?.detail?.ready},get on(){return !!main},get mode(){return mode},get id(){return main?.id??-1},
+  get guestId(){return guest?.id??null},get name(){return name()},get stars(){return stars},
+  get age(){return age},get title(){return name()+(guest?' × '+title(guest.id):'')},
+  get fav(){return main?profile()[1]:-1},get act(){return main?profile()[0]:''},
+  get key(){return main?.id===15&&['show','encore'].includes(mode)?note:-1}}
+}
+

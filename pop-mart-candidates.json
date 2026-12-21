@@ -1,0 +1,383 @@
+[
+  {
+    "name": "DIMOO × 皮克斯",
+    "series": "DIMOO WORLD × PIXAR",
+    "keywords": "搪胶毛绒挂件",
+    "pid": "8135",
+    "url": "https://www.popmart.com/us/products/8135/dimoo-world-%C3%97-pixar-series-vinyl-plush-pendant-blind-box",
+    "items": [
+      {
+        "name": "小米",
+        "en": "Remy",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "胡迪",
+        "en": "Woody",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "小熊猫美美",
+        "en": "Red Panda Mei",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "草莓熊",
+        "en": "Lotso",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "苏利文",
+        "en": "Sulley",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "巴小飞",
+        "en": "Dash Parr",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "巴斯光年",
+        "en": "Buzz Lightyear",
+        "role": "DIMOO",
+        "secret": true
+      }
+    ]
+  },
+  {
+    "name": "心愿达成",
+    "series": "Wishes Come True",
+    "keywords": "毛绒挂件",
+    "pid": "9672",
+    "url": "https://www.popmart.com/us/products/9672/wishes-come-true-series-plush-pendant-blind-box",
+    "items": [
+      {
+        "name": "欢乐铃铛",
+        "en": "BUBU Bell",
+        "role": "LABUBU",
+        "secret": false
+      },
+      {
+        "name": "疯子小鹿",
+        "en": "Crazy Deer",
+        "role": "Polar",
+        "secret": false
+      },
+      {
+        "name": "姜饼熊宝",
+        "en": "Gingerbread Bear",
+        "role": "Baby Molly",
+        "secret": false
+      },
+      {
+        "name": "好运精灵",
+        "en": "Lucky Twinkle",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "甜筒雪人",
+        "en": "Sweet Snow",
+        "role": "HACIPUPU",
+        "secret": false
+      },
+      {
+        "name": "长帽圣诞",
+        "en": "You Better Not Cry",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "缤纷红酒",
+        "en": "Merry Mulled",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "松软小狗",
+        "en": "Pretzel Hug",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "神秘礼物",
+        "en": "Riddle Surprise",
+        "role": "SKULLPANDA",
+        "secret": false
+      },
+      {
+        "name": "许愿小队",
+        "en": "Wish Crew",
+        "role": "Hatti",
+        "secret": false
+      },
+      {
+        "name": "Polar在松树里",
+        "en": "Polar in the Pine",
+        "role": "Polar",
+        "secret": true
+      }
+    ]
+  },
+  {
+    "name": "星星人农场",
+    "series": "Twinkle Twinkle Farm Tales",
+    "keywords": "搪胶毛绒挂件",
+    "pid": "8601",
+    "url": "https://www.popmart.com/us/products/8601/twinkle-twinkle-farm-tales-series-vinyl-plush-pendant-blind-box",
+    "items": [
+      {
+        "name": "相信小狗",
+        "en": "Faithful Puppy",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "天真小猪",
+        "en": "Pure Pigling",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "温暖小羊",
+        "en": "Warm Lamb",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "忠诚灰狼",
+        "en": "Loyal Wolfy",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "勇敢甜心",
+        "en": "Fearless Pumpkin",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "倔强牛仔",
+        "en": "Wild Cowboy",
+        "role": "星星人",
+        "secret": false
+      },
+      {
+        "name": "不丑小鸭",
+        "en": "Tearful Duckling",
+        "role": "星星人",
+        "secret": true
+      }
+    ]
+  },
+  {
+    "name": "ZSIGA · I’m Zsiga",
+    "series": "ZSIGA I'm Zsiga",
+    "keywords": "搪胶毛绒挂件",
+    "pid": "6479",
+    "url": "https://www.popmart.com/us/products/6479/zsiga-i%27m-zsiga-series-vinyl-plush-pendant",
+    "items": [
+      {
+        "name": "害羞",
+        "en": "Shy",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "直率",
+        "en": "Frank",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "不羁",
+        "en": "Free-spirited",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "神秘",
+        "en": "Veiled",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "真诚",
+        "en": "Sincere",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "任性",
+        "en": "Strong-willed",
+        "role": "ZSIGA",
+        "secret": false
+      },
+      {
+        "name": "无畏",
+        "en": "Fearless",
+        "role": "ZSIGA",
+        "secret": true
+      }
+    ]
+  },
+  {
+    "name": "DIMOO 心动特调",
+    "series": "DIMOO Crush on Coffee",
+    "keywords": "软脸毛绒钥匙扣",
+    "pid": "3153",
+    "url": "https://www.popmart.com/us/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+    "items": [
+      {
+        "name": "心意浓缩",
+        "en": "Heartfelt Espresso",
+        "role": "DIMOO",
+        "secret": true
+      },
+      {
+        "name": "西柚美式",
+        "en": "Grapefruit Americano",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "红茶冷萃",
+        "en": "Cold Brew Black Tea",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "馥郁摩卡",
+        "en": "Aromatic Mocha",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "焦糖奶咖",
+        "en": "Caramel Coffee",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "海盐厚乳",
+        "en": "Sea Salt Cream Milk",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "生椰拿铁",
+        "en": "Coconut Latte",
+        "role": "DIMOO",
+        "secret": false
+      }
+    ]
+  },
+  {
+    "name": "DIMOO 秘密话剧社",
+    "series": "DIMOO The Secret Theatre Club",
+    "keywords": "搪胶毛绒挂件",
+    "pid": "6093",
+    "url": "https://www.popmart.com/us/products/6093/dimoo-the-secret-theatre-club-series-vinyl-plush-pendant-blind-box",
+    "items": [
+      {
+        "name": "胆小狮",
+        "en": "Timid Lion",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "迷宫兔",
+        "en": "Maze Bunny",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "狼外婆",
+        "en": "Granny Wolf",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "墩墩企鹅",
+        "en": "Chubby Penguin",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "软软绵羊",
+        "en": "Softie Sheep",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "刺猬果",
+        "en": "Cherry Hoglet",
+        "role": "DIMOO",
+        "secret": false
+      },
+      {
+        "name": "芭蕾熊",
+        "en": "Ballet Bear",
+        "role": "DIMOO",
+        "secret": true
+      }
+    ]
+  },
+  {
+    "name": "CRYBABY · Vacation Mode On",
+    "series": "CRYBABY Vacation Mode On",
+    "keywords": "搪胶毛绒挂件",
+    "pid": "4071",
+    "url": "https://www.popmart.com/us/products/4071/crybaby-vacation-mode-on-series-vinyl-plush-pendant-blind-box",
+    "items": [
+      {
+        "name": "美人鱼的眼泪",
+        "en": "Merbaby Tears",
+        "role": "CRYBABY",
+        "secret": true
+      },
+      {
+        "name": "咕噜咕噜",
+        "en": "Glug-glug",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "沙滩小憩",
+        "en": "Chilling on the Beach",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "一起冲浪",
+        "en": "Let's Surf",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "日光沐浴",
+        "en": "Sunbathing",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "全速起航",
+        "en": "Full Sail",
+        "role": "CRYBABY",
+        "secret": false
+      },
+      {
+        "name": "恋夏一族",
+        "en": "My Summer Vibe",
+        "role": "CRYBABY",
+        "secret": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,7 @@
+node_modules/
+frames/cache*/
+*.mp4
+*.blend
+*.part
+POP MART五视图/全系列/models/
+POP MART五视图/models/
