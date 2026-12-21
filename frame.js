@@ -18,7 +18,7 @@ async function run(){
  const data=await new Promise(r=>renderer.domElement.toBlob(r,'image/jpeg',.96))
  await fetch('/'+i,{method:'POST',body:data})
  }
- if(presents.length!==13)throw Error('presents')
+ if(presents.length!==20)throw Error('presents')
  await shot(0,[0,1.53,3.43],[0,1.03,-3.29])
  game.actions.open(presents[7]);step(190)
  for(let n=0;n<5;n++){fixtures.socks[0].userData.hot.fn();step(34)}
@@ -35,13 +35,11 @@ async function run(){
  if(!distribution.every((count,i)=>count===weights[i])||distribution.length!==weights.length)throw Error('lottery')
  await report('All 632 tickets: '+distribution.join(','))
  game.refill();step(5)
- const eye=new T.Vector3(0,1.53,3.35),forward=new T.Vector3(0,0,-3)
+ const eye=new T.Vector3(presents[0].o.position.x,1.53,presents[0].o.position.z+1.24),forward=new T.Vector3(0,0,-3),giftCenter=presents[0].o.position.clone()
  let contacts=0
  for(let i=0;i<150;i++){
  forward.set(0,0,-3);movePlayer(eye,forward,.02,false)
- const x=eye.x+.112,z=eye.z+1.24
- const dx=x*Math.cos(.18)-z*Math.sin(.18),dz=x*Math.sin(.18)+z*Math.cos(.18)
- if(Math.max(Math.abs(dx),Math.abs(dz))<.343)throw Error('walked through gift')
+ if(Math.hypot(eye.x-giftCenter.x,eye.z-giftCenter.z)<.52)throw Error('walked through gift')
  if(Math.abs(eye.x)>.001)contacts++
  }
  if(!contacts||eye.z<-2.721)throw Error('No wall or box contact')
@@ -49,6 +47,12 @@ async function run(){
  await shot(2,[.38,1.57,2.49],[.75,.87,.05])
  const reveal=i=>shot(i,[.38,1.57,2.49],[.75,.87,.05])
  game.actions.open(presents[0]);step(16);await reveal(12);step(18);await reveal(13);step(22);await reveal(14)
+ game.refill();step(5)
+ const popBox=presents.find(x=>x.pool==='pop');if(!popBox)throw Error('missing physical POP MART box')
+ game.actions.open(popBox);step(58);await new Promise(r=>setTimeout(r,260));step(20)
+ if(game.popAlbum.remaining!==52)throw Error('POP MART collection progress')
+ if(!game.active.some(x=>x.type==='popToy'))throw Error('POP MART model did not emerge')
+ await report('Physical POP MART box flow OK: '+game.active.filter(x=>x.type==='popToy').length)
  game.reset();step(60)
  const bedShot=i=>shot(i,[-.79,2.04,.1],[-2.48,.86,-1.33])
  await bedShot(3);game.actions.bed();step(34);await bedShot(4);step(62);await bedShot(5)

@@ -7,6 +7,7 @@ import {treeFoot,treeRibbons} from './yuletide.js'
 import {dressParcel} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
 import {floating,star,stringLights,fixtures} from './cabin.js'
+import {POP_MART_SERIES,makePopBox,resetPopBox} from './popmart.js'
 export const targets=[],presents=[],drawers=[],shadows=[]
 export function hit(o,label,fn){o.userData.hot={label,fn};targets.push(o);return o}
 export const tree=group(scene,2.214,.014,-1.05)
@@ -86,6 +87,17 @@ export function gifts(open){
  let shadow=patch(scene,x,z,s*2.18,s*1.96,0x090308,.88,y-.004)
  let item={o,s,...parts,shadow,base:o.position.clone()};presents.push(item);shadows.push(shadow)
  hit(o,'拆开圣诞礼盒',()=>open(item))
+ }
+}
+// Seven physical POP MART boxes are placed beside the tree. Each box has a
+// series-specific sleeve, a sealed inner bag and a collector-card reveal.
+export function popmartGifts(open){
+ const slots=[[-.76,1.28,.56,.18],[-1.29,1.38,.52,.14],[-.83,1.84,.50,.14],[.84,1.58,.50,-.17],[1.38,1.66,.53,-.17],[1.85,2.02,.46,-.25],[1.21,2.22,.47,-.13]]
+ for(const [series,[x,z,s,a]] of POP_MART_SERIES.map((_,i)=>[i,slots[i]])){
+  const label=POP_MART_SERIES[series].name,y=.016,o=group(scene,x,y,z);o.name='实体盲盒 · '+label;o.rotation.y=a;floating(o,1.02+rand()*.18)
+  const parts=makePopBox(o,series,s),shadow=patch(scene,x,z,s*1.86,s*1.72,0x090308,.88,y-.004)
+  const item={o,s,...parts,shadow,base:o.position.clone(),pool:'pop',popSeries:series,popSeriesName:label,popOpening:null}
+  presents.push(item);shadows.push(shadow);hit(o,()=>o.visible?'撕开 '+label+' 实体盲盒':'',()=>open(item))
  }
 }
 export const duvet=group(scene,-2.48,0,-1.31)

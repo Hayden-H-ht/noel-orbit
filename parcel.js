@@ -6,7 +6,14 @@ const families=[
  ['#0b596b','#083047','#fdeccb',0xffecc0,0x0b4451],
  ['#cc7b34','#934324','#ffeea7',0xae1c30,0x872328],
  ['#175542','#092e32','#f6cc77',0xe64839,0x833229],
- ['#ffdfa9','#eab573','#a42638',0xb51a32,0x74152c]
+ ['#ffdfa9','#eab573','#a42638',0xb51a32,0x74152c],
+ ['#f29aa2','#8e3c59','#ffe8ef',0xffc1d2,0x6c2546],
+ ['#71b8c5','#24566b','#e9fbff',0xb7ecff,0x16425a],
+ ['#efc46f','#9a5628','#fff1b6',0xffd86b,0x6d321e],
+ ['#9d87d3','#4b356f','#f0e6ff',0xd8b8ff,0x372454],
+ ['#d886b6','#703a65','#ffe4f4',0xffb8dd,0x54264d],
+ ['#6ab28d','#275b4b','#e2ffe9',0xb5f1c2,0x1d4639],
+ ['#ef916d','#843f34','#ffe4d6',0xffb08d,0x5a251f]
 ]
 const packages=[]
 function starPath(c,x,y,r,n=4,inner=.3,a=-PI/2){
@@ -128,7 +135,7 @@ function waxSeal(g,m,s){
  mesh(token,q,border,0,0,.014*s)
 }
 // Open cavity with four individually hinged walls. The bounds at rest match the cabin colliders.
-export function dressParcel(o,s,k){
+export function dressParcel(o,s,k,label=''){
  const m=print(k),{sides,ribbon,inside,border}=m
  const body=group(o),lid=group(o,0,s*.83,0),walls=[]
  const floor=group(body)
@@ -161,6 +168,10 @@ export function dressParcel(o,s,k){
  }
  box(lid,sides,1.049*s,.046*s,1.049*s,0,-.014*s,0,.016*s)
  box(lid,inside,.96*s,.008*s,.96*s,0,-.038*s,0)
+ if(label){
+  const badge=texture(384,128,c=>{c.fillStyle='#fff8e9';c.fillRect(0,0,384,128);c.fillStyle='#332632';c.font='bold 28px Microsoft YaHei';c.textAlign='center';c.fillText(label,192,53);c.font='16px Arial';c.fillText('POP MART · COLLECTIBLE',192,91)})
+  const card=mesh(lid,new T.PlaneGeometry(.62*s,.21*s),mat(0xffffff,{map:badge,side:T.DoubleSide}),0,.025*s,0);card.rotation.x=-PI/2
+ }
  combine(floor);combine(lid)
  const bow=velvetBow(lid,m,s)
  const inner=glow(body,0xffda78,s*1.52,0,s*.688,0,.71)

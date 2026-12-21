@@ -6,6 +6,8 @@ import {hiddenId,firstWind} from './wind.js'
 import {crew,shortLabels} from './figures.js'
 import sheet from './crew.webp'
 import {clamp} from './world.js'
+import {POP_MART_CATALOG,cardData,popRate} from './popmart.js'
+import {showCard} from './card-library.js'
 const $=s=>document.getElementById(s)
 export function collectionUI(game,notify,chime){
  referenceBook(shortLabels,$('sources'))
@@ -18,7 +20,8 @@ export function collectionUI(game,notify,chime){
   chime('music')
  }
  const modal=$('album'),screen=$('model'),grid=$('grid'),seen=game.album.seen
- const wind=$('seriesWind'),classic=$('seriesClassic')
+ const wind=$('seriesWind'),classic=$('seriesClassic'),pop=$('seriesPop'),popSeen=game.popAlbum.seen
+ let popMode=false
  let frame=0,selected=0,start=null,angle=-.27,tilt=-.05,idle=0,viewer,previous=0
  const tiles=crew.map(([name],i)=>{
  let tile=document.createElement('button'),icon=document.createElement('i'),label=document.createElement('span')
@@ -26,6 +29,7 @@ export function collectionUI(game,notify,chime){
  const odds=document.createElement('small');odds.textContent=rates[i]+'%';tile.append(icon,odds,label);tile.onclick=()=>select(i);grid.append(tile);return tile
  })
  function select(i){
+ popMode=false;pop?.setAttribute('aria-pressed','false');screen.classList.remove('popCatalog');$('take').hidden=$('meet').hidden=$('replay').hidden=false
  selected=i;angle=-.26;tilt=-.05;idle=performance.now()+1800
  const rare=hiddenId(i)&&!seen.has(i),owned=seen.has(i)
  const isWind=i>=firstWind
@@ -47,7 +51,7 @@ export function collectionUI(game,notify,chime){
  tile.setAttribute('aria-label',full+' · '+rates[j]+'%')
  tile.title=full+(j>=firstWind?' · 最下层抽屉盲盒':' · 舱内礼盒')+' · 每盒概率 '+rates[j]+'% · 已收集 '+game.album.counts[j]+' 个'
  }
- $('progress').textContent=game.album.remaining?'还差 '+game.album.remaining+' 款集齐':'全部集齐'
+ $('progress').textContent=(game.album.remaining+game.popAlbum.remaining)?'图鉴还差 '+(game.album.remaining+game.popAlbum.remaining)+' 款':'图鉴已集齐'
  $('dollname').textContent=rare?'隐藏款':(hiddenId(i)?'隐藏 · ':'')+crew[i][0]
  $('dollname').dataset.long=String(!rare&&crew[i][0].length>11)
  $('number').textContent='NO. '+String(i+1-(isWind?firstWind:0)).padStart(2,'0')+'   /   '+rates[i]+'% · '+(owned?'已得 × '+game.album.counts[i]:'待收集')
@@ -63,6 +67,15 @@ export function collectionUI(game,notify,chime){
  screen.classList.toggle('secret',rare)
  viewer.display(i)
  }
+ function selectPop(){
+  popMode=true;wind.setAttribute('aria-pressed','false');classic.setAttribute('aria-pressed','false');pop?.setAttribute('aria-pressed','true');grid.classList.remove('wind');screen.classList.add('popCatalog');tiles.forEach(t=>t.hidden=true)
+  $('poolNote').textContent='舱内七组实体盲盒 · 点击款式查看重绘介绍卡 · 隐藏款按系列官方规则抽取';$('progress').textContent=game.popAlbum.remaining?'图鉴还差 '+(game.album.remaining+game.popAlbum.remaining)+' 款':'图鉴已集齐';$('take').hidden=$('meet').hidden=$('replay').hidden=$('outfit').hidden=true
+  grid.querySelectorAll('.popTile').forEach(x=>x.remove())
+  for(const [index,entry] of POP_MART_CATALOG.entries()){
+   const t=document.createElement('button');t.className='popTile';const rare=entry.type===2,owned=popSeen.has(entry.id);t.innerHTML='<i></i><small>'+entry.id+' · '+(rare?'隐藏款':'常规')+' · '+popRate(entry)+'</small><span>'+(rare&&!owned?'隐藏款':entry.cn)+'</span>';t.classList.toggle('locked',!owned);t.classList.toggle('secret',rare&&!owned);t.title=entry.series+' · 爆率 '+popRate(entry)+' · '+(owned?'已得 × '+game.popAlbum.counts[index]:'待收集');t.onclick=()=>showCard(cardData(entry));grid.append(t)
+  }
+  $('dollname').textContent='POP MART · 七系列实体盲盒';$('dollname').dataset.long='false';$('number').textContent='53 款 · 7 个系列 · 盒内含内袋与介绍卡';viewer?.stop()
+ }
  function switchSeries(s){
  game.album.choose(s)
  const inPool=id=>id>=0&&Number(id>=firstWind)===s
@@ -71,10 +84,11 @@ export function collectionUI(game,notify,chime){
  }
  wind.onclick=()=>switchSeries(DRAWER_POOL)
  classic.onclick=()=>switchSeries(GIFT_POOL)
+ pop&&(pop.onclick=selectPop)
  function paint(t){
  if(!modal.open)return
  if(!start&&t>idle)angle+=Math.min(.06,(t-previous)*.00042)
- previous=t;viewer.render(angle,tilt);if(!replay.hidden)replay.textContent=viewer.showing?'结束重播':'重播开盒';frame=requestAnimationFrame(paint)
+ previous=t;if(!popMode)viewer.render(angle,tilt);if(!replay.hidden)replay.textContent=viewer.showing?'结束重播':'重播开盒';frame=requestAnimationFrame(paint)
  }
  replay.onclick=()=>{
   if(!seen.has(selected)||selected>=firstWind)return

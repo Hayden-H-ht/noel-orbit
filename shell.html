@@ -68,10 +68,6 @@ dialog strong{color:var(--gold)}
 .aiming #esc{display:block}
 .aiming .hints{display:none}
 #help{width:min(470px,94vw);max-height:88dvh;touch-action:pan-y}
-#popmartDialog{width:min(1180px,96vw);height:min(88dvh,820px);padding:14px;background:#160f17f2;overflow:hidden}
-#popmartDialog iframe{display:block;width:100%;height:calc(100% - 42px);border:0;border-radius:14px;background:#f5f1ea}
-#popmartDialog .popmartBar{height:34px;display:flex;align-items:center;justify-content:space-between;color:#ffe7ae;font-size:13px;letter-spacing:.08em}
-#popmartDialog .popmartBar button{height:32px;width:32px;padding:0;background:#ffffff12;color:#fff;font-size:19px}
 #help p{margin:10px 0;font-size:13px}
 #help label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--gold);margin-top:14px}
 input,select{accent-color:var(--gold);width:56%;cursor:pointer}
@@ -124,6 +120,17 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 #series button{border:1px solid #f4ddb333;color:#f6dfbf;background:#fff8dd0a;font-size:13px;letter-spacing:0;width:auto;height:34px;padding:0 15px;white-space:nowrap}
 #series button[aria-pressed=true]{background:#f9dfae;color:#422719}
 #series button:hover{border-color:#fce2aa}
+#seriesPop{background:linear-gradient(135deg,#7c4f91,#c16a87);color:#fff4db}
+#grid.popCatalog{grid-template-columns:repeat(5,minmax(0,1fr));align-items:start}
+#grid.popCatalog .popTile i{display:block;width:100%;aspect-ratio:1;background:linear-gradient(145deg,#ffdb9a,#b55a78);border-radius:11px;box-shadow:inset 0 0 0 2px #fff5d52a,0 5px 12px #0005}
+#grid.popCatalog .popTile:nth-child(7n+2) i{background:linear-gradient(145deg,#aee4e2,#8d4e7c)}
+#grid.popCatalog .popTile:nth-child(7n+3) i{background:linear-gradient(145deg,#ffd37b,#4f8fbd)}
+#grid.popCatalog .popTile:nth-child(7n+4) i{background:linear-gradient(145deg,#e7e0d0,#76747a)}
+#grid.popCatalog .popTile:nth-child(7n+5) i{background:linear-gradient(145deg,#e5ae72,#714735)}
+#grid.popCatalog .popTile:nth-child(7n+6) i{background:linear-gradient(145deg,#b6e0d8,#547d98)}
+#grid.popCatalog .popTile:nth-child(7n) i{background:linear-gradient(145deg,#ffc76c,#db583f)}
+#grid.popCatalog .popTile.locked i{filter:saturate(.42) brightness(.72)}
+#grid.popCatalog .popTile.secret i{filter:brightness(.16) saturate(.2)}
 #grid.wind{align-items:center;grid-template-columns:repeat(4,minmax(0,1fr))}
 #grid.wind i{max-width:90px}
 #grid.wind button{padding:9px 0 8px}
@@ -362,7 +369,6 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 <nav>
 <button id="look" title="第一人称视角 · L" aria-label="鼠标跟随"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/></svg><span>鼠标跟随</span></button>
 <button id="book" title="玩偶图鉴 · B" aria-label="玩偶图鉴"><svg viewBox="0 0 24 24"><path d="M3 11h18v10H3zM2 7h20v4H2zM12 7v14M12 7C4 7 4 1 8 2c2 0 4 5 4 5s2-5 4-5c4-1 4 5-4 5Z"/></svg><span>图鉴</span><em id="total" aria-live="polite">还差 23 款</em></button>
-<button id="popmart" title="POP MART 53 款模型盲盒" aria-label="POP MART 模型盲盒"><svg viewBox="0 0 24 24"><path d="M4 8.5 12 4l8 4.5v8L12 21l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v8"/></svg><span>模型盲盒</span></button>
 <button id="tour" title="自动漫游 74 秒" aria-label="自动漫游"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>自动漫游</span></button>
 <button id="bearing" title="回望飞船 O" aria-label="回望飞船" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg><span>回望飞船</span></button>
 <button id="gravity" title="切换失重 G" aria-label="切换失重"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3.4" transform="rotate(-32 12 12)"/></svg><span>失重</span></button>
@@ -397,17 +403,16 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 </dialog>
 <dialog id="album" aria-label="玩偶图鉴">
 <h2>玩偶图鉴 <span id="progress"></span></h2><button id="dismiss" aria-label="关闭图鉴">×</button>
-<div id="series" role="group" aria-label="浏览图鉴系列"><span>图鉴分类</span><button id="seriesWind" aria-pressed="true">风止之处</button><button id="seriesClassic" aria-pressed="false">星愿小队</button><button id="sources">玩偶原名 ↗</button></div>
+<div id="series" role="group" aria-label="浏览图鉴系列"><span>图鉴分类</span><button id="seriesWind" aria-pressed="true">风止之处</button><button id="seriesClassic" aria-pressed="false">星愿小队</button><button id="seriesPop" aria-pressed="false">POP MART · 七系列</button><button id="sources">玩偶原名 ↗</button></div>
 <div class="shelf">
 <div id="case"><button id="outfit" hidden>换蓝帽棕衣</button><canvas id="model" aria-label="拖动旋转玩偶"></canvas><div id="number"></div><div id="dollLine"><div id="dollname"></div><div id="bookHearts" class="hearts" hidden></div></div><div id="modelActions"><button id="meet" hidden>和它玩</button><button id="take">带它一起探索</button><button id="replay" hidden>重播开盒</button></div></div>
 <div id="grid"></div>
 </div>
 <div class="bar"><span id="poolNote"></span><button id="refill">补充礼盒</button></div>
 </dialog>
-<dialog id="popmartDialog" aria-label="POP MART 53 款模型盲盒"><div class="popmartBar"><span>POP MART · 53 款模型盲盒</span><button id="closePopmart" aria-label="关闭模型盲盒">×</button></div><iframe title="POP MART 53 款模型盲盒" src="POP MART五视图/全系列/POP MART盲盒体验.html"></iframe></dialog>
 <dialog id="help"><h2>圣诞夜 · 舱内指南</h2>
 <p><strong>四处走走</strong>　按 WASD 移动，空格跳跃。按 L 或右键开启鼠标跟随，对准物体后左键互动，Esc 退出。滚轮缩放。也可拖动环视，触屏用左下摇杆。</p>
-<p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」。想抽「风止之处」，拉开床边柜最下层抽屉，点击里面的 6 个盲盒。按 B 查看图鉴、概率和伙伴，切换分类不影响抽取。点顶部「模型盲盒」可在飞船内打开七个 POP MART 系列的独立模型抽盒。点「补充礼盒」可补满两种盒子。已收集的星愿小队可以重播开盒特效，不消耗礼盒。点击玩偶捧起，再点或按 T 抛出。拉开抽屉，可取出手办或品尝糖果。掀开被子，点躺着的小熊。</p>
+<p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」，床边柜最下层 6 个盲盒只出「风止之处」。舱内七个 POP MART 实体盲盒按包装系列分别抽取。点击盒面撕开封条，取出抽绳袋和重绘介绍卡，再看玩偶从袋中蹦出。按 B 查看图鉴、概率和伙伴，顶部数字显示全图鉴还差多少款。点击玩偶可捧起、旋转、抛出，点卡片可翻面并导入自己持有的原卡照片。点「补充礼盒」可补满可抽取的盒子。拉开抽屉，可取出手办或品尝糖果。掀开被子，点躺着的小熊。</p>
 <p><strong>和它玩</strong>　点击玩偶捧起，或从图鉴选「和它玩」。V 召回伙伴。拖头摸摸，拖身体转身。按 1 摸头、2 喂最爱、3 表演、4 合演、5 拍照、6 轻放。点喂食可选口味，与抽屉共用库存。</p>
 <p><strong>点亮星冠</strong>　摸头、喂最爱口味、点齐三颗星和合演各得一颗心。表演时点星星或按 Z、X、C 触发返场。胖宝可以换装，表演时能点琴键，按 M 开声音。合演优先邀请图鉴中选好的另一位伙伴，点击右边的伙伴可再次击掌。</p>
 <p><strong>捉迷藏</strong>　捧起玩偶按 7。根据线索走近它，再点击找到它。按 7 提示方向、V 提前召回。连续找到三次会解锁极光相框，合影时可以切换。</p>

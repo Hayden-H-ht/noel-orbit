@@ -2,7 +2,7 @@ import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,p
 import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark'
 import {contactLight} from './lighting.js'
 import {room,floatAll,star,fixtures} from './cabin.js'
-import {hit,targets,presents,drawers,tree,duvet,fold,bend,mattress,closeBed,bedroom,makeTree,gifts} from './holiday.js'
+import {hit,targets,presents,drawers,tree,duvet,fold,bend,mattress,closeBed,bedroom,makeTree,gifts,popmartGifts} from './holiday.js'
 import {figure,crew,prepareFigures} from './figures.js'
 import {hiddenId,firstWind} from './wind.js'
 import {inventory,rates,GIFT_POOL,DRAWER_POOL,seriesNames,remainingLabel} from './collection.js'
@@ -16,6 +16,7 @@ import {wishes} from './crew-effects.js'
 import {friendship} from './friendship.js'
 import {hideAndSeek} from './hide-and-seek.js'
 import {greeting} from './welcome.js'
+import {POP_MART_CATALOG,POP_MART_SERIES,popmartInventory,loadPopModel,popBoxMotion,resetPopBox,cardData,popRate} from './popmart.js'
 
 const shell=[0xd31538,0x008c91,0x632caa,0xd78a1c,0x086348].map(shiny)
 const inlay=mat(0xffdc83,{alphaTest:.38,map:texture(768,384,c=>{
@@ -46,10 +47,10 @@ function dustCloud(n,r,cols){
  let o=add(scene,new T.Points(g,m));o.frustumCulled=false;return o
 }
 function disposeCloud(o){o.removeFromParent();o.geometry.dispose();o.material.dispose()}
-export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
+export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},showCard=()=>{}){
  const models=Promise.all([prepareFigures(),prepareStockings()])
  const film=pipeline(renderer,1,1),space=cosmos()
- room(renderer);makeTree(shake);gifts(open);bedroom(()=>play('bed'),drawer,play,notify)
+ room(renderer);makeTree(shake);gifts(open);popmartGifts(open);bedroom(()=>play('bed'),drawer,play,notify)
  for(const root of [tree,duvet,fixtures.berth,fixtures.cabinet,fixtures.bear,...drawers.map(d=>d.o),...presents.map(p=>p.o)])contactLight(root)
  let spark=null,burst=null,age=10,smallBurst=false
  if(renderer.extensions.has('EXT_color_buffer_float')){
@@ -68,8 +69,10 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  }catch(e){console.warn('Using point sprites',e);spark=null}
  }
  let zero=false,mix=0,now=0,quilt=0,jolt=2,active=[],clouds=[],initial=[],count=0
- const album=inventory(update)
- for(const p of presents)p.o.userData.hot.label=()=>demo?'拆开圣诞礼盒':'拆盒 · '+seriesNames[GIFT_POOL]
+ let popAlbum
+ const album=inventory((n,id)=>update(n+(popAlbum?.remaining??53),id))
+ popAlbum=popmartInventory((n)=>update(album.remaining+n))
+ for(const p of presents)p.o.userData.hot.label=()=>p.pool==='pop'?(p.o.visible?'撕开 '+p.popSeriesName+' 实体盲盒':''):(demo?'拆开圣诞礼盒':'拆盒 · '+seriesNames[GIFT_POOL])
  let buddy=null,buddyId=-1,held=null,demo=false
  let sequence=0,welcome=null
  function finishWelcome(b){
@@ -154,7 +157,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  }
  }
  const staticModels=new Map()
- function spawn(type,pos,vel,color,id=-1){
+ function spawn(type,pos,vel,color,id=-1,template=null){
  const o=group(scene,...pos.toArray())
  const stocking=isStocking(type)?stockingToy(o,type):null
  const r=stocking?.r??(type==='ball'?.094:type==='bell'?.086:type==='mini'?.254:.28)
@@ -177,6 +180,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  ball(o,dark,.025,0,-.064,0);ring(o,red,.024,.009,0,.113,0)
  }else if(type==='toy'){
  o.add(figure(id))
+ }else if(type==='popToy'){
+  if(template)o.add(template)
  }else if(stocking){
   o.scale.setScalar(.18)
  }
@@ -185,10 +190,10 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  }
  if(type==='toy'&&id===15)glow(o,0xb264ff,1.09,0,.067,-.074,.64)
  if(type==='ball'||type==='bell')contactLight(o)
- const b={o,r,vel,type,id,stocking,age:0,phase:rand()*tau,shadow:patch(scene,pos.x,pos.z,r*4.8,r*3.65)}
+ const b={o,r,vel,type,id,stocking,model:template,age:0,phase:rand()*tau,shadow:patch(scene,pos.x,pos.z,r*4.8,r*3.65)}
  active.push(b)
- const carry=type==='toy'||type==='mini'||(stocking&&type!=='santa')
- const name=stocking?.name??(type==='toy'?crew[id][0]:type==='mini'?minis[id].name:'')
+ const carry=type==='toy'||type==='popToy'||type==='mini'||(stocking&&type!=='santa')
+ const name=stocking?.name??(type==='toy'?crew[id][0]:type==='popToy'?(template?.userData?.popEntry?.cn||'POP MART 玩偶'):type==='mini'?minis[id].name:'')
  hit(o,type==='ball'?'点燃圣诞球':type==='santa'?'请圣诞老人送礼':type==='bell'?'敲响铃铛':carry?()=>hunt.body===b?(hunt.close?'找到你了！':'靠近 · '+name):held===b?(stocking?'拖动旋转 · 点按抛出':'抛出 · '+name):'捧起 · '+name:'轻轻抛起',()=>{
  if(type==='ball')pop(b)
  else if(type==='santa'){
@@ -203,9 +208,10 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  if(hunt.body===b){hunt.found();return}
  hunt.cancel()
  if(held===b)toss()
- else {toss();finishWelcome(b);held=b;b.age=5;b.escape=null;play(id===15?'music':'heart')
+ else {toss();finishWelcome(b);held=b;b.age=5;b.escape=null;play(type==='popToy'?'gift':id===15?'music':'heart')
  if(stocking){b.turn=null;b.tilt=0;notify(name+' · 拖动旋转，再点或按 T 抛出')}
  else if(type==='toy'){friend.enter(b);notify('')}
+ else if(type==='popToy'){showCard(cardData(b.entry,b.model));notify(name+' · 可拖动旋转，再点或按 T 抛出')}
  else notify(name+' · 再点一次或按 T 抛出')
  }
  }
@@ -266,13 +272,34 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  notify(['金柳 · 流萤','玫瑰双心','六芒冰晶','紫夜星环','冬青 · 红绿双响'][mode])
  }
  function restoreBox(p){
- p.opening=null;resetParcel(p)
+ p.opening=null;p.popOpening=null;p.pool==='pop'?resetPopBox(p):resetParcel(p)
  p.o.visible=p.shadow.visible=true
  }
  function announce(id){
  const fresh=album.counts[id]===1
  const label=demo?'开盒演示':(!fresh?'重复款 · ':'')+remainingLabel(album.remaining)
  notify((hiddenId(id)?'隐藏款 · ':'')+crew[id][0]+'　'+rates[id]+'%　'+label,{id,fresh:!demo&&fresh,rare:hiddenId(id)})
+ }
+ function announcePop(entry){
+  const fresh=popAlbum.counts[POP_MART_CATALOG.indexOf(entry)]===1
+  const label=(!fresh?'重复款 · ':'')+remainingLabel(album.remaining+popAlbum.remaining)
+  notify((entry.type===2?'隐藏款 · ':'')+entry.cn+'　'+entry.series+'　爆率 '+popRate(entry)+'　'+label,{fresh,rare:entry.type===2})
+ }
+ function revealPop(entry,pos){
+  loadPopModel(entry).then(model=>{
+   if(!model)return
+   model.userData.popEntry=entry
+   const b=spawn('popToy',pos,v(0,3.42,.16),null,-1,model);b.entry=entry
+   b.lift=clamp(pos.y+1.02,.76,2.72);b.pop=true
+   fireworks.reveal(pos,entry.type===2?0xe7b9ff:POP_MART_SERIES.find(x=>x.name===entry.series)?.accent||0xffd58b,false)
+   announcePop(entry);setTimeout(()=>showCard(cardData(entry,model)),460)
+  })
+ }
+ function unwrapPop(p,dt){
+  const a=p.popOpening,t=a.age+=dt
+  p.shadow.material.opacity*=popBoxMotion(p,t)
+  if(t>=.72&&!a.launched){a.launched=true;const pos=p.o.localToWorld(v(0,.43*p.s,0));revealPop(a.entry,pos);play('tear')}
+  if(t>=1.52){p.o.visible=p.shadow.visible=false;p.popOpening=null}
  }
  function reveal(id,pos,mini=false){
  if(!mini){
@@ -320,8 +347,13 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  if(t>.43){item.opening=null;item.o.visible=false}
  }
  function open(p){
- if(!p.o.visible||p.opening)return
+ if(!p.o.visible||p.opening||p.popOpening)return
  if(held)toss()
+  if(p.pool==='pop'){
+   const result=popAlbum.draw(p.popSeries);p.popOpening={age:0,entry:result.entry,launched:false}
+   p.o.userData.hot.label=()=>p.o.visible?'拆袋 · '+result.entry.series:''
+   play('tear');return
+  }
  const id=album.draw(demo,GIFT_POOL)
   count++
   // Cabin presents are a quick reveal. The tear-open sequence belongs to the
@@ -373,7 +405,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  mix=clamp(mix+dt*(zero?.62:-.85))
  let k=smooth(mix)
  floatAll(now,k);events.step(dt,k)
- for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.opening)unwrap(p,dt)}
+ for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.pool==='pop'&&p.popOpening)unwrapPop(p,dt);else if(p.opening)unwrap(p,dt)}
  for(const item of drawers[0].items)if(item.opening)pocketStep(item,dt)
  for(let d of drawers){d.k=clamp(d.k+dt*(d.open?1.96:-1.96));d.o.position.x=-2.496+.702*smooth(d.k);d.o.tray.position.y=.132*smooth((d.k-.68)/.32);d.o.tray.visible=d.k>.04}
  tree.rotation.z=jolt<1.6?.139*sin(jolt*20)*Math.exp(-jolt*2.39):0
@@ -383,13 +415,13 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  let {o,r,vel,phase:a,type,shadow}=b,p=o.position
  b.age+=dt
  if(hunt.body===b){hunt.step(dt);continue}
- const coming=type==='toy'&&b.age<.61
+ const coming=(type==='toy'||type==='popToy')&&b.age<.61
  if(b.stocking){
   const t=b.age
   const size=.18+.82*smooth(t/.32)+.085*sin(PI*clamp((t-.21)/.35))
   o.scale.setScalar(size*(held===b?Math.min(1,camera.aspect*1.38):1))
  }
- if(type==='toy'){
+ if(type==='toy'||type==='popToy'){
  const t=b.age
  const readySize=b.pocketStart?.655+.345*smooth((t-1.18)/.65):1
  const x=t<.64?.08+.92*smooth(t/.366)+.123*sin(PI*clamp((t-.244)/.34)):1
@@ -423,7 +455,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  }else if(type==='santa'&&b.age<6&&!zero){
  vel.y+=dt*(12*(1.39+.12*sin(now*4)-p.y)-5*vel.y)
  vel.x*=Math.exp(-1.34*dt);vel.z*=Math.exp(-1.34*dt)
- }else if(type==='toy'&&b.age<(b.pocketStart?1.1:b.id>=firstWind?1.86:hiddenId(b.id)?3.06:2.25)&&!zero){
+ }else if((type==='toy'||type==='popToy')&&b.age<(b.pocketStart?1.1:b.id>=firstWind?1.86:hiddenId(b.id)?3.06:2.25)&&!zero){
  vel.y+=dt*(20*(b.lift+.046*sin(now*4)-p.y)-7.2*vel.y)
  vel.x*=Math.exp(-2*dt);vel.z*=Math.exp(-1.2*dt)
  }else if(zero){
@@ -435,7 +467,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  if(type==='bell'||type==='ball')o.rotation.x+=dt*(vel.z+vel.y+.5*k)
  else{
  let yaw=Math.atan2(camera.position.x-p.x,camera.position.z-p.z)
- const inFlight=type==='toy'&&!b.pocketStart?1-smooth((b.age-(hiddenId(b.id)?2.82:1.89))/.604):0
+ const inFlight=(type==='toy'||type==='popToy')&&!b.pocketStart?1-smooth((b.age-(hiddenId(b.id)?2.82:1.89))/.604):0
  const normalTilt=clamp((camera.position.y-p.y)*.17,0,.36)*(1-inFlight)+inFlight*clamp(Math.atan2(camera.position.y-p.y,Math.hypot(camera.position.x-p.x,camera.position.z-p.z))*.88,-.46,.874)
  const pitch=b.pocketStart?normalTilt+(1-smooth((b.age-1.1)/.53))*(clamp(Math.atan2(camera.position.y-p.y,Math.hypot(camera.position.x-p.x,camera.position.z-p.z))*.89,-.24,.74)-normalTilt):normalTilt
  const peek=b.stocking?1-smooth(b.age/.64):0
@@ -482,7 +514,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  colliders()
  count=0;album.nextRound()
  for(let [x,z] of [[.543,.612],[.889,1.101],[-.462,.019],[1.62,1.21],[-.512,.852]])spawn('ball',v(x,.108,z),v())
- update(album.remaining,-1)
+ update(album.remaining+popAlbum.remaining,-1)
  }
  function reset(isTour=false){
  demo=isTour;events.reset();fixtures.sleepStep(0,0,true);sequence=0;fireworks.step(0,true);refill()
@@ -496,5 +528,5 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{}){
  camera.aspect=w/h;camera.fov=clamp(62+Math.max(0,1.42-camera.aspect)*35,62,98);camera.updateProjectionMatrix()
  }
  await Promise.all([...ready,models]);reset()
- return {fireworks,display,resize,step,draw,reset,gravity,album,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
+ return {fireworks,display,resize,step,draw,reset,gravity,album,popAlbum,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
 }

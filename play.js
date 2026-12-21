@@ -7,6 +7,7 @@ import {remainingLabel} from './collection.js'
 import {crew} from './figures.js'
 import {targets,hit} from './holiday.js'
 import {create} from './game.js'
+import {showCard} from './card-library.js'
 import {onboard,onboardDuration} from './tour.js'
 import mp3 from './music.mp3'
 const $=s=>document.getElementById(s),canvas=$('room'),body=document.body
@@ -69,7 +70,7 @@ async function main(){
  const game=await create(renderer,notify,chime,n=>{
   $('total').textContent=n?'还差 '+n+' 款':'已集齐'
   $('book').setAttribute('aria-label','玩偶'+remainingLabel(n))
- })
+ },showCard)
  const showAlbum=collectionUI(game,notify,chime)
  let keys=new Set(),joy=v(),motion=v(),pos=camera.position
  let auto=null,flight=null,time=0,out=false,drag=null,pointer=null,hover=null,stick=null,sway=0
@@ -79,8 +80,7 @@ async function main(){
  let bearing=null,viewShip=false
  let ay=0,jump=0,zoom=1,softLook=false,pending=false,edgeX=0,edgeY=0
  const locked=()=>document.pointerLockElement===canvas,aiming=()=>locked()||softLook
- const modelDialog=$('popmartDialog')
- const dialog=()=>$('help').open||$('album').open||$('postcard').open||modelDialog.open
+ const dialog=()=>$('help').open||$('album').open||$('postcard').open
  const pal=friendUI({game,renderer,play:chime,release(){release();clear()},aiming,unavailable:()=>!!(out||flight||auto)})
  const sensitivity=$('sensitivity'),quality=$('quality')
  // Start at the balanced 1440p profile on desktop. Ultra remains available
@@ -154,12 +154,6 @@ async function main(){
  release();clear();showAlbum()
  }
  $('book').onclick=album
- function popmart(){
-  if(auto||flight)return
-  release();clear();modelDialog.showModal()
- }
- $('popmart').onclick=popmart
- $('closePopmart').onclick=()=>modelDialog.close()
  function resize(){
  const [maxPixels,ratio]=quality.value==='ultra'?[mobile?3600000:8294400,Math.max(devicePixelRatio,1.36)]:quality.value==='high'?[mobile?1900000:3145728,Math.min(devicePixelRatio,1.25)]:[mobile?1050000:1843200,Math.min(devicePixelRatio,.85)]
  let scale=Math.min(ratio,Math.sqrt(maxPixels/(innerWidth*innerHeight)),renderer.capabilities.maxTextureSize/Math.max(innerWidth,innerHeight))
