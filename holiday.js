@@ -117,7 +117,17 @@ export function popmartGifts(open){
  // Two trios flank the aisle. Leave a clear view of the boxes just behind them.
  for(const side of [-1,1])for(let col=0;col<3;col++)
   slots.push([side*(1.062+.482*(col===0?0:col===1?1:-1)),2.884-(col===1?.086:col===2?.024:0),.391,-side*(col===1?.225:col===2?.048:.117)])
- for(const [i,[x,z,s,a]] of slots.entries()){
+ const drift=[
+  [.02,.06,-.015,-.025],[-.05,-.03,.018,.02],[.06,.025,-.012,-.018],
+  [-.035,.07,.014,.025],[.045,-.055,-.02,-.015],[-.07,.018,.016,.02],
+  [.055,.08,-.018,-.028],[-.025,-.04,.012,.016],[.07,.035,-.015,-.02],
+  [-.06,.075,.018,.024],[.028,-.065,-.012,-.018],[-.045,.03,.014,.022],
+  [.035,-.025,-.01,-.02]
+ ]
+ for(const [i,raw] of slots.entries()){
+  let [x,z,s,a]=raw
+  const [dx,dz,ds,da]=drift[i]
+  x+=dx;z+=dz;s*=1+ds;a+=da
   const series=Math.min(7,i),wind=series===7
   const label=wind?'风止之处':POP_MART_SERIES[series].name,y=.016,o=group(scene,x,y,z);o.name='实体盲盒 · '+label;o.rotation.y=a;floating(o,1.02+rand()*.18)
   const parts=makePopBox(o,series,s),shadow=patch(scene,x,z,s*1.86,s*1.72,0x090308,.88,y-.004)

@@ -108,7 +108,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
  // Stream large maps immediately. A deferred <link as="fetch"> body may
  // exceed the browser's preload buffer on a slow connection and download twice.
- const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("load",go,{once:true});setTimeout(go,1400)});window.noelSky={src,blob:gate}}</script>'
+ const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("noel-first-frame",go,{once:true});setTimeout(go,12000)});window.noelAfterBoot=gate;window.noelSky={src,blob:gate}}</script>'
  const main=shell.replace('</head>',bootHint+cloudHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.

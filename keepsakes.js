@@ -5,6 +5,11 @@ const foil=[shiny(0xe22a47),shiny(0x15ad9d),shiny(0xfb9e26),shiny(0x955ddd)]
 const cream=mat(0xffeed4),rose=mat(0xff9e93),leaf=mat(0x38775d),light=lit(0xffedb7)
 const mints=[mat(0xa4d993),mat(0xf28c57),mat(0x8495d4)]
 const names=['风中芽','橘子雨','月见花']
+const raffia=[mat(0xb98955,{shininess:8}),mat(0xd1a56a,{shininess:12}),mat(0x9d6d43,{shininess:6})]
+const biscuit=[mat(0xd59b59,{shininess:22}),mat(0xe4b970,{shininess:18}),mat(0xb9783f,{shininess:20})]
+const biscuitEdge=mat(0x8e4e2d,{shininess:14})
+const icing=mat(0xffe8c4,{shininess:32})
+const jelly=[mat(0xee5a69,{shininess:65}),mat(0xffae48,{shininess:65}),mat(0x65c9a5,{shininess:65}),mat(0x9c7bea,{shininess:65})]
 function praline(g,i){
  const m=chocolate[i%3],accent=chocolate[(i+2)%3]
  cyl(g,brass,.074,.06,.022,0,.011,0,24)
@@ -24,8 +29,46 @@ function sweet(g,i){
  ring(g,brass,.015,.004,0,.063,s*.066)
  }
  for(let z of [-.022,0,.022])ring(g,cream,z?.051:.054,.004,0,.063,z)
+ // Thin twisted ends and a second fold give the wrapper a crinkled edge.
+ for(const side of [-1,1]){
+  tube(g,cream,[v(side*.043,.062,-.064),v(side*.062,.073,-.053),v(side*.068,.061,-.036)],.0023)
+  tube(g,cream,[v(side*.043,.062,.064),v(side*.062,.073,.053),v(side*.068,.061,.036)],.0023)
+ }
 }
-// Three original little spirits, each on its own hand-painted miniature landscape.
+function cookie(g,i){
+ const m=biscuit[i% biscuit.length]
+ cyl(g,m,.071,.068,.019,0,.014,0,28)
+ ring(g,biscuitEdge,.067,.004,0,.014,0)
+ ring(g,icing,.047,.0024,0,.025,0)
+ const chips=[[-.027,.022],[.022,.029],[.041,-.016],[-.012,-.037],[-.045,-.008]]
+ for(const [x,z] of chips){
+  const chip=ball(g,i%2?biscuitEdge:chocolate[(i+1)%3],.008,x,.027,z)
+  chip.scale.set(1,.42,.72)
+ }
+}
+function gummy(g,i){
+ const m=jelly[i%jelly.length]
+ const body=ball(g,m,.061,0,.063,0)
+ body.scale.set(.93,.72,.72)
+ ring(g,icing,.048,.0022,0,.085,0)
+ for(let k=0;k<5;k++){
+  const a=k*1.256+i*.21
+  ball(g,icing,.0048,.036*cos(a),.102,.036*sin(a))
+ }
+}
+function wafer(g,i){
+ const m=biscuit[(i+1)%biscuit.length]
+ box(g,m,.112,.064,.074,0,.045,0,.016)
+ for(let side of [-1,1]){
+  box(g,chocolate[(i+side+3)%3],.118,.008,.078,0,.076,side*.014,.003)
+  tube(g,icing,[v(-.048,.081,side*.02),v(0,.084,side*.02+.008),v(.048,.081,side*.02)],.0021)
+ }
+}
+function drawerSnack(g,i,j){
+ const choices=j===0?[praline,cookie,gummy]:j===1?[sweet,cookie,wafer,gummy]:[praline,wafer,cookie]
+ choices[i%choices.length](g,i)
+}
+// Kept as a small reusable sweet shape for the drawer food assortment.
 function spirit(g,i){
  const hue=mints[i],base=[0x3f9893,0xc05b38,0x514a8c][i]
  cyl(g,mat(base),.117,.125,.033,0,.017,0,48)
@@ -93,23 +136,40 @@ const drawerPoses=[
   [-0.498,-0.395,1.04]
  ]
 ]
+function raffiaFill(tray,j){
+ const strands=20
+ for(let i=0;i<strands;i++){
+  const row=Math.floor(i/5),col=i%5
+  const x=-.56+col*.108+(row%2)*.022
+  const z=-.43+row*.215+(i%3-.9)*.026
+  const sway=(i%2?-1:1)*(.028+.009*(i%4))
+  const y=-.087+(i%3)*.002
+  const pts=[v(x-.065,y-.004,z-.035),v(x-.027,y+.012,z+.018),v(x+.018+sway,y+.018,z+.045),v(x+.064,y-.002,z+.009)]
+  tube(tray,raffia[i%raffia.length],pts,.0026)
+ }
+}
 export function drawerContents(drawer,j){
  const items=[],poses=drawerPoses[j]
  const tray=drawer.tray=group(drawer)
  tray.userData.keep=true
  box(tray,mat(0x503438),.53,.018,.974,-.334,-.112,0,.006)
  box(tray,brass,.53,.006,.977,-.334,-.119,0,.002)
+ raffiaFill(tray,j)
+ const foodKinds=[2,1,2]
+ const foodNames=[
+  ['榛果夹心','莓果曲奇','焦糖软糖'],
+  ['莓果糖','薄荷糖','奶油夹心饼干','葡萄软糖','蜂蜜曲奇','草莓棉花糖','柠檬糖','巧克力威化'],
+  ['黑巧克力','榛子巧克力','白巧克力','海盐脆饼','焦糖威化','可可曲奇','牛奶软糖','杏仁夹心','莓果松露','椰香饼干']
+ ]
  for(const [i,[x,z,yaw,pitch=0]] of poses.entries()){
  const o=group(tray,x,-.103,z)
  o.rotation.set(pitch,yaw,0,'YXZ')
- if(j===0){
-  o.scale.setScalar(.66)
-  o.position.y+=.125*.66*Math.abs(sin(pitch))
- }
+  o.scale.setScalar(j===0?.66:1)
+  if(j===0)o.position.y+=.125*.66*Math.abs(sin(pitch))
  o.userData.keep=true
- ;[spirit,sweet,praline][j](o,i)
+  drawerSnack(o,i,j)
  combine(o,true)
- items.push({o,name:j===0?names[i]:j===1?['莓果糖','薄荷糖','橙子糖','葡萄糖'][i%4]:['黑巧克力','榛子巧克力','白巧克力'][i%3],kind:j})
+  items.push({o,name:foodNames[j][i%foodNames[j].length],kind:foodKinds[j]})
  }
  return items
 }

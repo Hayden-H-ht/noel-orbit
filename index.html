@@ -521,7 +521,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  #palReturn,#palDetail{font-size:11px;line-height:1;height:23px;padding:5px 10px}
 }
 </style>
-<link rel="preload" as="script" href="flight.js?v=bb04673a668f" fetchpriority="high"><script>if(window.fetch){const src="clouds4k.jpg?v=13a463646710";let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("load",go,{once:true});setTimeout(go,1400)});window.noelSky={src,blob:gate}}</script>
+<link rel="preload" as="script" href="flight.js?v=ba93c23bf6c1" fetchpriority="high"><script>if(window.fetch){const src="clouds4k.jpg?v=13a463646710";let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("noel-first-frame",go,{once:true});setTimeout(go,12000)});window.noelAfterBoot=gate;window.noelSky={src,blob:gate}}</script>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -626,7 +626,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  </div>
 </section>
 <div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=bb04673a668f" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<script src="flight.js?v=ba93c23bf6c1" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--

@@ -630,6 +630,7 @@ async function main(){
  if(ms>hiddenAt)(auto?$('auto'):$('hints')).style.opacity='0'
  }
  if(!lost&&frames<2&&++frames===2){
+  globalThis.dispatchEvent?.(new Event('noel-first-frame'))
   boarding(100);$('boot').style.opacity=0
   hideBoot=setTimeout(()=>{if(!lost)$('boot').hidden=true},280)
  }

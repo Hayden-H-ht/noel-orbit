@@ -126,7 +126,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  hit(fixtures.beacon,()=>fireworks.playing?'焰火演出中 · 望向舷窗':'点灯 · 舷窗焰火秀  U',display)
  const events=magic({spawn,remove,active,prepareBurst,inHand:()=>held,play,notify,explode,burst:fireworks.burst})
- const friend=friendship({album,popAlbum,pantry:[...drawers[1].items,...drawers[2].items],bear:fixtures.bear,getBuddy:()=>buddyId,notify,play,events})
+ const friend=friendship({album,popAlbum,pantry:drawers.flatMap(d=>d.items),bear:fixtures.bear,getBuddy:()=>buddyId,notify,play,events})
  const hunt=hideAndSeek({play,notify,fireworks,events,onWin(id,first,t,body){
   if(body?.type==='popToy'){
    body.o.userData.hot.fn()
