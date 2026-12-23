@@ -200,9 +200,9 @@ export function bedroom(clickBed,clickDrawer,play,notify){
  fixtures.cabinet=cabinet;Object.assign(fixtures,sideboard(cabinet))
  for(let j=0;j<3;j++){
  let d=group(scene,-2.496,.26+j*.33,.94)
- d.name=['Blind boxes','Fruit sweets','Chocolate'][j]
+ d.name=['Pastries','Fruit sweets','Chocolate'][j]
  drawerParts(d,j)
- const data={o:d,open:false,k:0,items:drawerContents(d,j),label:['风之小景','水果糖','手工巧克力'][j]}
+ const data={o:d,open:false,k:0,items:drawerContents(d,j),label:['什锦点心','水果糖','手工巧克力'][j]}
  drawers.push(data);combine(d,true);hit(d,()=>data.open?'关上抽屉':'拉开抽屉 · '+data.label,()=>clickDrawer(data))
  }
  combine(cabinet,true)

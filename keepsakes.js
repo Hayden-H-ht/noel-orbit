@@ -38,19 +38,19 @@ function sweet(g,i){
 function cookie(g,i){
  const m=biscuit[i% biscuit.length]
  cyl(g,m,.071,.068,.019,0,.014,0,28)
- ring(g,biscuitEdge,.067,.004,0,.014,0)
- ring(g,icing,.047,.0024,0,.025,0)
+ ring(g,biscuitEdge,.067,.004,0,.014,0).rotation.x=PI/2
+ ring(g,icing,.047,.0024,0,.025,0).rotation.x=PI/2
  const chips=[[-.027,.022],[.022,.029],[.041,-.016],[-.012,-.037],[-.045,-.008]]
  for(const [x,z] of chips){
   const chip=ball(g,i%2?biscuitEdge:chocolate[(i+1)%3],.008,x,.027,z)
-  chip.scale.set(1,.42,.72)
+  chip.scale.set(.008,.00336,.00576)
  }
 }
 function gummy(g,i){
  const m=jelly[i%jelly.length]
  const body=ball(g,m,.061,0,.063,0)
- body.scale.set(.93,.72,.72)
- ring(g,icing,.048,.0022,0,.085,0)
+ body.scale.set(.05673,.04392,.04392)
+ ring(g,icing,.043,.0022,0,.085,0).rotation.x=PI/2
  for(let k=0;k<5;k++){
   const a=k*1.256+i*.21
   ball(g,icing,.0048,.036*cos(a),.102,.036*sin(a))
@@ -65,7 +65,7 @@ function wafer(g,i){
  }
 }
 function drawerSnack(g,i,j){
- const choices=j===0?[praline,cookie,gummy]:j===1?[sweet,cookie,wafer,gummy]:[praline,wafer,cookie]
+ const choices=j===0?[praline,cookie,gummy]:j===1?[sweet,sweet,sweet,sweet,cookie,cookie,wafer,gummy]:[praline,wafer,cookie]
  choices[i%choices.length](g,i)
 }
 // Kept as a small reusable sweet shape for the drawer food assortment.
@@ -158,7 +158,7 @@ export function drawerContents(drawer,j){
  const foodKinds=[2,1,2]
  const foodNames=[
   ['榛果夹心','莓果曲奇','焦糖软糖'],
-  ['莓果糖','薄荷糖','奶油夹心饼干','葡萄软糖','蜂蜜曲奇','草莓棉花糖','柠檬糖','巧克力威化'],
+  ['莓果糖','薄荷糖','橙子糖','葡萄糖','蜂蜜曲奇','可可曲奇','柠檬威化','葡萄软糖'],
   ['黑巧克力','榛子巧克力','白巧克力','海盐脆饼','焦糖威化','可可曲奇','牛奶软糖','杏仁夹心','莓果松露','椰香饼干']
  ]
  for(const [i,[x,z,yaw,pitch=0]] of poses.entries()){

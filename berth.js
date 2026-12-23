@@ -296,7 +296,7 @@ export function drawerParts(d,i){
  rod(p,deepTeal,v(-.145,0,.125),v(.145,0,.125),.022,.022,20)
  for(const s of [-1,1])for(let j=-1;j<=1;j++)rod(p,champagne,v(s*.14+j*.012,0,.125),v(s*.14+j*.012+.005,0,.125),.024,.024,14)
  seal(p,champagne,.049,.009,-.354,0,.059,5,.52)
- words(p,.156,.093,.346,0,.059,[[['盲盒','糖果','巧克力'][i],.5,.52,.61]],null,320,true)
+ words(p,.156,.093,.346,0,.059,[[['点心','糖果','巧克力'][i],.5,.52,.61]],null,320,true)
 }
 
 // Tied fringe. Each knot is sampled along the same moving edge as the hem.

@@ -209,7 +209,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  function look(x,y){viewX=x;viewY=y}
  function stocks(){
   const result=menus.map(()=>0)
-  for(const item of pantry)if(item.o.visible)result[menus.indexOf(item.name)]++
+  for(const item of pantry)if(item.o.visible&&menus.includes(item.name))result[menus.indexOf(item.name)]++
   return result
  }
  function feed(index){
