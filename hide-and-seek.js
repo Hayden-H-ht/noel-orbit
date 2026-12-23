@@ -3,6 +3,7 @@ import {star} from './cabin.js'
 import {crew} from './figures.js'
 
 const key='noel.orbit.seek.v1'
+const tint=b=>b.entry?0xffd779:crew[b.id][2]
 // Off the floor, clear of the quilt, control surfaces, moving drawers and stocking props.
 // A round visits three different parts of the cabin. No location needs zero gravity or jumping.
 const spots=[
@@ -41,9 +42,9 @@ export function hideAndSeek({play,notify,fireworks,events,onWin}){
   b.o.visible=true;b.shadow.visible=false;beacon.visible=true
  }
  function start(body){
-  if(!body||body.type!=='toy'||b)return
+  if(!body||!['toy','popToy'].includes(body.type)||b)return
   b=body;stepNo=0;elapsed=0;previous=-1
-  fireworks.reveal(b.o.position.clone(),crew[b.id][2],true)
+  fireworks.reveal(b.o.position.clone(),tint(b),true)
   next();play('dream')
   notify('循着线索找到我三次 · 靠近后点我')
  }
@@ -64,18 +65,18 @@ export function hideAndSeek({play,notify,fireworks,events,onWin}){
    return
   }
   const pos=b.o.position.clone()
-  fireworks.reveal(pos,crew[b.id][2],true)
+  fireworks.reveal(pos,tint(b),true)
   if(++stepNo<3){
    play('heart');next()
    notify('找到啦 · 还有 '+(3-stepNo)+' 次')
    return
   }
-  const id=b.id,first=score===0
+  const id=b.id,first=score===0,body=b
   score++
   try{localStorage.setItem(key,String(score))}catch{}
   cancel()
   events.shower();play('gift')
-  onWin(id,first,elapsed)
+  onWin(id,first,elapsed,body)
  }
  function step(dt){
   if(!b)return
@@ -112,6 +113,6 @@ export function hideAndSeek({play,notify,fireworks,events,onWin}){
  return {start,step,light,cancel,ping,found,message,
   get body(){return b},get progress(){return stepNo},get helped(){return pulse>0||age>17},
   get close(){return b&&distance()<=2.36},get score(){return score},
-  get label(){return b?'找'+crew[b.id][0]:''}}
+  get label(){return b?'找'+(b.entry?.cn||crew[b.id][0]):''}}
 }
 

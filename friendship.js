@@ -1,4 +1,6 @@
 import {anchors} from './rig-data.js'
+import {firstPendant,friendId,pendantOf,pendantAct,performPendant} from './pop-acts.js'
+import {pendantGuest} from './pop-actor.js'
 import {T,v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
 import {crew,figure} from './figures.js'
 import {firstWind} from './wind.js'
@@ -9,14 +11,23 @@ import {menus,acts,tune,pitches,duration,perform} from './duet-score.js'
 import {stageLights,starButtons,winner} from './friend-lights.js'
 
 const journal='noel.orbit.play.v1'
-const title=id=>id<0?'床头熊':crew[id][0]
+const title=id=>id<0?'床头熊':pendantOf(id)?.cn||crew[id][0]
 const blink=t=>Math.max(0,1-Math.abs((t+1.44)%3.24-.123)/.123)
 const ease=(x,t,dt)=>x+(t-x)*(1-Math.exp(-dt*12))
-export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
- const notes=crew.map(()=>0)
+export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,events}){
+ const notes=Array(firstPendant+popAlbum.total).fill(0)
+ const owned=i=>i>=firstPendant?popAlbum.seen.has(pendantOf(i)?.id):album.seen.has(i)
+ const newJournal='noel.orbit.popmart.hearts.v1'
+ try{
+  const extra=JSON.parse(localStorage.getItem(newJournal)||'{}')
+  for(let i=firstPendant;i<notes.length;i++){
+   const score=extra?.[pendantOf(i).id]
+   if(owned(i)&&Number.isInteger(score))notes[i]=score&15
+  }
+ }catch{}
  try{
   const data=JSON.parse(localStorage.getItem(journal)||'[]')
-  for(let i=0;i<notes.length;i++)if(album.seen.has(i)&&Number.isInteger(data?.[i]))notes[i]=data[i]&15
+  for(let i=0;i<firstPendant;i++)if(album.seen.has(i)&&Number.isInteger(data?.[i]))notes[i]=data[i]&15
  }catch{}
  // The near layer has its own depth buffer pass. A wall or a raised drawer cannot hide a held friend.
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.025,850)
@@ -39,23 +50,35 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
  let time=0,age=0,mode='idle',stars=0,note=-1,touch=0,petCount=0,petSide=1,celebrate=0
  let hint='',hintLeft=0,beat=-1,combo=0,duetHit=0,duetMark=0,songLeft=0,songNote=-1
  let angle=0,tilt=0,facing=0,tilting=0,viewX=0,viewY=0,fave=false
- const profile=()=>acts[main.id]
+ const profile=()=>main.custom?pendantAct(main.custom.entry):acts[main.id]
  const name=()=>main?title(main.id):''
  function say(s,seconds=2.4){hint=s;hintLeft=seconds}
  function earn(flag){
-  if(!held||!album.seen.has(main.id))return
+  if(!held||!owned(main.id))return
   const i=main.id
   if(notes[i]&flag)return
   notes[i]|=flag
-  try{localStorage.setItem(journal,JSON.stringify(notes))}catch{}
+  try{
+   if(main.custom){
+    const scores={}
+    for(let k=firstPendant;k<notes.length;k++)if(notes[k])scores[pendantOf(k).id]=notes[k]
+    localStorage.setItem(newJournal,JSON.stringify(scores))
+   }else localStorage.setItem(journal,JSON.stringify(notes.slice(0,firstPendant)))
+  }catch{}
   if(notes[i]===15){
    celebrate=2.65
    play('gift')
    say('四颗心都亮了 · 解锁星冠',3.3)
   }
  }
- function actor(id){
+ function actor(id,custom=null){
   const root=group(scene)
+  if(id>=firstPendant){
+   custom??=pendantGuest(pendantOf(id))
+   root.add(custom.doll)
+   return {id,root,custom,doll:custom.doll,get h(){return custom.h},get mouth(){return custom.mouth},
+    dispose(){custom.dispose();root.removeFromParent()}}
+  }
   let doll,rig
   if(id>=0){
    doll=figure(id)
@@ -110,15 +133,15 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
   for(const b of buttons)b.o.visible=false
   main=held=null;fx.clear();lights.clear();crown.visible=false;mode='idle'
  }
- function enter(b){
+ function enter(b,custom=null){
   leave()
-  if(!b||b.type!=='toy')return
+  if(!b||(!custom&&b.type!=='toy'))return
   held=b;held.o.visible=false
-  main=actor(b.id)
+  main=actor(custom?friendId(custom.entry):b.id,custom)
   syncHeldMelody()
   angle=tilt=facing=tilting=viewX=viewY=touch=time=age=petCount=stars=celebrate=combo=songLeft=0
   mode='idle';note=-1
-  say('拖动头部摸摸 · 拖动身体转身',4)
+  say(custom?'摸摸头 · 拖动身体转身 · 点「'+profile()[0]+'」试试':'拖动头部摸摸 · 拖动身体转身',4)
   step(0)
  }
  function reset(next){
@@ -190,7 +213,9 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
  function showSnack(t){
   const {o,kind}=food
   const p=smooth((t-.14)/.67),q=1-smooth((t-.75)/.239),r=main.root
-  const end=main.mouth.clone().multiplyScalar(r.scale.x).add(r.position)
+  const end=main.mouth.clone().multiplyScalar(r.scale.x)
+  if(main.custom)end.applyQuaternion(r.quaternion)
+  end.add(r.position)
   o.position.set((1-p)*.322+end.x*p,end.y-.225*(1-p)+.108*sin(p*PI)-.052*q,(1-p)*.36+(end.z+.017)*p)
   o.rotation.set(kind===1?.18:.54,(kind===1?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
   o.scale.setScalar(Math.max(.00001,q*smooth((t+.02)/.22)*(.82+.14*sin(t*7))))
@@ -241,7 +266,9 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
   if(!main)return
   if(guest){reset('idle');play('bed');return}
   reset('duet')
-  const id=[getBuddy(),album.last,...[...album.seen].reverse()].find(i=>i!==main.id&&album.seen.has(i))
+  const others=[...popAlbum.seen].reverse().map(key=>friendId(popAlbum.byId(key)))
+  const choices=[getBuddy(),...(main.custom?others:[]),album.last,...[...album.seen].reverse(),...others]
+  const id=choices.find(i=>i!==main.id&&owned(i))
   guest=actor(id??-1)
   guest.root.scale.setScalar(.0001)
   duetHit=duetMark=0
@@ -265,7 +292,8 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
   root.position.set(p.x,p.y+.025-.43*(h-.59)*scale,p.z)
   root.rotation.set(p.pitch+tip,p.yaw+spin,p.roll,'YXZ')
   root.scale.setScalar(Math.max(.0001,scale))
-  if(id<0||id>=firstWind){
+  if(actor.custom)actor.custom.pose(p,frameDt)
+  else if(id<0||id>=firstWind){
    root.rotateZ(.69*p.lean)
    root.rotateX(.64*p.nod)
    root.rotateY(.44*p.turn)
@@ -303,7 +331,7 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
  }
  function dance(t,dt){
   const encore=mode==='encore',id=main.id
-  const p=perform(id,t,encore),intro=smooth(t/.33),scale=encore?.896:Math.min(.881,halfX*1.65)
+  const p=main.custom?performPendant(id,t,encore):perform(id,t,encore),intro=smooth(t/.33),scale=encore?.896:Math.min(.881,halfX*1.65)
   const live=encore?1:intro
   p.x*=live*clamp(halfX/.67);p.y=p.y*live-.055*live
   p.yaw*=live;p.roll*=live;p.pitch*=live
@@ -371,8 +399,10 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
   if(food)showSnack(t)
   if(mode==='eat'&&t>2.16){clearSnack();mode='idle'}
  }
+ let frameDt=1/60
  function step(dt){
   if(!main)return
+  frameDt=dt
   time+=dt;age+=dt
   combo=Math.max(0,combo-dt);songLeft=Math.max(0,songLeft-dt)
   celebrate=Math.max(0,celebrate-dt);hintLeft-=dt
@@ -403,7 +433,7 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
   }
   for(const a of guest?[main,guest]:[main]){
    const q=point(a.root),dx=(x-q.x)/q.r,dy=(y-q.y)/q.r
-   const head=dy>-.032,hw=a.id>=firstWind?.285:.264
+   const head=dy>-.032,hw=a.custom?.303:a.id>=firstWind?.285:.264
    if(Math.abs(dx)>(head?hw:.232)||dy<-.286||dy>a.h-.23)continue
    if(a===guest)return {label:'再击一次掌 · '+title(guest.id),turn:1,fn:again}
    return {label:head?'拖动摸头 · 单击抛出':'拖动转身 · 单击抛出',rub:head,turn:0,fn:held.o.userData.hot.fn}
@@ -423,7 +453,8 @@ export function friendship({album,pantry,bear,getBuddy,notify,play,events}){
  }
  return {scene,camera,resize,enter,leave,syncMelody,step,pet,twist,look,feed,stocks,talent,collect,duet,tone,again,pick,message,reward,
   quality:q=>{fx.quality(q);chooseDetail(q)},flags:id=>notes[id]||0,
-  get fine(){return !!main?.detail?.ready},get on(){return !!main},get mode(){return mode},get id(){return main?.id??-1},
+  get fine(){return main?.custom?main.custom.ready:!!main?.detail?.ready},
+  get pendant(){return main?.custom?.entry||null},get on(){return !!main},get mode(){return mode},get id(){return main?.id??-1},
   get guestId(){return guest?.id??null},get name(){return name()},get stars(){return stars},
   get age(){return age},get title(){return name()+(guest?' × '+title(guest.id):'')},
   get fav(){return main?profile()[1]:-1},get act(){return main?profile()[0]:''},

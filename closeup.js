@@ -1,3 +1,5 @@
+import {automatic,readMesh,embedded} from './model-bytes.js'
+import high from './cabin-detail.json' with { type:'json' }
 import {blueCap,blueFlower} from './outfit.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -8,9 +10,9 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js'
 // so fast selection changes, loss of WebGL or an older phone do not make a toy disappear.
 const store=new Map(),slots=new Set(),loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 let enabled=false,tick=0
-export const hasDetail=()=>!!document.getElementById('sc-0')
+export const hasDetail=()=>automatic||!!document.getElementById('sc-0')
 export function chooseDetail(q){
- const allow=q==='ultra'&&hasDetail()
+ const allow=automatic||(q==='ultra'&&hasDetail())
  if(allow===enabled)return
  enabled=allow
  for(const slot of slots)slot.sync()
@@ -35,20 +37,20 @@ function decode(id,flower=blueFlower()){
  if(id===0&&flower)id=24
  if(id===15&&blueCap())id=23
  const src=document.getElementById('sc-'+id)
- if(!src)return
+ const asset=automatic?high[id]:null
+ if(!src&&!asset)return
  let entry=store.get(id)
  if(!entry){
   entry={id,refs:0,model:null}
   store.set(id,entry)
   entry.ready=Promise.resolve().then(async()=>{
-   const text=src.textContent
-   let data
-   if(Uint8Array.fromBase64)data=Uint8Array.fromBase64(text)
-   else{
-    const raw=atob(text);data=new Uint8Array(raw.length)
-    for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
+   const bytes=src?embedded(src):await readMesh(asset,'crew-'+String(id).padStart(2,'0'))
+   const {scene}=await loader.parseAsync(bytes,'')
+   if(asset){
+    let count=0
+    scene.traverse(o=>{if(o.isMesh)count+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3})
+    if(count!==asset.triangles)throw Error('高清网格面数校验未通过 '+id)
    }
-   const {scene}=await loader.parseAsync(data.buffer,'')
    const swatches=new Map()
    scene.traverse(o=>{
     if(!o.isMesh)return
@@ -108,7 +110,8 @@ export function detailSlot(container,id,rig){
   const token=++revision
   entry=decode(id,!!container.userData.flower)
   entry?.ready.then(ready=>{
-   if(!ready||token!==revision||!enabled)return
+   if(token!==revision||!enabled)return
+   if(!ready){release();return}
    const mesh=clone(ready)
    const pairs=[]
    mesh.traverse(o=>{

@@ -1,13 +1,14 @@
 import {T,camera,v,clamp,smooth,PI,sin,cos} from './world.js'
 import {collectionUI} from './album.js'
 import {friendUI} from './friend-ui.js'
+import {automatic} from './model-bytes.js'
 import {movePlayer} from './contact.js'
 import {fixtures} from './cabin.js'
 import {remainingLabel} from './collection.js'
 import {crew} from './figures.js'
-import {targets,hit} from './holiday.js'
+import {targets,hit,presents} from './holiday.js'
 import {create} from './game.js'
-import {showCard} from './card-library.js'
+import {showCard,cardOpen} from './card-library.js'
 import {onboard,onboardDuration} from './tour.js'
 import mp3 from './music.mp3'
 const $=s=>document.getElementById(s),canvas=$('room'),body=document.body
@@ -80,13 +81,30 @@ async function main(){
  let bearing=null,viewShip=false
  let ay=0,jump=0,zoom=1,softLook=false,pending=false,edgeX=0,edgeY=0
  const locked=()=>document.pointerLockElement===canvas,aiming=()=>locked()||softLook
- const dialog=()=>$('help').open||$('album').open||$('postcard').open
+ const dialog=()=>$('help').open||$('album').open||$('postcard').open||cardOpen()
+ let pausedGuide=null
+ window.addEventListener('noel-hand-open',()=>{
+  release();clear();jump=ay=0
+  if(!pausedGuide)return
+  trackSeries=pausedGuide.index
+  if(pos.distanceTo(pausedGuide.from)<.12)zoom=pausedGuide.zoom
+  pausedGuide=null
+  document.body.classList.add('tracking')
+  $('boxTrail').hidden=false
+  refreshGuide()
+ })
+ window.addEventListener('noel-hand-close',()=>{
+  pausedGuide=null;clear();if(trackSeries>=0)refreshGuide()
+ })
  const pal=friendUI({game,renderer,play:chime,release(){release();clear()},aiming,unavailable:()=>!!(out||flight||auto)})
  const sensitivity=$('sensitivity'),quality=$('quality')
  // Start at the balanced 1440p profile on desktop. Ultra remains available
  // from the settings dialog for machines with extra GPU headroom.
  quality.value='high'
- if(document.getElementById('sc-0'))quality.options[0].textContent='超清 · 精细模型与 4K'
+ if(automatic){
+  $('boot').querySelector('span').textContent='正在点亮圣诞树'
+  $('renderInfo').hidden=false
+ }else if(document.getElementById('sc-0'))quality.options[0].textContent='超清 · 精细模型与 4K'
  try{
  const q=localStorage.getItem('noel.quality')
  if(['ultra','high','low'].includes(q))quality.value=q
@@ -132,7 +150,7 @@ async function main(){
  camera.rotation.x=clamp(camera.rotation.x-dy*s,-1.54,1.54)
  }
  document.addEventListener('mousemove',e=>{
- if(!aiming()||auto||flight||dialog())return
+ if(!aiming()||auto||flight||dialog()||game.hands.on)return
  rotate(e.movementX,e.movementY)
  if(softLook){
  edgeX=clamp((e.clientX-innerWidth/2)/(innerWidth/2),-1,1)
@@ -171,6 +189,7 @@ async function main(){
  $('zone').querySelector('span').textContent=out?'地月空间':'生活舱'
  $('zone').querySelector('em').textContent=flying?'0.0 G':'1.0 G'
  $('rescue').hidden=!out
+ $('findBoxes').hidden=out
  $('bearing').hidden=!out
  if(!out){viewShip=false;bearing=null}
  bearingTitle()
@@ -181,6 +200,7 @@ async function main(){
  }
  function home(reset=false){
  if(out||flight)return
+ endGuide()
  clear();jump=ay=0;camera.zoom=zoom=1;camera.updateProjectionMatrix();auto=flight=null;out=false;body.classList.remove('tour','hide');$('auto').hidden=true
  pos.set(0,1.53,3.43);camera.rotation.set(-.032,0,0,'YXZ')
  if(reset)game.reset()
@@ -188,7 +208,7 @@ async function main(){
  }
  function toggle(){
  if(out||auto||flight)return
- game.gravity();state()
+ endGuide();game.gravity();state()
  }
  function locate(){
  if(flight||auto)return
@@ -242,8 +262,48 @@ async function main(){
  $('guide').onclick=help;$('reset').onclick=()=>{if(out||flight)return;home(true);notify('礼盒已重新装好')}
  $('tour').onclick=tour;$('auto').onclick=stop;$('exit').onclick=()=>out?motion.set(0,0,0):locate();$('gravity').onclick=toggle
  $('sound').onclick=()=>{preference=true;sound()};$('full').onclick=fullscreen
+ const packages=presents.filter(g=>g.pool==='pop')
+ let trackSeries=-1,follow=null
+ function endGuide(){
+  trackSeries=-1;follow=null;document.body.classList.remove('tracking')
+  $('boxTrail').hidden=true
+ }
+ function refreshGuide(){
+  const p=packages[trackSeries]
+  if(!p)return
+  $('trailName').textContent='0'+(trackSeries+1)+'   '+p.popSeriesName
+  $('trailHint').textContent=p.o.visible?'点画面中的纸盒拆封':'已开盒 · 在图鉴中补充礼盒'
+ }
+ function findBoxes(index=0){
+  if(auto||flight||out||game.hands.on)return
+  if(game.held)game.toss(true)
+  game.hunt.cancel();release();clear();jump=ay=0
+  if(game.zero){game.gravity(false);state();game.step(0)}
+  trackSeries=(index+7)%7
+  const p=packages[trackSeries],base=p.base
+  const yaw=[.19,.30,.06,-.26,-.23,-.46,-.236][trackSeries]
+  const to=v(base.x+Math.sin(yaw)*1.37,1.53,Math.min(3.43,base.z+Math.cos(yaw)*1.47))
+  const center=base.clone().add(v(0,p.s*p.boxHeight*.5,0))
+  const end=camera.clone()
+  end.position.copy(to);end.lookAt(center)
+  zoom=clamp(1.42*Math.max(1,.95/camera.aspect),1.24,2.28)
+  follow={from:pos.clone(),rot:camera.quaternion.clone(),to,q:end.quaternion.clone(),t:0}
+  document.body.classList.remove('hide')
+  document.body.classList.add('tracking');$('boxTrail').hidden=false;$('toast').style.opacity='0'
+  refreshGuide()
+ }
+ window.addEventListener('noel-to-stage',()=>{
+  pausedGuide=trackSeries<0?null:{index:trackSeries,zoom,from:pos.clone()}
+  endGuide();release();clear();zoom=1;pointer=null
+ })
+ $('findBoxes').onclick=()=>findBoxes(Math.max(0,packages.findIndex(x=>x.o.visible)))
+ $('trailPrev').onclick=()=>findBoxes(trackSeries-1)
+ $('trailNext').onclick=()=>findBoxes(trackSeries+1)
+ $('trailExit').onclick=()=>{endGuide();zoom=1}
+ window.addEventListener('noel-find-package',e=>findBoxes(e.detail))
+ window.addEventListener('noel-refill',()=>{if(trackSeries>=0)refreshGuide()})
  function find(x,y){
- if(out||auto||flight)return null
+ if(out||auto||flight||game.hands.on)return null
  const buddy=game.friend.pick(2*x/innerWidth-1,1-2*y/innerHeight)
  if(buddy)return buddy
  camera.updateMatrixWorld()
@@ -264,7 +324,7 @@ async function main(){
  return null
  }
  function updateHover(){
- if((!pointer&&!aiming())||auto||flight||out||drag||dialog()){$('hover').hidden=true;$('reticle').classList.remove('hot');canvas.style.cursor='';return}
+ if(game.hands.on||(!pointer&&!aiming())||auto||flight||out||drag||dialog()){$('hover').hidden=true;$('reticle').classList.remove('hot');canvas.style.cursor='';return}
  let {x,y}=aiming()?{x:innerWidth/2,y:innerHeight/2}:pointer
  hover=find(x,y);body.classList.toggle('holding',!!game.held);$('reticle').classList.toggle('hot',!!hover);$('hover').hidden=!hover;canvas.style.cursor=hover?'pointer':''
  if(hover){
@@ -276,6 +336,7 @@ async function main(){
  if(auto){$('auto').style.opacity=1;hiddenAt=performance.now()+2200}
  }
  canvas.onpointerdown=e=>{
+ if(game.hands.on)return
  if(auto){stop();return}
  if(e.button===2){e.preventDefault();look();return}
  if(aiming()||flight||drag||e.button!==0)return
@@ -330,11 +391,14 @@ async function main(){
  let b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(code)}
  b.onpointerup=b.onpointercancel=()=>keys.delete(code)
  }
- const shortcuts={KeyL:look,KeyB:album,KeyT:game.toss,KeyN:game.events.snowfall,KeyK:game.events.meteor,KeyU:game.display,KeyJ:()=>game.events.light(),KeyG:toggle,KeyE:locate,KeyO:turnBack,KeyF:fullscreen,KeyR:()=>home(),KeyH:()=>body.classList.toggle('hide'),KeyM:()=>$('sound').click(),KeyP:tour,Slash:help}
+ const shortcuts={KeyX:()=>findBoxes(trackSeries+1),KeyL:look,KeyB:album,KeyT:game.toss,KeyN:game.events.snowfall,KeyK:game.events.meteor,KeyU:game.display,KeyJ:()=>game.events.light(),KeyG:toggle,KeyE:locate,KeyO:turnBack,KeyF:fullscreen,KeyR:()=>home(),KeyH:()=>body.classList.toggle('hide'),KeyM:()=>$('sound').click(),KeyP:tour,Slash:help}
  window.onkeydown=e=>{
  if(flight||e.ctrlKey||e.altKey||e.metaKey)return
- if(dialog()){if(e.code==='KeyB'&&$('album').open)$('album').close();return}
+ if(dialog()){if(!cardOpen()&&e.code==='KeyB'&&$('album').open)$('album').close();return}
+ if(game.hands.key(e))return
  if(e.code==='Escape'&&aiming()){release();return}
+ if(trackSeries>=0&&e.code==='Escape'){endGuide();zoom=1;return}
+ if(trackSeries>=0&&['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();findBoxes(trackSeries+(e.code==='ArrowLeft'?-1:1));return}
  if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
  if(auto){stop();return}
@@ -375,9 +439,16 @@ async function main(){
  const edge=x=>Math.sign(x)*Math.max(0,Math.abs(x)-.89)*9*dt*750
  rotate(edge(edgeX),edge(edgeY))
  }
+ if(follow){
+  const a=follow,t=smooth((a.t+=dt)/.51)
+  pos.lerpVectors(a.from,a.to,t);camera.quaternion.slerpQuaternions(a.rot,a.q,t)
+  if(t===1)follow=null
+  return
+ }
  let press=(...c)=>Number(c.some(k=>keys.has(k)))
  let fly=game.zero||out
  let dir=v(press('KeyD','ArrowRight')-press('KeyA','ArrowLeft')+joy.x,0,press('KeyS','ArrowDown')-press('KeyW','ArrowUp')+joy.z)
+ if(trackSeries>=0&&(dir.lengthSq()||ay)){endGuide();zoom=1}
  if(fly)jump=ay=0
  if(fly)dir.applyQuaternion(camera.quaternion);else dir.applyAxisAngle(v(0,1,0),camera.rotation.y)
  if(fly)dir.y+=press('Space')-press('KeyQ')
@@ -416,7 +487,7 @@ async function main(){
  if(!dialog()){
  if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom+=(zoom-camera.zoom)*(1-Math.exp(-16*dt));camera.updateProjectionMatrix()}
  if(auto){time+=dt;auto(time);if(time>=onboardDuration)stop()}
- else walk(dt)
+ else if(!game.hands.on)walk(dt)
  let steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.step(dt/steps)
  game.draw()
  pal.refresh()
@@ -426,6 +497,9 @@ async function main(){
  }
  requestAnimationFrame(tick)
  }
- resize();home();requestAnimationFrame(tick)
+ resize();home()
+ const requested=new URLSearchParams(location.search).get('boxes')
+ if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,6)|0)
+ requestAnimationFrame(tick)
 }
-main().catch(e=>{console.error(e);$('boot').querySelector('span').textContent='无法载入 3D 场景，请在启用硬件加速的 Chrome 或 Edge 中打开。'})
+main().catch(e=>{console.error(e);$('boot').querySelector('a').hidden=false;$('boot').querySelector('small').hidden=true;$('boot').querySelector('span').textContent='无法载入 3D 场景，请在启用硬件加速的 Chrome 或 Edge 中打开。'})

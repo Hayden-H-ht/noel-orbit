@@ -2,11 +2,12 @@ import {referenceBook} from './reference-book.js'
 import {blueCap,blueFlower,changeOutfit} from './outfit.js'
 import {stage,rates,GIFT_POOL,DRAWER_POOL,remainingLabel} from './collection.js'
 import {drawBadges} from './friend-ui.js'
+import {firstPendant,friendId,pendantAct} from './pop-acts.js'
 import {hiddenId,firstWind} from './wind.js'
 import {crew,shortLabels} from './figures.js'
 import sheet from './crew.webp'
 import {clamp} from './world.js'
-import {POP_MART_CATALOG,cardData,popRate} from './popmart.js'
+import {POP_MART_CATALOG,POP_MART_SERIES,cardData,popRate,portrait,thumbnail,boxPicture} from './popmart.js'
 import {showCard} from './card-library.js'
 const $=s=>document.getElementById(s)
 export function collectionUI(game,notify,chime){
@@ -29,7 +30,10 @@ export function collectionUI(game,notify,chime){
  const odds=document.createElement('small');odds.textContent=rates[i]+'%';tile.append(icon,odds,label);tile.onclick=()=>select(i);grid.append(tile);return tile
  })
  function select(i){
- popMode=false;pop?.setAttribute('aria-pressed','false');screen.classList.remove('popCatalog');$('take').hidden=$('meet').hidden=$('replay').hidden=false
+ popMode=false;pop?.setAttribute('aria-pressed','false')
+ modal.classList.remove('popMode');screen.hidden=false;popShelf.hidden=cover.hidden=$('popActions').hidden=true
+ grid.classList.remove('popCatalog');grid.querySelectorAll('.popTile').forEach(x=>x.remove())
+ $('take').hidden=$('meet').hidden=$('replay').hidden=false
  selected=i;angle=-.26;tilt=-.05;idle=performance.now()+1800
  const rare=hiddenId(i)&&!seen.has(i),owned=seen.has(i)
  const isWind=i>=firstWind
@@ -40,7 +44,7 @@ export function collectionUI(game,notify,chime){
  classic.setAttribute('aria-pressed',String(!isWind))
  grid.classList.toggle('wind',isWind)
  $('poolNote').textContent=isWind?'仅从床边柜最下层的 6 个盲盒抽取 · 隐藏款 1/72':'仅从舱内 13 个礼盒抽取 · 每盒独立，可能重复'
- $('poolNote').title='每盒独立抽取，概率百分比为近似值。补充礼盒会收起散落物并补满两种盒子，保留图鉴和收集数量。'
+ $('poolNote').title='每盒独立抽取，概率百分比为近似值。补充礼盒会收起散落物并补满所有盒子，保留图鉴和收集数量。'
  for(let [j,tile] of tiles.entries()){
  tile.hidden=(j>=firstWind)!==isWind
  tile.classList.toggle('selected',i===j)
@@ -67,24 +71,103 @@ export function collectionUI(game,notify,chime){
  screen.classList.toggle('secret',rare)
  viewer.display(i)
  }
- function selectPop(){
-  popMode=true;wind.setAttribute('aria-pressed','false');classic.setAttribute('aria-pressed','false');pop?.setAttribute('aria-pressed','true');grid.classList.remove('wind');screen.classList.add('popCatalog');tiles.forEach(t=>t.hidden=true)
-  $('poolNote').textContent='舱内七组实体盲盒 · 点击款式查看重绘介绍卡 · 隐藏款按系列官方规则抽取';$('progress').textContent=game.popAlbum.remaining?'图鉴还差 '+(game.album.remaining+game.popAlbum.remaining)+' 款':'图鉴已集齐';$('take').hidden=$('meet').hidden=$('replay').hidden=$('outfit').hidden=true
+ const popShelf=$('popSeriesShelf'),cover=$('popCover')
+ const groups=POP_MART_SERIES.map((s,i)=>{
+  const button=document.createElement('button')
+  button.type='button';button.title=s.name
+  button.textContent=['皮克斯','心愿达成','星星人农场','ZSIGA','心动特调','秘密话剧社','度假系列'][i]
+  button.onclick=()=>selectPop(i)
+  popShelf.append(button);return button
+ })
+ let currentGroup=0,selectedPendant=null
+ function selectPop(index=currentGroup,chosen=null){
+  const s=POP_MART_SERIES[index]
+  popMode=true;currentGroup=index
+  popShelf.hidden=false;cover.hidden=false;screen.hidden=true
+  modal.classList.add('popMode')
+  wind.setAttribute('aria-pressed','false');classic.setAttribute('aria-pressed','false')
+  pop.setAttribute('aria-pressed','true');grid.classList.remove('wind');grid.classList.add('popCatalog')
+  tiles.forEach(t=>t.hidden=true)
+  viewer?.stop()
+  for(const name of ['take','meet','replay','outfit','bookHearts'])$(name).hidden=true
+  $('popActions').hidden=false
+  groups.forEach((button,j)=>{
+   const family=POP_MART_SERIES[j],found=family.items.filter(e=>popSeen.has(e.id)).length
+   button.setAttribute('aria-pressed',String(j===index))
+   button.setAttribute('aria-label',family.name+' · 已得 '+found+' / '+family.items.length)
+   button.classList.toggle('complete',found===family.items.length)
+  })
+  const have=s.items.filter(e=>popSeen.has(e.id))
+  const items=[...s.regular,s.secret]
+  const entry=chosen||have.at(-1)||null
+  const collected=entry&&popSeen.has(entry.id)
+  selectedPendant=entry
+  const qty=collected?game.popAlbum.counts[POP_MART_CATALOG.indexOf(entry)]:0
+  $('poolNote').textContent='本系列 '+have.length+' / '+items.length+' 款 · 先判定隐藏款 1/'+s.denominator+'，其余在 '+s.regular.length+' 款中等概率抽取。'
+  $('poolNote').title='每次仅开当前纸盒。卡片为星夜号重绘，可导入自己的原卡照片。'
+  $('progress').textContent=remainingLabel(game.album.remaining+game.popAlbum.remaining)
   grid.querySelectorAll('.popTile').forEach(x=>x.remove())
-  for(const [index,entry] of POP_MART_CATALOG.entries()){
-   const t=document.createElement('button');t.className='popTile';const rare=entry.type===2,owned=popSeen.has(entry.id);t.innerHTML='<i></i><small>'+entry.id+' · '+(rare?'隐藏款':'常规')+' · '+popRate(entry)+'</small><span>'+(rare&&!owned?'隐藏款':entry.cn)+'</span>';t.classList.toggle('locked',!owned);t.classList.toggle('secret',rare&&!owned);t.title=entry.series+' · 爆率 '+popRate(entry)+' · '+(owned?'已得 × '+game.popAlbum.counts[index]:'待收集');t.onclick=()=>showCard(cardData(entry));grid.append(t)
+  for(const x of items){
+   const t=document.createElement('button'),rare=x.type===2,owned=popSeen.has(x.id),secret=rare&&!owned
+   const i=document.createElement('i'),small=document.createElement('small'),label=document.createElement('span')
+   t.className='popTile'
+   t.classList.toggle('locked',!owned);t.classList.toggle('secret',secret);t.classList.toggle('selected',entry===x)
+   if(secret)i.textContent='?'
+   else i.style.backgroundImage='url("'+thumbnail(x)+'")'
+   label.textContent=secret?'隐藏款':x.cn
+   small.textContent=rare?'✦ '+popRate(x):owned?'× '+game.popAlbum.counts[POP_MART_CATALOG.indexOf(x)]:x.id
+   t.append(i,label,small)
+   t.title=s.name+' · 包装标注 '+popRate(x)+' · '+(owned?'已得 × '+game.popAlbum.counts[POP_MART_CATALOG.indexOf(x)]:'待收集')
+   t.onclick=()=>selectPop(index,x);grid.append(t)
   }
-  $('dollname').textContent='POP MART · 七系列实体盲盒';$('dollname').dataset.long='false';$('number').textContent='53 款 · 7 个系列 · 盒内含内袋与介绍卡';viewer?.stop()
+  cover.src=collected?thumbnail(entry):boxPicture(index)
+  cover.classList.toggle('packed',!collected)
+  cover.alt=collected?entry.cn:s.name+' 单盒外形'
+  const title=collected?entry.cn:entry&&entry.type!==2?entry.cn:s.name
+  $('dollname').textContent=title;$('dollname').dataset.long=String(title.length>11)
+  $('number').textContent=collected?(entry.type===2?'隐藏款  /  ':'')+entry.id+'  ·  已得 × '+qty:entry?'点「去找纸盒」开盒收集':'单盒  /  '+items.length+' 款'
+  $('takePop').hidden=$('cardPop').hidden=$('buddyPop').hidden=$('meetPop').hidden=$('bookHearts').hidden=!collected
+  $('takePop').disabled=$('meetPop').disabled=$('buddyPop').disabled=$('findPop').disabled=!$('rescue').hidden
+  if(collected){
+   drawBadges($('bookHearts'),game.friend.flags(friendId(entry)))
+   $('meetPop').title=entry.cn+' · '+pendantAct(entry)[0]
+   $('buddyPop').textContent=game.buddyId===friendId(entry)?'回舱休息':'带它同行'
+  }
+  $('buddyPop').onclick=async()=>{
+   if(!collected||!$('rescue').hidden)return
+   const to=game.buddyId===friendId(entry)?-1:friendId(entry)
+   modal.close()
+   await game.partner(to)
+   if(to===game.buddyId)notify(to<0?'伙伴已回舱':entry.cn+' 正在陪你探索')
+  }
+  $('meetPop').onclick=()=>{
+   if(!collected||!$('rescue').hidden)return
+   modal.close();game.recallPop(entry,true)
+  }
+  $('takePop').onclick=()=>{
+   if(!collected||!$('rescue').hidden)return
+   modal.close();game.recallPop(entry)
+  }
+  $('cardPop').onclick=async()=>{
+   if(!collected)return
+   const photo=await portrait(entry).catch(()=>null)
+   if(modal.open&&popMode&&index===currentGroup)showCard(cardData(entry,photo))
+  }
+  $('findPop').onclick=()=>{
+   if(!$('rescue').hidden)return
+   modal.close()
+   window.dispatchEvent(new CustomEvent('noel-find-package',{detail:index}))
+  }
  }
  function switchSeries(s){
  game.album.choose(s)
- const inPool=id=>id>=0&&Number(id>=firstWind)===s
+ const inPool=id=>id>=0&&id<firstPendant&&Number(id>=firstWind)===s
  const id=[game.album.last,game.buddyId,...[...seen].reverse()].find(inPool)
  select(id??(s?firstWind+2:0))
  }
  wind.onclick=()=>switchSeries(DRAWER_POOL)
  classic.onclick=()=>switchSeries(GIFT_POOL)
- pop&&(pop.onclick=selectPop)
+ pop.onclick=()=>selectPop()
  function paint(t){
  if(!modal.open)return
  if(!start&&t>idle)angle+=Math.min(.06,(t-previous)*.00042)
@@ -114,12 +197,17 @@ export function collectionUI(game,notify,chime){
  if(!seen.has(selected)||!$('rescue').hidden)return
  if(game.recall(selected))modal.close()
  }
- $('refill').onclick=()=>{game.refill();modal.close();notify('礼盒已补满，抽屉内有 6 个盲盒 · '+remainingLabel(game.album.remaining))}
+ $('refill').onclick=()=>{
+  game.refill();modal.close()
+  window.dispatchEvent(new Event('noel-refill'))
+  notify('已补充 13 份礼盒、6 个抽屉盲盒和 7 个系列纸盒 · '+remainingLabel(game.album.remaining+game.popAlbum.remaining))
+ }
  $('dismiss').onclick=()=>modal.close()
  return ()=>{
  if(modal.open)return
  viewer??=stage(screen)
- switchSeries(game.album.series)
+ if(popMode)selectPop(currentGroup,selectedPendant)
+ else switchSeries(game.album.series)
  cancelAnimationFrame(frame);start=null;modal.showModal();frame=requestAnimationFrame(paint)
  }
 }

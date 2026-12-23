@@ -16,7 +16,11 @@ import {wishes} from './crew-effects.js'
 import {friendship} from './friendship.js'
 import {hideAndSeek} from './hide-and-seek.js'
 import {greeting} from './welcome.js'
-import {POP_MART_CATALOG,POP_MART_SERIES,popmartInventory,loadPopModel,popBoxMotion,resetPopBox,cardData,popRate} from './popmart.js'
+import {popmartInventory,loadPopModel,clearModelCache,portrait} from './popmart.js'
+import {resetPopBox} from './carton.js'
+import {firstPendant,pendantOf} from './pop-acts.js'
+import {poseHeld,releaseRig} from './pop-rig.js'
+import {makeHands} from './unboxing.js'
 
 const shell=[0xd31538,0x008c91,0x632caa,0xd78a1c,0x086348].map(shiny)
 const inlay=mat(0xffdc83,{alphaTest:.38,map:texture(768,384,c=>{
@@ -73,7 +77,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  const album=inventory((n,id)=>update(n+(popAlbum?.remaining??53),id))
  popAlbum=popmartInventory((n)=>update(album.remaining+n))
  for(const p of presents)p.o.userData.hot.label=()=>p.pool==='pop'?(p.o.visible?'撕开 '+p.popSeriesName+' 实体盲盒':''):(demo?'拆开圣诞礼盒':'拆盒 · '+seriesNames[GIFT_POOL])
- let buddy=null,buddyId=-1,held=null,demo=false
+ let buddy=null,buddyId=-1,held=null,demo=false,buddyJob=0,lastPendant=null
  let sequence=0,welcome=null
  function finishWelcome(b){
   if(welcome&&(!b||b===welcome.b)){welcome.dispose();welcome=null}
@@ -107,9 +111,12 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  hit(fixtures.beacon,()=>fireworks.playing?'焰火演出中 · 望向舷窗':'点灯 · 舷窗焰火秀  U',display)
  const events=magic({spawn,remove,active,inHand:()=>held,play,notify,explode,burst:fireworks.burst})
- const friend=friendship({album,pantry:[...drawers[1].items,...drawers[2].items],bear:fixtures.bear,getBuddy:()=>buddyId,notify,play,events})
- const hunt=hideAndSeek({play,notify,fireworks,events,onWin(id,first,t){
-  recall(id)
+ const friend=friendship({album,popAlbum,pantry:[...drawers[1].items,...drawers[2].items],bear:fixtures.bear,getBuddy:()=>buddyId,notify,play,events})
+ const hunt=hideAndSeek({play,notify,fireworks,events,onWin(id,first,t,body){
+  if(body?.type==='popToy'){
+   body.o.userData.hot.fn()
+   hands.beginPlay()
+  }else recall(id)
   friend.reward(first,t)
  }})
  function hide(){
@@ -200,8 +207,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(b.cool>now)return
  b.cool=now+1.15;vel.y=2.2
  fireworks.burst(o.position,1);play('gift')
- const gift=presents.find(p=>!p.o.visible)
- if(gift){restoreBox(gift);count--;notify('圣诞老人悄悄补了一份礼物')}
+ const gift=presents.find(p=>!p.o.visible&&!p.popOpening)
+ if(gift){restoreBox(gift);if(gift.pool!=='pop')count--;notify('圣诞老人悄悄补了一份礼物')}
  else{notify('圣诞老人送来一颗烟花球');if(active.filter(a=>a.type==='ball').length<32)spawn('ball',o.position.clone(),v(.5,2,.8))}
  }
  else if(carry){
@@ -210,8 +217,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(held===b)toss()
  else {toss();finishWelcome(b);held=b;b.age=5;b.escape=null;play(type==='popToy'?'gift':id===15?'music':'heart')
  if(stocking){b.turn=null;b.tilt=0;notify(name+' · 拖动旋转，再点或按 T 抛出')}
- else if(type==='toy'){friend.enter(b);notify('')}
- else if(type==='popToy'){showCard(cardData(b.entry,b.model));notify(name+' · 可拖动旋转，再点或按 T 抛出')}
+ else if(type==='toy'){lastPendant=null;friend.enter(b);notify('')}
+ else if(type==='popToy'){lastPendant=b.entry;hands.inspect(b)}
  else notify(name+' · 再点一次或按 T 抛出')
  }
  }
@@ -222,6 +229,14 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  function toss(gentle=false){
  if(!held)return
  const b=held;held=null
+ if(b.type==='popToy'){
+  hands.clear()
+  b.o.position.copy(handOrigin())
+  b.o.quaternion.copy(camera.quaternion)
+  b.o.scale.setScalar(1)
+  b.shadow.visible=true
+  b.releasePose={rot:b.o.quaternion.clone(),age:b.age,size:1}
+ }
  if(b.stocking)b.releasePose={rot:b.o.quaternion.clone(),age:b.age,size:b.o.scale.x}
  friend.leave()
  if(gentle===true){
@@ -236,7 +251,11 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  function recall(id){
  if(demo)return false
- if(id==null)id=[hunt.body?.id,buddyId,album.last,...[...album.seen].reverse()].find(i=>album.seen.has(i))
+ if(id==null){
+  const pm=hunt.body?.entry||pendantOf(buddyId)||lastPendant||(!album.seen.size&&popAlbum.byId([...popAlbum.seen].at(-1)))
+  if(pm&&popAlbum.seen.has(pm.id)){hunt.cancel();recallPop(pm,true);return true}
+  id=[hunt.body?.id,buddyId,album.last,...[...album.seen].reverse()].find(i=>album.seen.has(i))
+ }
  if(!album.seen.has(id)){notify(id>=firstWind?'先拆开床边柜最下层的盲盒':'先拆开舱内礼盒');return false}
  hunt.cancel()
  if(held?.type==='toy'&&held.id===id)return true
@@ -250,16 +269,30 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  b.o.userData.hot.fn()
  return held===b
  }
- function partner(id){
- if(buddy)buddy.removeFromParent()
+ async function partner(id){
+ const token=++buddyJob
+ if(buddy){buddy.removeFromParent();releaseRig(buddy)}
  buddy=null;buddyId=-1
- if(id<0||!album.seen.has(id))return
- buddy=figure(id);scene.add(buddy);buddyId=id
+ if(id<0)return
+ const entry=pendantOf(id)
+ if(entry){
+  if(!popAlbum.seen.has(entry.id))return
+  try{
+   const mesh=await loadPopModel(entry)
+   if(token!==buddyJob)return
+   buddy=mesh
+  }catch{notify('暂时无法载入同行伙伴');return}
+ }else{
+  if(!album.seen.has(id))return
+  buddy=figure(id)
+ }
+ scene.add(buddy);buddyId=id
  }
  function remove(b){
  finishWelcome(b)
  if(hunt.body===b)hunt.cancel()
- if(b===held){friend.leave();held=null}
+ if(b===held){if(b.type==='popToy')hands.clear();friend.leave();held=null}
+ if(b.type==='popToy')releaseRig(b.model)
  b.stocking?.dispose()
  b.o.removeFromParent();b.shadow.removeFromParent();b.shadow.material.dispose()
  targets.splice(targets.indexOf(b.o),1);active.splice(active.indexOf(b),1)
@@ -276,30 +309,48 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  p.o.visible=p.shadow.visible=true
  }
  function announce(id){
+ lastPendant=null
  const fresh=album.counts[id]===1
  const label=demo?'开盒演示':(!fresh?'重复款 · ':'')+remainingLabel(album.remaining)
  notify((hiddenId(id)?'隐藏款 · ':'')+crew[id][0]+'　'+rates[id]+'%　'+label,{id,fresh:!demo&&fresh,rare:hiddenId(id)})
  }
- function announcePop(entry){
-  const fresh=popAlbum.counts[POP_MART_CATALOG.indexOf(entry)]===1
-  const label=(!fresh?'重复款 · ':'')+remainingLabel(album.remaining+popAlbum.remaining)
-  notify((entry.type===2?'隐藏款 · ':'')+entry.cn+'　'+entry.series+'　爆率 '+popRate(entry)+'　'+label,{fresh,rare:entry.type===2})
+ // The existing album receives the item once, after the corresponding mesh
+ // has been read and the inner bag has opened. Never substitute a different SKU.
+ let recallSerial=0
+ const hands=makeHands({
+  play,drop:toss,record:popAlbum.record,friend,
+  acquire(entry,model){
+   model.position.setScalar(0)
+   const b=spawn('popToy',handOrigin(),v(),null,-1,model)
+   b.entry=entry;b.pop=true;b.age=5;held=b;lastPendant=entry
+   return b
+  }
+ })
+ function handOrigin(){
+  return v(0,-.119,-1.018).applyQuaternion(camera.quaternion).add(camera.position)
  }
- function revealPop(entry,pos){
-  loadPopModel(entry).then(model=>{
-   if(!model)return
-   model.userData.popEntry=entry
-   const b=spawn('popToy',pos,v(0,3.42,.16),null,-1,model);b.entry=entry
-   b.lift=clamp(pos.y+1.02,.76,2.72);b.pop=true
-   fireworks.reveal(pos,entry.type===2?0xe7b9ff:POP_MART_SERIES.find(x=>x.name===entry.series)?.accent||0xffd58b,false)
-   announcePop(entry);setTimeout(()=>showCard(cardData(entry,model)),460)
-  })
- }
- function unwrapPop(p,dt){
-  const a=p.popOpening,t=a.age+=dt
-  p.shadow.material.opacity*=popBoxMotion(p,t)
-  if(t>=.72&&!a.launched){a.launched=true;const pos=p.o.localToWorld(v(0,.43*p.s,0));revealPop(a.entry,pos);play('tear')}
-  if(t>=1.52){p.o.visible=p.shadow.visible=false;p.popOpening=null}
+ async function recallPop(entry,perform=false){
+  if(demo||hands.on||!popAlbum.seen.has(entry.id))return
+  const job=++recallSerial
+  let b=active.find(item=>item.type==='popToy'&&item.entry===entry)
+  if(!b){
+   try{
+    const [model]=await Promise.all([loadPopModel(entry),portrait(entry)])
+    if(job!==recallSerial||hands.on||demo)return
+    b=spawn('popToy',handOrigin(),v(),null,-1,model)
+    b.entry=entry;b.pop=true;b.age=5
+   }catch{
+    if(job===recallSerial)notify('暂未载入，收藏记录仍然保留')
+    return
+   }
+  }
+  if(held===b){
+   if(!perform&&hands.playing)hands.backToHands()
+   return
+  }
+  hunt.cancel()
+  b.o.userData.hot.fn()
+  if(perform&&held===b)hands.beginPlay()
  }
  function reveal(id,pos,mini=false){
  if(!mini){
@@ -347,13 +398,13 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(t>.43){item.opening=null;item.o.visible=false}
  }
  function open(p){
- if(!p.o.visible||p.opening||p.popOpening)return
+ if(!p.o.visible||p.opening||p.popOpening||hands.on)return
+ recallSerial++
  if(held)toss()
-  if(p.pool==='pop'){
-   const result=popAlbum.draw(p.popSeries);p.popOpening={age:0,entry:result.entry,launched:false}
-   p.o.userData.hot.label=()=>p.o.visible?'拆袋 · '+result.entry.series:''
-   play('tear');return
-  }
+ if(p.pool==='pop'){
+  if(!demo){hunt.cancel();finishWelcome();hands.pick(p)}
+  return
+ }
  const id=album.draw(demo,GIFT_POOL)
   count++
   // Cabin presents are a quick reveal. The tear-open sequence belongs to the
@@ -404,8 +455,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  now+=dt;jolt+=dt
  mix=clamp(mix+dt*(zero?.62:-.85))
  let k=smooth(mix)
- floatAll(now,k);events.step(dt,k)
- for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.pool==='pop'&&p.popOpening)unwrapPop(p,dt);else if(p.opening)unwrap(p,dt)}
+ floatAll(now,k);events.step(dt,k);hands.step(dt)
+ for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.opening)unwrap(p,dt)}
  for(const item of drawers[0].items)if(item.opening)pocketStep(item,dt)
  for(let d of drawers){d.k=clamp(d.k+dt*(d.open?1.96:-1.96));d.o.position.x=-2.496+.702*smooth(d.k);d.o.tray.position.y=.132*smooth((d.k-.68)/.32);d.o.tray.visible=d.k>.04}
  tree.rotation.z=jolt<1.6?.139*sin(jolt*20)*Math.exp(-jolt*2.39):0
@@ -414,6 +465,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  for(let b of active){
  let {o,r,vel,phase:a,type,shadow}=b,p=o.position
  b.age+=dt
+ if(type==='popToy'&&b===held){b.vel.set(0,0,0);b.shadow.visible=false;continue}
+ if(type==='popToy'&&o.visible)poseHeld(b.model,now+a,dt,0,0,false)
  if(hunt.body===b){hunt.step(dt);continue}
  const coming=(type==='toy'||type==='popToy')&&b.age<.61
  if(b.stocking){
@@ -480,16 +533,17 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  }
  if(welcome&&!welcome.step())finishWelcome()
- resolve(active,held||hunt.body,dt,demo);hunt.light()
+ resolve(held?.type==='popToy'?active.filter(x=>x!==held):active,held||hunt.body,dt,demo);hunt.light()
  effect(dt);fireworks.step(dt);wish.step(dt,k);friend.step(dt)
  fixtures.lights.update(now,dt===0||k>0||jolt<1.65||old!==quilt||events.moving||fixtures.sleeper.userData.uncovered||
-  presents.some(p=>p.opening)||drawers.some(d=>d.k>0&&d.k<1)||active.some(b=>(b.type==='bell'||b.type==='ball')&&b.vel.lengthSq()>.0002))
+  presents.some(p=>p.opening||p.popOpening)||drawers.some(d=>d.k>0&&d.k<1)||active.some(b=>(b.type==='bell'||b.type==='ball')&&b.vel.lengthSq()>.0002))
  }
  function draw(){
  focusStockings(active,held,camera)
  space(now,events.chart)
  if(buddy){
- buddy.visible=!demo&&!friend.on&&!hunt.body
+ buddy.visible=!demo&&!friend.on&&!hunt.body&&!hands.on
+ if(buddy.visible&&buddyId>=firstPendant)poseHeld(buddy,now,1/60)
  const z=.8,half=Math.tan(camera.fov*PI/360)*z/camera.zoom
  buddy.scale.setScalar(Math.min(.34,half*.66,half*camera.aspect*.69))
  buddy.position.set(half*camera.aspect*.68,half*(-.46+.04*sin(now*2.22)),-z).applyQuaternion(camera.quaternion).add(camera.position)
@@ -498,15 +552,18 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  fixtures.lights.view(camera.position.z> -4.18&&camera.position.z<4.26&&Math.abs(camera.position.x)<3.91&&camera.position.y<4.05&&camera.position.y>-.05)
   let a=dust.geometry.attributes.position
  initial.forEach(({x,y,z},i)=>a.setXYZ(i,x+sin(i+now*.46)*.16,(y+now*.065)%3.65,z+.14*sin(now*.35+i)))
- a.needsUpdate=true;film.draw(friend.on?friend:null,fireworks.energy)
+ a.needsUpdate=true;film.draw(hands.on?hands:friend.on?friend:null,fireworks.energy)
  }
  function refill(){
+ recallSerial++;hands.clear()
  wish.clear();age=10
  if(spark)spark.visible=burst.visible=false
  for(const e of clouds)disposeCloud(e.o)
  clouds=[];fireworks.step(0,true)
  for(let b of [...active])remove(b)
- for(let p of presents)restoreBox(p)
+ if(buddyId>=firstPendant)partner(-1)
+ clearModelCache()
+ for(let p of presents){p.reserved=null;restoreBox(p)}
  for(let d of drawers)for(let i of d.items){
  i.o.visible=true
  if(i.kind===3){i.opening=null;i.base.scale.setScalar(1);i.lid.scale.setScalar(1);i.lid.rotation.x=0;i.lid.position.y=.146}
@@ -524,9 +581,9 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  step(0)
  }
  function resize(w,h){
- renderer.setSize(w,h,false);film.size(w,h);fireworks.resize(h);friend.resize(w,h)
+ renderer.setSize(w,h,false);film.size(w,h);hands.resize(w,h);fireworks.resize(h);friend.resize(w,h)
  camera.aspect=w/h;camera.fov=clamp(62+Math.max(0,1.42-camera.aspect)*35,62,98);camera.updateProjectionMatrix()
  }
  await Promise.all([...ready,models]);reset()
- return {fireworks,display,resize,step,draw,reset,gravity,album,popAlbum,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
+ return {fireworks,display,resize,step,draw,reset,gravity,album,popAlbum,hands,recallPop,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
 }

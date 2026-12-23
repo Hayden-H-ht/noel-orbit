@@ -1,27 +1,195 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
-import catalog from './POP MART五视图/全系列/data/catalog-models.json'
-import {group,box,mat,shiny,texture,ring,PI} from './world.js'
-import m0101 from './pendants/01-01.glb';import m0102 from './pendants/01-02.glb';import m0103 from './pendants/01-03.glb';import m0104 from './pendants/01-04.glb';import m0105 from './pendants/01-05.glb';import m0106 from './pendants/01-06.glb';import m0107 from './pendants/01-07.glb'
-import m0201 from './pendants/02-01.glb';import m0202 from './pendants/02-02.glb';import m0203 from './pendants/02-03.glb';import m0204 from './pendants/02-04.glb';import m0205 from './pendants/02-05.glb';import m0206 from './pendants/02-06.glb';import m0207 from './pendants/02-07.glb';import m0208 from './pendants/02-08.glb';import m0209 from './pendants/02-09.glb';import m0210 from './pendants/02-10.glb';import m0211 from './pendants/02-11.glb'
-import m0301 from './pendants/03-01.glb';import m0302 from './pendants/03-02.glb';import m0303 from './pendants/03-03.glb';import m0304 from './pendants/03-04.glb';import m0305 from './pendants/03-05.glb';import m0306 from './pendants/03-06.glb';import m0307 from './pendants/03-07.glb'
-import m0401 from './pendants/04-01.glb';import m0402 from './pendants/04-02.glb';import m0403 from './pendants/04-03.glb';import m0404 from './pendants/04-04.glb';import m0405 from './pendants/04-05.glb';import m0406 from './pendants/04-06.glb';import m0407 from './pendants/04-07.glb'
-import m0501 from './pendants/05-01.glb';import m0502 from './pendants/05-02.glb';import m0503 from './pendants/05-03.glb';import m0504 from './pendants/05-04.glb';import m0505 from './pendants/05-05.glb';import m0506 from './pendants/05-06.glb';import m0507 from './pendants/05-07.glb'
-import m0601 from './pendants/06-01.glb';import m0602 from './pendants/06-02.glb';import m0603 from './pendants/06-03.glb';import m0604 from './pendants/06-04.glb';import m0605 from './pendants/06-05.glb';import m0606 from './pendants/06-06.glb';import m0607 from './pendants/06-07.glb'
-import m0701 from './pendants/07-01.glb';import m0702 from './pendants/07-02.glb';import m0703 from './pendants/07-03.glb';import m0704 from './pendants/07-04.glb';import m0705 from './pendants/07-05.glb';import m0706 from './pendants/07-06.glb';import m0707 from './pendants/07-07.glb'
-const MODEL_BYTES={ '01-01':m0101,'01-02':m0102,'01-03':m0103,'01-04':m0104,'01-05':m0105,'01-06':m0106,'01-07':m0107,'02-01':m0201,'02-02':m0202,'02-03':m0203,'02-04':m0204,'02-05':m0205,'02-06':m0206,'02-07':m0207,'02-08':m0208,'02-09':m0209,'02-10':m0210,'02-11':m0211,'03-01':m0301,'03-02':m0302,'03-03':m0303,'03-04':m0304,'03-05':m0305,'03-06':m0306,'03-07':m0307,'04-01':m0401,'04-02':m0402,'04-03':m0403,'04-04':m0404,'04-05':m0405,'04-06':m0406,'04-07':m0407,'05-01':m0501,'05-02':m0502,'05-03':m0503,'05-04':m0504,'05-05':m0505,'05-06':m0506,'05-07':m0507,'06-01':m0601,'06-02':m0602,'06-03':m0603,'06-04':m0604,'06-05':m0605,'06-06':m0606,'06-07':m0607,'07-01':m0701,'07-02':m0702,'07-03':m0703,'07-04':m0704,'07-05':m0705,'07-06':m0706,'07-07':m0707 }
-export const POP_MART_CATALOG=catalog.models.map(x=>({...x,glb:'pendants/'+x.id+'.glb'}))
-const names=[...new Set(POP_MART_CATALOG.map(x=>x.series))],palette=[0xe26778,0xb93635,0x70b4d7,0x7d7370,0x9b6b47,0x77aeb5,0xf07843],accents=[0xffd68b,0xffe3a1,0xffefb8,0xdad0c5,0xf7d4ab,0xf1d49d,0xffef70]
-export const POP_MART_SERIES=names.map((name,index)=>({name,index,items:POP_MART_CATALOG.filter(x=>x.series===name),color:palette[index],accent:accents[index]}));export const popColor=i=>palette[i%palette.length]
-const hiddenRate=[72,80,72,72,72,72,72],regularRate=[6,10,6,6,6,6,6]
-export function popRate(entry){const s=POP_MART_SERIES.findIndex(x=>x.name===entry.series);return '1/'+(entry.type===2?hiddenRate[s]:regularRate[s])}
-function weightedPool(s){const l=POP_MART_SERIES[s]?.items||[],r=l.filter(x=>x.type!==2),h=l.filter(x=>x.type===2),o=[];for(const x of r)for(let i=0;i<hiddenRate[s]/regularRate[s];i++)o.push(x);for(const x of h)o.push(x);return o}
-export function popmartInventory(update=()=>{}){const key='noel.orbit.popmart.v2',seen=new Set(),counts=POP_MART_CATALOG.map(()=>0);try{for(const id of JSON.parse(localStorage.getItem(key)||'[]'))if(POP_MART_CATALOG.some(x=>x.id===id))seen.add(id);const c=JSON.parse(localStorage.getItem(key+'.counts')||'{}');for(const [i,x] of POP_MART_CATALOG.entries())counts[i]=Number.isSafeInteger(c?.[x.id])?Math.max(0,c[x.id]):seen.has(x.id)?1:0}catch{}const save=()=>{try{localStorage.setItem(key,JSON.stringify([...seen]));const c={};for(const [i,x] of POP_MART_CATALOG.entries())c[x.id]=counts[i];localStorage.setItem(key+'.counts',JSON.stringify(c))}catch{}};function draw(s=-1){const p=s<0?POP_MART_CATALOG:weightedPool(s),entry=p[Math.floor(Math.random()*p.length)]||POP_MART_CATALOG[0],id=POP_MART_CATALOG.indexOf(entry);seen.add(entry.id);counts[id]++;save();update(POP_MART_CATALOG.length-seen.size,entry);return {entry,id}}update(POP_MART_CATALOG.length-seen.size);return {draw,seen,counts,get remaining(){return POP_MART_CATALOG.length-seen.size},get total(){return POP_MART_CATALOG.length}}}
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),cache=new Map()
-export function loadPopModel(entry){const old=cache.get(entry.id);if(old)return Promise.resolve(old.clone());const data=MODEL_BYTES[entry.id];if(!data)return Promise.resolve(null);const a=data instanceof Uint8Array?data:new Uint8Array(data),slice=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength),job=loader.parseAsync(slice,'').then(({scene})=>{const b=new T.Box3().setFromObject(scene,true),size=b.getSize(new T.Vector3()),scale=Math.min(.72/Math.max(size.y,.001),.58/Math.max(size.x,.001),.58/Math.max(size.z,.001));scene.scale.setScalar(scale);scene.position.set(-.5*(b.min.x+b.max.x)*scale,-b.min.y*scale-.28,-.5*(b.min.z+b.max.z)*scale);scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});cache.set(entry.id,scene);return scene}).catch(e=>{console.warn('POP MART model failed',entry.id,e);return null});cache.set(entry.id,job);return job.then(x=>x?.clone()||null)}
-function art(s){return texture(512,512,c=>{const col='#'+new T.Color(palette[s]).getHexString(),light='#'+new T.Color(accents[s]).getHexString();c.fillStyle=col;c.fillRect(0,0,512,512);c.fillStyle=light;c.globalAlpha=.18;for(let i=0;i<10;i++)c.fillRect(i*64,0,30,512);c.globalAlpha=1;c.fillStyle='#fff8e8';c.font='bold 42px Georgia';c.textAlign='center';c.fillText('POP MART',256,55);c.font='bold 31px Microsoft YaHei';c.fillText(names[s],256,102);c.font='bold 82px Georgia';c.fillText(['DIMOO','WISHES','FARM','ZSIGA','COFFEE','THEATRE','CRYBABY'][s],256,230);c.strokeStyle=light;c.lineWidth=8;c.strokeRect(24,24,464,464);c.font='bold 18px Arial';c.fillText('VINYL PLUSH PENDANT BLIND BOX',256,455)})}
-export function makePopBox(parent,s,size){const g=group(parent),side=mat(palette[s],{map:art(s),roughness:.46}),edge=shiny(accents[s]),inside=mat(0x4b2940),base=group(g),lid=group(g,0,.62*size,0),bag=group(g,0,.17*size,0),card=group(g,0,.25*size,0),tear=group(g,0,.65*size,.25*size);box(base,side,.8*size,.56*size,.8*size,0,.28*size,0,.025*size);box(base,edge,.83*size,.025*size,.83*size,0,.56*size,0,.01*size);box(base,inside,.68*size,.025*size,.68*size,0,.575*size,0);box(lid,side,.82*size,.11*size,.82*size,0,0,0,.022*size);box(lid,edge,.78*size,.018*size,.78*size,0,-.06*size,0);box(tear,mat(0xfff0c1),.58*size,.025*size,.045*size,0,0,.4*size,.008*size);for(const x of [-.21,.21])box(tear,edge,.035*size,.04*size,.05*size,x*size,0,.4*size);box(bag,mat(0xe5d9d0,{transparent:true,opacity:.92}),.48*size,.045*size,.34*size,0,.06*size,0,.012*size);for(const x of [-.16,.16])ring(bag,edge,.036*size,.006*size,x*size,.12*size,.19*size).rotation.x=PI/2;box(card,mat(0xfff4dc),.31*size,.012*size,.19*size,0,.07*size,.19*size,.008*size);box(card,edge,.33*size,.007*size,.21*size,0,.078*size,.19*size,.006*size);bag.visible=card.visible=false;return {base,lid,bag,card,tear,s:size}}
-export function resetPopBox(p){p.o.visible=true;p.base?.scale?.setScalar(1);p.lid?.position?.set(0,.62*p.s,0);p.lid?.rotation?.set(0,0,0);p.lid?.scale?.setScalar(1);p.tear?.scale?.setScalar(1);if(p.bag)p.bag.visible=false;if(p.card)p.card.visible=false}
-export function popBoxMotion(p,t){const u=Math.min(1,Math.max(0,(t-.05)/.66)),e=u*u*(3-2*u);p.lid.position.y=.62*p.s+.42*p.s*e;p.lid.rotation.x=-1.26*e;p.tear.scale.setScalar(Math.max(.001,1-Math.max(0,(t-.3)/.24)));p.bag.visible=t>.3&&t<1.23;p.card.visible=t>.72&&t<1.42;p.bag.position.y=.12*p.s+.5*p.s*Math.min(1,Math.max(0,(t-.3)/.5));p.card.position.y=.2*p.s+.34*p.s*Math.min(1,Math.max(0,(t-.72)/.5));return 1-Math.min(1,Math.max(0,(t-1.1)/.34))}
-export function cardData(entry,model){return {key:'pm-'+entry.id,series:entry.series,number:entry.id,name:entry.cn,en:entry.en,color:'#'+new T.Color(popColor(POP_MART_SERIES.findIndex(s=>s.name===entry.series))).getHexString(),accent:'#ffcf8b',rare:entry.type===2,photo:model?.userData?.portrait}}
+import {pictures,inline} from 'noel:assets'
+import {unzip,readMesh} from './model-bytes.js'
+import {seriesOf,contentsOf} from './pop-catalog.js'
+export * from './pop-catalog.js'
+
+export const boxPicture=index=>pictures['packaging/0'+(index+1)+'.jpg']
+export const thumbnail=entry=>pictures[entry.preview]
+const pics=new Map()
+export async function portrait(entry){
+ const key=entry.id
+ if(!pics.has(key)){
+  const img=new Image()
+  img.src=thumbnail(entry)
+  pics.set(key,img.decode().then(()=>img).catch(e=>{pics.delete(key);throw e}))
+ }
+ return pics.get(key)
+}
+export function cardData(entry,photo){
+ const group=seriesOf(entry),contents=contentsOf(entry)
+ return {key:'pm-'+entry.id,series:entry.series,number:entry.id,name:entry.cn,en:entry.en,
+   color:'#'+new T.Color(group.color).getHexString(),accent:'#'+new T.Color(group.accent).getHexString(),
+   rare:entry.type===2,photo,category:entry.type===2?'隐藏款':'常规款',
+   note:contents.pouch+' · '+(contents.parts||'挂件与角色卡')+(contents.sachet?' · 防护小包':'')}
+}
+
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const cache=new Map()
+async function source(entry,high,local,signal,progress){
+ const item=entry[high?'detail':'scene']
+ const raw=!high&&inline[entry.id]
+ if(raw)return raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)
+ if(local)return unzip(await local.arrayBuffer())
+ return readMesh(item,entry.id,signal,progress)
+}
+function clothOf(src){
+ const metal=src.metalness>.35,eye=src.roughness<.29
+ const gloss=metal?0x999085:eye?0x6d645d:0x161210
+ const m=new T.MeshPhongMaterial({name:src.name,vertexColors:true,shininess:metal?58:eye?94:12,
+  specular:gloss,transparent:src.transparent,opacity:src.opacity,depthWrite:!src.transparent})
+ // A small amount of diffuse fill in the cabin's shadow. Keep vertex paint intact.
+ m.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+   'outgoingLight += 0.105 * diffuseColor.rgb;\n#include <opaque_fragment>')
+ }
+ return m
+}
+function prepare(scene,entry,high){
+ let triangles=0,found=false
+ const mats=new Map()
+ scene.traverse(o=>{
+  const a=o.userData
+  if(a.catalogIndex===entry.index&&a.variant===entry.cn)found=true
+  if(!o.isMesh)return
+  triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
+  if(!mats.has(o.material))mats.set(o.material,clothOf(o.material))
+  o.material=mats.get(o.material)
+  o.castShadow=!high;o.receiveShadow=!high
+ })
+ if(!found||triangles!==entry[high?'detail':'scene'].triangles){
+  disposeModel(scene);throw Error('款号或面数不匹配 '+entry.id)
+ }
+ const model=new T.Group()
+ model.add(scene)
+ model.userData={popEntry:entry,triangles,high}
+ model.name=entry.id+' '+entry.cn
+ fitModel(model)
+ return model
+}
+function markFastHit(model){
+ // Detailed strips of nap and individual fibre tips must not run two million
+ // CPU ray tests per mouse move. The small body proxy still follows rotation.
+ model.traverse(o=>{if(o.isMesh)o.raycast=()=>{}})
+ const hit=new T.Mesh(proxy,clear)
+ hit.position.y=.048
+ hit.scale.set(.94,.98,.94)
+ hit.name='Pick volume';hit.userData.proxy=true
+ hit.visible=true
+ model.add(hit)
+ return model
+}
+const proxy=new T.SphereGeometry(.327,12,10)
+const clear=new T.MeshBasicMaterial({visible:false})
+export function fitModel(model){
+ const scene=model.children[0]
+ scene.position.setScalar(0);scene.scale.setScalar(1);scene.updateWorldMatrix(true,true)
+ const bound=new T.Box3(),box=new T.Box3(),inv=new T.Matrix4().copy(model.matrixWorld).invert()
+ scene.traverseVisible(o=>{
+  if(!o.isMesh)return
+  if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+  const mat=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)
+  bound.union(box.copy(o.geometry.boundingBox).applyMatrix4(mat))
+ })
+ if(bound.isEmpty())throw Error('模型尺寸不可用')
+ const size=bound.getSize(new T.Vector3()),center=bound.getCenter(new T.Vector3())
+ const scale=Math.min(.704/size.y,.602/size.x,.565/size.z)
+ scene.scale.setScalar(scale)
+ scene.position.copy(center).multiplyScalar(-scale)
+ scene.position.y+=size.y*scale/2-.277
+ model.userData.height=size.y*scale
+ model.userData.width=size.x*scale
+ model.userData.middle=size.y*scale/2-.277
+}
+async function decode(entry,high,local,signal,progress){
+ const bytes=await source(entry,high,local,signal,progress)
+ const {scene}=await loader.parseAsync(bytes,'')
+ if(signal?.aborted){disposeModel(scene);signal.throwIfAborted()}
+ return prepare(scene,entry,high)
+}
+export async function loadPopModel(entry){
+ let job=cache.get(entry.id)
+ if(!job){
+  job=decode(entry,false).catch(error=>{cache.delete(entry.id);throw error})
+  cache.set(entry.id,job)
+ }
+ const clone=(await job).clone()
+ clone.userData.popEntry=entry
+ return markFastHit(clone)
+}
+export function clearModelCache(){
+ for(const x of cache.values())x.then(disposeModel,()=>{})
+ cache.clear()
+}
+export async function loadDetail(entry,local,signal,progress){
+ return markFastHit(await decode(entry,true,local,signal,progress))
+}
+export function disposeModel(model){
+ const geometries=new Set(),materials=new Set()
+ model.traverse(o=>{
+  if(!o.isMesh||o.userData.proxy)return
+  geometries.add(o.geometry);materials.add(o.material)
+ })
+ for(const g of geometries)g.dispose()
+ for(const m of materials)m.dispose()
+}
+// The rear prop is a separate sculpted object. Keep a transform above its
+// quantized geometry, so storing it also works on the uncompressed master.
+function preparePocket(root){
+ const by=n=>root.children.find(x=>(x.userData.name||x.name).startsWith(n))
+ if(root.children.some(o=>o.name==='Wreath hinge'))return
+ const door=by('81'),tiny=by('82'),frame=by('80')
+ if(!door||!tiny||!frame)return
+ const inverse=new T.Matrix4()
+ function localBounds(node){
+  node.updateWorldMatrix(true,true);inverse.copy(root.matrixWorld).invert()
+  const b=new T.Box3()
+  node.traverse(o=>{
+   if(!o.isMesh)return
+   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
+   b.union(o.geometry.boundingBox.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,o.matrixWorld)))
+  })
+  return b
+ }
+ const d=localBounds(door),m=localBounds(tiny),f=localBounds(frame)
+ const centre=d.getCenter(new T.Vector3()),old=m.getCenter(new T.Vector3())
+ const pivot=new T.Group()
+ pivot.name='Wreath hinge';pivot.position.set(d.max.x,centre.y,d.max.z)
+ root.add(pivot);pivot.attach(door)
+ const home=new T.Group()
+ home.name='Santa pocket';home.position.copy(old)
+ home.userData.from=old.toArray()
+ const target=f.getCenter(new T.Vector3())
+ // The felt is compressed in depth when tucked behind the flap.
+ target.z+=.010;home.userData.to=target.toArray()
+ root.add(home);home.attach(tiny)
+}
+function pocket(root,open,inside){
+ preparePocket(root)
+ const pivot=root.children.find(o=>o.name==='Wreath hinge')
+ const home=root.children.find(o=>o.name==='Santa pocket')
+ if(!pivot||!home)return
+ const cord=root.children.find(o=>(o.userData.name||o.name).startsWith('83'))
+ pivot.rotation.y=-1.99*open
+ home.position.fromArray(home.userData.from).lerp(new T.Vector3().fromArray(home.userData.to),inside)
+ home.position.z-=Math.sin(Math.PI*inside)*.064
+ home.position.x+=Math.sin(2*Math.PI*inside)*.011
+ home.rotation.y=Math.PI*inside
+ home.scale.set(1-.21*inside,1-.19*inside,1-.51*inside)
+ if(cord)cord.visible=inside<.01
+}
+export function setAttachments(model,{hardware=true,accessory=true,door=0,inside=0}={}){
+ const id=model.userData.popEntry.id
+ const scene=model.children[0],root=scene.children[0]
+ for(const o of root.children){
+  const name=o.userData.name||o.name
+  if(name.startsWith('90'))o.visible=hardware&&(!['02-11','01-05'].includes(id)||accessory)
+  if(id==='02-11'&&name.startsWith('91'))o.visible=accessory
+  if(id==='01-05'&&name.startsWith('8'))o.visible=accessory
+  if(id==='01-07'&&(name.startsWith('81')||name.startsWith('82')))o.visible=accessory
+ }
+ if(id==='02-10')pocket(root,door,inside)
+ fitModel(model)
+}

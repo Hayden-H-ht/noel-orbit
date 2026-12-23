@@ -76,6 +76,10 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
  call.onclick=()=>{if(!unavailable())game.recall()}
  function refresh(){
   const active=stage.on&&!unavailable()
+  $('palReturn').hidden=!active||!stage.pendant
+  $('palDetail').hidden=!active||!stage.pendant
+  const detail=stage.fine?'200 万面':game.hands.quality
+  if(stage.pendant&&$('palDetail').textContent!==detail)$('palDetail').textContent=detail
   search.hidden=!hunt.body||unavailable()
   document.body.classList.toggle('seeking',!search.hidden)
   if(!search.hidden){
@@ -85,7 +89,7 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
    $('callOut').classList.toggle('on',hunt.helped)
    $('seekName').classList.toggle('near',!!hunt.close)
   }
-  call.hidden=!!hunt.body||active||unavailable()||!!game.held||game.album.seen.size===0
+  call.hidden=!!hunt.body||active||unavailable()||!!game.held||(!game.album.seen.size&&!game.popAlbum.seen.size)
   rail.hidden=!active
   document.body.classList.toggle('playing',active)
   document.body.classList.toggle('holding',!!game.held)

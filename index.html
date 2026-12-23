@@ -1,1 +1,673 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><title>NoelOrbit · 星夜号</title><script>location.replace("星夜号·轻量版.html?v=202612210933");</script><noscript><a href="星夜号·轻量版.html?v=202612210933">进入星夜号·轻量版</a></noscript>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23392028'/%3E%3Cpath d='M32 6 39 25 57 32 39 39 32 58 25 39 7 32 25 25Z' fill='%23ffe2a2'/%3E%3C/svg%3E">
+<title>星夜号 · 圣诞飞船完整版</title>
+<meta name="description" content="在星夜号上拆开七个系列的纸盒，和 76 位伙伴一起表演、合影、捉迷藏。从圣诞树边出发，飘向舷窗外的地球。">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--pad:clamp(16px,2.4vw,42px);--gold:#ffe7ae;--border:1px solid #fff2d835;--glass:linear-gradient(120deg,#140e13b8,#1a1016a8);color:#fff5e5;font:14px 'Microsoft YaHei UI','PingFang SC',sans-serif}
+html,body{margin:0;overflow:hidden;background:#080812;height:100%;touch-action:none}
+canvas,#boot,main{display:block;position:fixed;inset:0;width:100%;height:100%}
+canvas{cursor:grab}canvas:active{cursor:grabbing}
+main{pointer-events:none;text-shadow:0 1px 7px #170d08}
+main:before{content:"";position:absolute;inset:0;background:linear-gradient(#0e070d75,transparent 18%,transparent 78%,#0c070f88)}
+header,footer{position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between}
+header{top:calc(var(--pad)*.8 + env(safe-area-inset-top))}
+footer{bottom:calc(var(--pad)*.8 + env(safe-area-inset-bottom))}
+.brand,nav,.glass,.hints,button,#zone,#reset{display:flex;align-items:center;gap:10px}
+.glass,button{background:var(--glass);border:var(--border);border-radius:40px;backdrop-filter:blur(15px);box-shadow:0 4px 24px #0f05081c}
+button{pointer-events:auto;font:inherit;font-size:13px;color:inherit;cursor:pointer;justify-content:center;height:41px;padding:0 15px;letter-spacing:.04em;transition:.2s}
+button:hover,button.on{background:#ffedbd;color:#36211a;border-color:transparent;text-shadow:none}
+button:active{transform:scale(.96)}button.round{width:41px;padding:0}
+svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{width:47px;height:47px;color:var(--gold);stroke-width:1.45}
+b{font-size:21px;font-weight:600;letter-spacing:.18em}
+small{display:block;font:10px Georgia,serif;letter-spacing:.29em;color:var(--gold);margin-top:3px}
+#zone{letter-spacing:.1em;font-size:13px}
+#zone i{width:7px;height:7px;background:#bef5dc;border-radius:50%;box-shadow:0 0 10px #a9f2dc}
+#zone em{font:12px ui-monospace,monospace;color:#ffe4a7;margin-left:2px}
+#reset{background:none;border:none;box-shadow:none;backdrop-filter:none;text-shadow:inherit;padding:0 3px}
+#reset:hover{color:var(--gold)}
+.hints{gap:18px;text-shadow:none;position:absolute;bottom:calc(var(--pad)*.8 + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 20px;font-size:12px;transition:opacity .5s}
+.hints span{display:flex;align-items:center;gap:7px}
+.hints svg{width:16px;color:var(--gold)}
+kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#ffedbd;padding:3px 5px;border-radius:5px}
+#hover,#toast,#auto{position:absolute;font-size:13px;padding:10px 17px;white-space:nowrap;color:#fff4d7}
+#toast,#auto{bottom:16%;left:50%;transform:translateX(-50%);transition:opacity .2s}
+#auto{bottom:6%;pointer-events:auto}
+#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .5s;z-index:8}
+#boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
+#boot small{font-size:11px;letter-spacing:.1em;opacity:.72;line-height:1.8;margin:11px auto 0}
+#boot span{line-height:1.6;max-width:min(85vw,450px);margin:auto}
+#boot a{color:#ffedce;letter-spacing:.12em;margin-top:16px}
+@media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
+@keyframes orbit{50%{transform:rotate(18deg);filter:drop-shadow(0 0 10px #ffd182)}}
+[hidden],.tour header,.tour .hints,.tour footer,.tour #toast,.tour #mobile,.tour #hover,.hide main{display:none!important}
+#mobile{display:none}
+dialog{border:var(--border);background:#180f16ec;backdrop-filter:blur(19px);border-radius:22px;padding:26px 28px;color:inherit;width:min(392px,92vw);max-height:90vh;line-height:1.75;font-size:14px}
+dialog::backdrop{background:#03061470}dialog h2{margin:0 0 16px;letter-spacing:.16em;font-size:20px}dialog p{color:#f5e5d8}
+dialog button{width:100%;background:var(--gold);color:#251814;margin-top:21px}
+dialog strong{color:var(--gold)}
+#mobile{position:absolute;inset:0}#stick{position:absolute;left:24px;bottom:74px;width:97px;height:97px;border-radius:50%;border:var(--border);background:#180e123f;pointer-events:auto;display:grid;place-items:center}
+#knob{width:42px;height:42px;border-radius:50%;background:#fff6df55;border:var(--border)}
+#rise{position:absolute;right:22px;bottom:74px;display:grid;gap:10px}
+@media(max-width:940px){.hints{bottom:70px}.brand b{font-size:18px}nav{gap:6px}button{padding:0 10px;height:38px}button.round{width:38px}}
+@media(pointer:coarse),(max-width:700px){#mobile{display:block}.hints,#full{display:none}.brand svg{width:32px;height:32px}.brand{gap:6px}small{font-size:8px;letter-spacing:.1em}nav button span{display:none}nav button,nav button.round{width:36px;height:36px;padding:0}#toast{bottom:34%;font-size:12px}#zone,#reset{font-size:12px}}
+@media(max-height:480px){#stick,#rise{bottom:50px}#toast{bottom:12%}.hints{display:none}}
+#look{background:#ffe2a5;color:#35200e;font-weight:600}
+#look:hover{background:#fff5cd}
+#look svg{stroke-width:1.9}
+#book em{font:12px ui-monospace,monospace;color:var(--gold);letter-spacing:0}
+#book:hover em{color:inherit}
+#reticle{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:20px;height:20px;filter:drop-shadow(0 1px 2px black);color:white}
+.aiming #reticle{display:block}
+.aiming #reticle.hot{color:#ffdb77;transform:translate(-50%,-50%) scale(1.24)}
+.aiming #hover{position:absolute;left:50%!important;top:calc(50% + 29px)!important;transform:translateX(-50%);padding:7px 14px;font-size:12px}
+.aiming.holding #hover{top:80%!important}
+.aiming.holding #reticle{opacity:.32}
+.aiming #room{cursor:none!important}
+.aiming nav,.aiming #reset{display:none}
+#esc{display:none;font-size:12px;color:var(--gold)}
+.aiming #esc{display:block}
+.aiming .hints{display:none}
+#help{width:min(470px,94vw);max-height:88dvh;touch-action:pan-y}
+#help p{margin:10px 0;font-size:13px}
+#help label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--gold);margin-top:14px}
+input,select{accent-color:var(--gold);width:56%;cursor:pointer}
+select{padding:6px 9px;color:white;background:#3a2c2b;border:var(--border);border-radius:8px}
+#album{width:min(780px,94vw);padding:24px;background:radial-gradient(ellipse at 16% 20%,#482f29,#201920 62%);overflow:auto;touch-action:pan-y;max-height:93dvh}
+#album h2{font-size:19px;margin:0;display:flex;align-items:center;gap:14px}
+#album h2 span{font:13px monospace;letter-spacing:0;color:var(--gold)}
+#album button{margin:0}
+#dismiss{position:absolute;top:20px;right:22px;background:#ffffff0f;color:white;width:34px;height:34px;font-size:21px}
+.shelf{display:grid;grid-template-columns:40% 1fr;gap:22px;align-items:center;margin:20px 0}
+#case{display:flex;align-items:center;flex-direction:column;background:radial-gradient(ellipse at center,#96644544,transparent 70%);position:relative}
+#model{display:block;position:relative;inset:auto;width:100%;aspect-ratio:1;height:auto;touch-action:none}
+#case:before{content:"";position:absolute;bottom:25%;width:61%;height:8%;border:1px solid #ffd99e52;border-radius:50%;background:radial-gradient(ellipse,#120c12aa,transparent);pointer-events:none}
+#number{font-size:11px;color:#e7c396;letter-spacing:.17em}
+#dollname{font-weight:600;letter-spacing:.16em;font-size:20px;margin:0 0 10px}
+#grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#grid button{flex-direction:column;height:auto;min-width:0;gap:0;padding:6px 2px 8px;background:#fff5cf0a;color:#f9e6cc;border-radius:13px;font-size:12px;border-color:#ffebcb20;line-height:1.5}
+#grid button:hover{background:#ffe4b31f}
+#grid button.selected{background:#ffe4b322;border-color:#ffdd9c}
+#grid i{width:96%;aspect-ratio:1;display:block;background-size:400% 400%}
+#grid .locked i{opacity:.55;filter:grayscale(.72)}
+#grid .locked span{color:#c2b5b4}
+#grid .secret i,#model.secret{filter:brightness(0) opacity(.5)}
+#album .bar{border-top:var(--border);padding-top:15px;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#ead6c4;font-size:12px}
+#album #refill{background:#ffffff0a;color:var(--gold);width:auto;white-space:nowrap}
+#album #refill:hover{background:#ffffff25}
+#take:disabled{background:#ffffff10;color:#deccc2;cursor:default}
+#album #take{width:86%}
+@media(max-width:1090px){#tour span,#gravity span{display:none}.hints{gap:10px}}
+@media(max-width:870px){#book span,#full{display:none}.hints{gap:14px}}
+@media(max-width:700px),(pointer:coarse){#look,#book em{display:none}nav{gap:5px}#album{padding:15px}#album h2{font-size:17px}#dismiss{right:14px;top:13px}.shelf{gap:12px}#grid{gap:5px}#grid button{font-size:11px}#album #take{width:100%}}
+@media(max-width:540px){.shelf{display:flex;flex-direction:column;margin:10px 0}#case{width:100%}#model{width:min(43vw,22vh)}#dollname{font-size:16px;margin-bottom:6px}#grid{width:100%}#grid i{width:min(14vw,8vh)}#album #take{width:68%;height:33px}#album .bar{font-size:11px}#album #refill{padding:0 10px;height:33px}}
+@media(max-width:370px){.brand svg{display:none}nav{gap:3px}nav button,nav button.round{width:32px;height:32px}}
+#rescue{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;background:#0a2737dd;border-color:#96ffdf9c;color:#bdffed;box-shadow:0 0 25px #55edf52b;height:45px;white-space:nowrap}
+#speed{font:12px monospace;color:#fff}
+#rescue:hover{background:#135364}
+.aiming #rescue:after{content:'Esc 释放鼠标';font-size:11px}
+body:has(#rescue:not([hidden])) .hints{display:none}
+#iris{position:fixed;inset:0;background:radial-gradient(circle,#0d2436,#030613 66%);color:#a5ffec;letter-spacing:.2em;display:grid;place-items:center}
+#grid i{max-width:min(72px,9vh)}
+#grid button{position:relative;padding:5px 0 4px}
+#grid small{order:3;color:#ffda91;font:11px/1.35 ui-monospace,monospace;letter-spacing:.04em;margin:0}
+#grid .secret small{color:#efc0ff}
+#number{letter-spacing:.07em}
+@media(max-width:540px){#grid i{max-width:6vh}#grid button{font-size:10px}}
+@media(max-width:700px){body:has(#rescue:not([hidden])) footer{display:none}}
+#grid i{background-size:400% 600%;background-repeat:no-repeat}
+#book span{white-space:nowrap}
+#series{display:flex;align-items:center;gap:10px;font-size:12px;color:#edcd9f;margin:17px 0 0}
+#series button{border:1px solid #f4ddb333;color:#f6dfbf;background:#fff8dd0a;font-size:13px;letter-spacing:0;width:auto;height:34px;padding:0 15px;white-space:nowrap}
+#series button[aria-pressed=true]{background:#f9dfae;color:#422719}
+#series button:hover{border-color:#fce2aa}
+#seriesPop{background:linear-gradient(135deg,#7c4f91,#c16a87);color:#fff4db}
+#grid.popCatalog{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+#grid.popCatalog i{width:min(94%,10vh);max-width:92px;background-size:contain;background-position:center;background-repeat:no-repeat;display:grid;place-items:center;font:italic 34px Georgia;color:var(--gold)}
+#grid.popCatalog .secret i{filter:none;opacity:.85}
+#grid.popCatalog .secret{background:linear-gradient(160deg,#975e971c,#3a256543)}
+#grid.popCatalog .locked:not(.secret) i{filter:grayscale(.68);opacity:.69}
+#album #popSeriesShelf{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#popSeriesShelf button,#popActions button{height:32px;width:auto;font-size:12px;padding:0 12px}
+#album #popSeriesShelf button[aria-pressed=false],#album #popActions button:not(#takePop){color:#ffe5bf;background:#ffe3b415;border-color:#ffe4c42b}
+#album #popSeriesShelf button[aria-pressed=false]:hover,#album #popActions button:not(#takePop):hover{background:#ffdfae33}
+#album #popSeriesShelf button[aria-pressed=true]{color:#44271a;background:#ffe5ad;border-color:transparent}
+#album #popSeriesShelf button.complete::after{display:inline;content:'✓';font-size:11px}
+#popSeriesShelf .complete::after{content:'✓'}
+#popSeriesShelf button[aria-pressed=true],#popActions #takePop{background:#f7dfae;color:#43261a}
+#popActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+#popCover{display:block;width:min(86%,28vh);aspect-ratio:1;object-fit:contain;border-radius:18px;margin-bottom:13px}
+#popCover.packed{background:#f4f4f4;width:min(75%,24vh);box-shadow:0 8px 30px #08011845}
+#album.popMode #case::before{display:none}
+#album.popMode .shelf{min-height:min(46vh,357px)}
+#album.popMode #dollLine{justify-content:center;text-align:center}
+#album.popMode #number{letter-spacing:0}
+#album.popMode #case{align-self:center}
+#album.popMode #dollname{margin-bottom:10px}
+#album.popMode #grid .popTile{padding:5px 2px}
+#album.popMode #poolNote{line-height:1.65}
+@media(max-width:700px){
+ #album #popSeriesShelf{gap:4px;margin:10px 0}
+ #album #popSeriesShelf button,#album #popActions button{padding:0 8px;font-size:11px;height:30px}
+ #album.popMode #sources{display:none}
+ #album.popMode #grid i{max-width:62px;height:min(12vw,6.4vh);width:100%}
+ #album.popMode #grid .popTile{padding:4px 1px}
+ #album.popMode #case #popCover{width:min(27vw,14vh);margin:0;grid-row:1/4}
+ #album.popMode #case #dollname{font-size:14px;margin:3px 0}
+ #album.popMode #case #number{margin:0;font-size:11px}
+ #album.popMode #case{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;justify-items:center}
+ #album.popMode #case #modelActions{display:none}
+ #album.popMode .shelf{display:flex;flex-direction:column;min-height:0;gap:10px}
+ #album.popMode #grid{width:100%}
+}
+#grid.wind{align-items:center;grid-template-columns:repeat(4,minmax(0,1fr))}
+#grid.wind i{max-width:90px}
+#grid.wind button{padding:9px 0 8px}
+#grid.wind .locked i{opacity:.86;filter:saturate(.79)}
+#grid.wind .secret i{filter:brightness(0) opacity(.67)}
+#grid.wind:after{content:'HIRONO';font:italic 14px Georgia,serif;text-align:center;letter-spacing:1px;color:#e6cbae98}
+#poolNote{max-width:75%}
+#case:before{bottom:calc(25% + 13px);height:6%;width:58%}
+#dollname{text-align:center}
+@media(max-width:540px){#series{gap:5px;margin-top:10px;justify-content:space-between}#series button{padding:0 9px;font-size:11px;height:31px}#grid.wind i{max-width:9vh}#grid.wind button{padding:4px 0}#grid.wind:after{font-size:11px}#case:before{bottom:calc(25% + 25px);height:5%;width:39%}#poolNote{max-width:none}#toast{white-space:normal;max-width:94vw;width:max-content;text-align:center}}
+#modelActions{width:100%;display:flex;justify-content:center;align-items:center;gap:6px}
+#album #modelActions button{min-width:0;white-space:nowrap;padding:0 13px}
+#album #modelActions:has(#replay:not([hidden])) #take{width:auto;flex:0 1 48%}
+#album #replay{width:auto;color:var(--gold);background:#ffffff0c;border:1px solid #ffe3a655}
+#album #replay:hover{background:#ffe6b129}
+#toast.found{border-color:#ffe5a79c;background:linear-gradient(100deg,#3c211af2,#20151af5);color:#ffecbf;box-shadow:0 4px 25px #210e0b80;animation:announce .46s ease-out}
+#toast.found.rare{background:linear-gradient(108deg,#522c83f2,#272241f5);color:#fff1d3;box-shadow:0 0 24px #cc9cff5c}
+#toast.found[data-kind="新发现"]:before{content:"✦ 新发现";border-right:1px solid #ffdb8869;padding-right:12px;margin-right:1px;color:#ffd582;font-size:12px;white-space:nowrap}
+@keyframes announce{from{transform:translate(-50%,9px) scale(.91);opacity:.12}}
+@media(max-width:700px){#album #modelActions button{padding:0 7px;font-size:12px}#toast.found{bottom:17%;gap:5px}#toast.found[data-kind="新发现"]:before{display:none}}
+@media(max-width:540px){#album #modelActions button{height:33px}}
+#album{overscroll-behavior:contain}
+@media(max-width:540px){
+ #album{padding:12px 14px;max-height:96dvh}
+ #album #series{margin-top:7px}
+ #album .bar{padding-top:9px;line-height:1.4}
+ #album .shelf{gap:9px;margin:8px 0}
+ #album #dollname{line-height:1.52;margin-bottom:4px}
+ #album #grid:not(.wind) i{max-width:5.62dvh}
+ #album #grid:not(.wind) button{padding:3px 0;line-height:1.32}
+ #album #grid:not(.wind) small{font-size:10px}
+ #album #grid .locked:not(.secret) i{opacity:.75;filter:saturate(.7)}
+ #number{letter-spacing:.025em}
+ #album #model{width:min(43vw,19.2dvh)}
+ #dismiss{width:31px;height:31px;right:13px;top:9px}
+}
+/* Handheld play controls */
+#callPet{position:absolute;bottom:calc(64px + var(--pad));right:var(--pad);height:38px;color:var(--gold);background:#29171de6;border-color:#ffdfaa70;gap:7px}
+#callPet:hover,#callPet:focus-visible{background:#5a3930}
+#callPet kbd,#pal kbd{font-size:10px;line-height:12px;padding:1px 3px;display:inline-block;opacity:.79;border-color:#f8dbab55;min-width:14px;text-align:center}
+.playing .hints,.playing.aiming #reticle,.playing.aiming #hover,.tour #pal,.tour #callPet{display:none!important}
+.playing #toast{bottom:auto;top:12%;z-index:3}
+.playing .brand{opacity:.84}
+#pal{position:absolute;bottom:calc(23px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-flow:column;align-items:center;gap:9px;max-width:98vw;white-space:nowrap}
+#palInfo,#palActions,#snacks,#keyboard{border:var(--border);background:linear-gradient(114deg,#321d21ee,#170f1bf0);box-shadow:0 10px 28px #0c040a5c;backdrop-filter:blur(19px)}
+#palInfo{display:flex;gap:10px;align-items:center;justify-content:center;color:#ffedce;border-radius:25px;padding:9px 18px;font-size:13px}
+#palName{font-weight:600;letter-spacing:.06em}
+#palHint{border-left:1px solid #ffddb342;padding-left:12px;color:#ffedce;font-size:12px}
+.hearts,#dollLine{display:flex;gap:9px;align-items:center;justify-content:center}
+.hearts{gap:4px;pointer-events:auto}
+.hearts i{display:flex;color:#f5c4ac94}
+.hearts svg{width:14px;height:13px;stroke-width:1.35;fill:#e0818112}
+.hearts .lit svg{color:#ffd6be;fill:#ff7b8c;filter:drop-shadow(0 0 6px #ff99a860);animation:litUp .27s ease-out}
+@keyframes litUp{from{transform:scale(.68)}70%{transform:scale(1.14)}}
+#palActions{display:flex;gap:2px;padding:5px;border-radius:32px;pointer-events:auto}
+#palActions button,#snacks button,#keyboard button{color:#ffefd5;padding:0 13px;letter-spacing:0;background:none;backdrop-filter:none;border:1px solid transparent;box-shadow:none;gap:6px}
+#palActions button svg{color:#ffdb9f;stroke-width:1.65;width:18px;height:18px}
+#palActions button.done svg{fill:#edb56f55}
+#palActions button:hover,#palActions button:focus-visible,.aiming #palActions button.active{background:#ffedc21c;border-color:#ffedc225;color:white}
+#palActions #actBtn,#palActions button.active{color:#3f2116;background:linear-gradient(120deg,#ffebc0,#facd89)}
+#palActions #actBtn:hover,#palActions button.active:hover{background:#fff6cf}
+#palActions #actBtn svg,#palActions button.active svg{color:#643821;fill:#f0ad56}
+#palActions #actBtn kbd,#palActions button.active kbd{color:#67361a;border-color:#70431e55}
+#pal #layBtn{margin-left:3px;color:#ecc2ad}
+#pal #layBtn svg{color:inherit}
+#snacks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;border-radius:18px;padding:12px;pointer-events:auto;font-size:12px}
+#treatHint{grid-column:1/-1;color:#ffdeab;text-align:center;line-height:1.6;padding:0 0 4px}
+#snacks button{background:#fff8eb0f;border-radius:10px;height:41px;font-size:12px;color:#ffeacc}
+#snacks button.top{border-color:#ffca7b99;background:#eab86e20}
+#snacks button:hover{background:#ffffff2c}
+#snacks button:disabled{opacity:.38;cursor:default}
+#snacks em{font:11px ui-monospace,monospace;color:var(--gold)}
+#snacks b{position:relative;display:block;width:16px;height:16px;border:1px solid #fff8;border-radius:50%;transform:rotate(-29deg);background:linear-gradient(90deg,var(--c) 35%,ivory 36% 47%,var(--c) 48% 62%,ivory 62% 75%,var(--c) 76%);margin-right:3px}
+#snacks b:before,#snacks b:after{content:"";position:absolute;top:4px;left:-5px;width:5px;height:7px;clip-path:polygon(0 0,100% 30%,100% 70%,0 100%);background:var(--c)}
+#snacks b:after{left:14px;transform:rotate(180deg)}
+#snacks button:nth-of-type(n+5) b{border-radius:4px;background:var(--c);box-shadow:inset 2px 3px #fff4,inset -2px -2px #210d223a;transform:rotate(-14deg)}
+#snacks button:nth-of-type(n+5) b:before,#snacks button:nth-of-type(n+5) b:after{display:none}
+#keyboard{pointer-events:auto;display:flex;padding:6px;gap:3px;border-radius:12px;background:linear-gradient(140deg,#5b3571ee,#251724f2)}
+#keyboard button{transition:transform .06s;isolation:auto;background:linear-gradient(#e9caef,#fff6ed);position:relative;border-radius:4px 4px 7px 7px;box-shadow:inset 0 -4px #e1c4d6;width:43px;height:53px;align-items:flex-end;padding-bottom:6px;color:#5b3571;font:13px Georgia,serif}
+#keyboard .sharp:after{content:"";position:absolute;pointer-events:none;top:-2px;right:-10px;width:14px;height:53%;border-radius:0 0 3px 3px;box-shadow:inset 0 -4px #1a1223;background:#463153;z-index:2}
+#keyboard button.pressed,#keyboard button:active{background:#f2a1fd;box-shadow:0 0 12px #da8df8aa;transform:translateY(2px)}
+#postcard{width:fit-content;max-width:96vw;max-height:96dvh;text-align:center;background:#1f141cf3;padding:12px;border-radius:17px;box-shadow:0 18px 90px #0008}
+#postcard #print{position:static;display:block;height:auto;width:auto;max-width:min(86vw,1410px);max-height:77dvh;cursor:default;border-radius:7px}
+#postcard>div{display:flex;align-items:center;justify-content:center;gap:7px}
+#postcard button{width:auto;background:#ffefdf0e;color:var(--gold);margin-top:12px;white-space:nowrap}
+#postcard #savePrint{background:var(--gold);color:#281417}
+#dollLine{margin:0 0 10px}
+#dollLine #dollname{margin:0}
+#bookHearts svg{width:12px;height:11px}
+#album #modelActions:has(#meet:not([hidden])) button{flex:0 1 auto;width:auto;padding:0 9px;font-size:12px;height:36px}
+#album #modelActions:has(#meet:not([hidden])) #take{background:#ffffff0e;color:#ffefd3}
+#album #modelActions #meet{background:#ffdfab;color:#3b1c19}
+@media(max-width:1000px){
+ #palActions button{padding:0 10px;gap:5px}
+ #pal kbd{display:none}
+ .playing footer{display:none}
+ #pal{bottom:calc(14px + env(safe-area-inset-bottom))}
+ #album #modelActions{flex-wrap:wrap;gap:5px}
+ #album #modelActions:has(#meet:not([hidden])) button{padding:0 8px;height:34px}
+}
+@media(max-width:700px),(pointer:coarse){
+ #callPet{bottom:calc(17px + env(safe-area-inset-bottom));right:auto;left:50%;transform:translateX(-50%);height:34px;padding:0 12px;font-size:12px}
+ #callPet kbd{display:none}
+ .playing footer{display:none}
+ .playing #stick{width:74px;height:74px;left:13px;bottom:calc(133px + env(safe-area-inset-bottom))}
+ .playing #knob{width:33px;height:33px}
+ .playing #rise{right:13px;bottom:calc(130px + env(safe-area-inset-bottom));gap:6px;justify-items:end}
+ .playing #rise button{height:33px;font-size:12px;background:#20111bbd}
+ .playing #rise button.round{width:33px}
+ #pal{bottom:calc(12px + env(safe-area-inset-bottom));gap:7px}
+ #pal kbd{display:none}
+ #palActions{display:grid;grid-template-columns:repeat(2,1fr) 1.35fr repeat(3,1fr);border-radius:21px;padding:4px;gap:0;width:min(96vw,524px)}
+ #palActions button{padding:0 2px;gap:4px;height:53px;flex-direction:column;font-size:12px;border-radius:16px}
+ #palInfo{font-size:12px;gap:6px;padding:7px 12px;flex-wrap:wrap;max-width:95vw}
+ #palName{letter-spacing:0}
+ #palHint{font-size:11px;padding-left:7px}
+ #pal #layBtn{margin:0}
+ #snacks{max-width:95vw;padding:8px;gap:5px;border-radius:14px;grid-template-columns:repeat(2,1fr);width:min(84vw,372px)}
+ #snacks button{padding:0 9px;height:38px}
+ #pal:has(#snacks:not([hidden])) #palInfo{display:none}
+ #keyboard button{width:min(10.8vw,40px);height:50px}
+ #dollLine{margin:0 0 6px}
+ #postcard{padding:7px}
+ #postcard button{height:35px;padding:0 10px;margin-top:8px;font-size:12px}
+}
+@media(max-width:470px){
+ #palInfo{border-radius:16px;padding:7px 16px 8px;row-gap:4px}
+ #palInfo #palHint{border:0;padding:0;width:100%;text-align:center}
+ #palInfo .hearts svg{width:12px;height:11px}
+ #palActions button{font-size:11px}
+ .playing #toast{top:9%}
+}
+@media(max-height:580px){
+ #pal{gap:4px;bottom:5px}
+ #palInfo{padding:4px 10px}
+ #palActions{padding:3px}
+ #palActions button{height:35px;flex-direction:row;padding:0 8px;font-size:12px}
+ #palActions button svg{width:15px;height:15px}
+ .playing header .brand,.playing #esc,.playing footer,.playing #rise #exit{display:none}
+ .playing header{top:9px;right:10px;left:auto}
+ .playing #stick,.playing #rise{bottom:78px}
+ .playing #toast{top:8%}
+ #pal kbd{display:none}
+ #snacks{width:auto;grid-template-columns:repeat(4,1fr)}
+ #snacks button{height:31px;padding:0 7px;font-size:11px}
+ #keyboard button{height:34px;font-size:11px;padding-bottom:3px}
+ #postcard #print{max-height:70dvh}
+}
+@media(max-height:480px) and (max-width:730px){
+ #palActions button svg{display:none}
+ .playing #stick,.playing #rise{opacity:.75}
+}
+#pal:has(#snacks:not([hidden])){z-index:2}
+.playing:has(#snacks:not([hidden])) #mobile{visibility:hidden}
+@media(max-width:700px) and (min-height:581px){
+ .playing:has(#keyboard:not([hidden])) #stick,.playing:has(#keyboard:not([hidden])) #rise{bottom:calc(214px + env(safe-area-inset-bottom))}
+}
+@media(max-width:700px) and (max-height:740px){
+ .playing #stick,.playing #rise{opacity:.66}
+ .playing:has(#keyboard:not([hidden])) #rise #exit{display:none}
+}
+@media(max-width:880px) and (max-height:580px){
+ #palActions{width:min(77vw,512px);gap:0}
+ .playing #stick{bottom:23px;width:65px;height:65px;left:10px}
+ .playing #rise{bottom:19px;right:11px}
+ .playing #rise button{min-width:35px;padding:0}
+}
+@media(max-width:700px) and (max-height:580px){
+ .playing #palActions{width:min(72vw,424px)}
+}
+#searchGame{position:absolute;bottom:calc(23px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:9px 12px 9px 24px;gap:14px;border-radius:22px;white-space:nowrap;background:#25151ded;text-shadow:none}
+#searchGame strong{font-size:13px;color:#ffdb99;font-weight:600;letter-spacing:.05em}
+#searchGame strong.near{color:#96e7c6}
+#clue{font-size:12px;padding-top:4px;color:#fff3de}
+#searchGame button{height:35px;font-size:12px;gap:6px;padding:0 11px}
+#searchGame kbd{font-size:11px}
+.seeking #hints{display:none}
+#postcard #aurora{color:#c6f9f4;border-color:#6fdbc75c}
+#postcard #aurora.on{background:linear-gradient(115deg,#4ed6c2,#b49de8);color:#211224}
+#palActions #hideBtn{order:6}
+#palActions #layBtn{order:5}
+@media(max-width:1120px){
+ .playing footer,.seeking footer{display:none}
+}
+@media(max-width:700px),(pointer:coarse){
+ #palActions{grid-template-columns:1fr 1fr 1.41fr 1fr 1fr 1fr 1.29fr;width:min(97vw,541px)}
+ #searchGame{bottom:calc(9px + env(safe-area-inset-bottom));padding:9px 10px 9px 15px;gap:7px}
+ #searchGame button{padding:0 10px}
+ #searchGame kbd{display:none}
+ #clue{font-size:11px}
+ #searchGame strong{font-size:12px}
+ .seeking #stick,.seeking #rise{bottom:calc(89px + env(safe-area-inset-bottom))}
+}
+@media(max-width:425px){
+ #palActions button{letter-spacing:-.025em;font-size:11px}
+ #postcard button{font-size:11px;padding:0 8px}
+}
+@media(max-height:580px){
+ .playing #palActions{display:flex;justify-content:space-evenly;min-width:min(70vw,502px);width:auto;max-width:none}
+ .playing #palActions button{padding:0 7px;font-size:11px;min-width:0}
+ .playing #palActions button svg{display:none}
+ .seeking #stick,.seeking #rise{bottom:25px}
+ #searchGame{padding:7px 9px 7px 15px;bottom:9px}
+}
+#album #outfit{position:absolute;top:0;right:0;z-index:2;font-size:12px;height:32px;padding:0 12px;background:#573b61;color:#fff0d4;border:1px solid #ffdcaf85;border-radius:18px}
+#album #outfit:hover{background:#935980}
+#album #case #outfit{width:auto;max-width:max-content;right:4px;letter-spacing:.015em;line-height:1}
+#album #case:has(#outfit:not([hidden])) #model{margin-top:10px}
+@media(max-width:540px){#album #case #outfit{font-size:11px;top:0;right:0;height:28px;padding:0 9px}#album #case:has(#outfit:not([hidden])) #model{margin-top:14px}}
+#series #sources{margin-left:auto;color:#ffe8b9;border-color:#ffd99159}
+@media(max-width:600px){#series>span{display:none}#series{flex-wrap:wrap}#series #sources{margin:0}}
+#book em{font:500 12px "Microsoft YaHei",sans-serif;white-space:nowrap}
+#series{flex-wrap:wrap}
+@media(max-width:700px),(pointer:coarse){
+ #book{position:relative;overflow:visible}
+ #book em{display:block;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:3px 7px;background:#241721eb;border-radius:10px;font-size:10px;color:#ffe0a9;pointer-events:none}
+ #series button{font-size:11px;height:30px;padding:0 7px}
+ #album #series{justify-content:flex-start;gap:4px}
+ #toast.found{max-width:92vw;width:max-content;white-space:normal;text-align:center;font-size:12px}
+}
+#album #dollname{letter-spacing:.022em;line-height:1.26;overflow-wrap:anywhere}
+#album #dollname[data-long=true]{font-size:clamp(14px,2.15vw,18px);letter-spacing:0}
+#dollLine{flex-wrap:wrap;row-gap:4px}
+#grid button span{max-width:100%;text-align:center;letter-spacing:0;line-height:1.46}
+@media(max-width:380px){#grid button span{font-size:9px}}
+/* Physical collectibles share the cabin and its controls. */
+#findBoxes{position:absolute;bottom:calc(var(--pad) + 64px);left:var(--pad);color:#ffedbd;background:#2b1721db;border-color:#ffdfa680;gap:7px}
+#findBoxes:hover{background:#ffedbd;color:#352013}
+.tour #findBoxes,.tour #boxTrail,.playing #findBoxes,.seeking #findBoxes,.unboxing main,.tracking #hints,.tracking #findBoxes,.tracking #callPet,.tracking #mobile,.tracking #zone{display:none!important}
+#boxTrail{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:6px;gap:7px;pointer-events:auto;text-align:center;background:#25151ae6;border-color:#ffe2a25e}
+#boxTrail>div{min-width:214px}
+#trailName{display:block;font-size:14px;color:#fff4d8}
+#trailHint{display:block;margin-top:3px;font-size:11px;color:#efc889}
+#boxTrail button{height:37px;width:37px;font:24px Georgia;padding:0}
+#boxTrail #trailExit{font:18px Arial}
+#inHand{position:fixed;inset:0;z-index:5;color:#fff4e1;pointer-events:none;text-align:center;text-shadow:0 2px 14px #12081494;background:linear-gradient(180deg,#130a15a6,transparent 27%,transparent 68%,#160e1dd4);--safe:calc(clamp(16px,3.4vh,42px) + env(safe-area-inset-bottom))}
+#handArea{position:absolute;inset:0;pointer-events:auto;cursor:grab;touch-action:none;outline:none}
+#handArea:active{cursor:grabbing}
+#inHand button{background:#281c24df;border:1px solid #ffebc74f;font-size:13px;color:#fff4dc;white-space:nowrap;gap:6px}
+#inHand button:hover{background:#593c37}
+#inHand button:focus-visible{outline:2px solid #ffd797;outline-offset:3px}
+#inHand button:disabled{cursor:wait;opacity:.7}
+#inHand #handClose{position:absolute;top:calc(var(--safe) + env(safe-area-inset-top));right:var(--pad);width:42px;height:42px;padding:0}
+#handBanner{position:absolute;left:10%;right:10%;top:calc(var(--safe) + env(safe-area-inset-top));display:grid;justify-items:center;gap:7px}
+#handOverline{display:flex;align-items:center;gap:12px;color:#f8e2be;font-size:13px;line-height:1.3;letter-spacing:.08em}
+#handStamp{font:italic 15px Georgia,serif;letter-spacing:.06em;padding-right:11px;border-right:1px solid #ffe8906e;font-variant-numeric:tabular-nums}
+#handStamp[data-rare=true]{color:#ffd579;text-shadow:0 0 16px #ffbb3b}
+#handTitle{margin:0;font-size:clamp(21px,3.3vh,32px);letter-spacing:.105em;font-weight:600;line-height:1.2}
+#handItems,#handStatus{font-size:12px;color:#f9debb;letter-spacing:.055em;line-height:1.45}
+#handBottom{position:absolute;bottom:var(--safe);left:15px;right:15px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#handStatus{font-size:13px;color:#ffe7c8;max-width:92vw;overflow-wrap:anywhere}
+#inHand #tearOpen,#inHand #handDrop{color:#38221a;background:#ffdda4;font-weight:600}
+#inHand #tearOpen{width:188px;height:48px;font-size:15px;letter-spacing:.12em;background:linear-gradient(90deg,#ffdf98 0% var(--progress,0%),#fff0cf var(--progress,0%) 100%)}
+#inHand #tearOpen:hover,#inHand #handDrop:hover{background:#fff3d6}
+#inHand #handDetail{background:#412d2c;color:#ffe2ac;border-color:#edbc68a6}
+#inHand #handDetail:hover{background:#654537}
+#handTools{display:grid;gap:8px}
+.handRow{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+#handMeta{position:fixed;left:var(--pad);top:var(--safe);display:flex;gap:7px;align-items:center;flex-direction:row-reverse}
+#handQuality{font-size:12px;color:#f7dfc9;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+#handQuality.hi{color:#ffd183}
+#inHand #handHome{width:40px;height:40px;padding:0}
+#inHand kbd{color:inherit;font-size:10px;border:1px solid currentColor}
+@media(max-width:920px){
+ #inHand button{font-size:12px;padding:0 11px}
+ #handMeta{flex-direction:column-reverse}
+ #handQuality{font-size:10px;max-width:80px}
+ #handOverline{font-size:12px}
+ #handTitle{font-size:22px}
+}
+@media(max-width:700px),(pointer:coarse){
+ #findBoxes{left:23px;bottom:calc(181px + env(safe-area-inset-bottom));font-size:12px;padding:0 14px;height:35px}
+ #inHand{--safe:calc(17px + env(safe-area-inset-bottom))}
+ #inHand kbd,.handRow svg{display:none}
+ #handBanner{left:15%;right:15%;gap:6px}
+ #handStamp{font-size:12px;padding-right:7px}
+ #handOverline{font-size:11px;letter-spacing:0;gap:7px}
+ #handItems{font-size:10px;letter-spacing:0;max-width:78vw;line-height:1.5}
+ #handStatus{font-size:11px}
+ #handBottom{gap:8px;left:8px;right:8px}
+ #handMeta{position:static;flex-direction:row;justify-content:center}
+ #handQuality{font-size:11px;max-width:none}
+ #inHand #handHome{position:fixed;top:calc(var(--safe) + env(safe-area-inset-top));left:12px}
+ #inHand #handHome,#inHand #handClose{width:36px;height:36px;padding:0}
+ .handRow{max-width:460px;gap:6px}
+ #handTools{gap:7px}
+ .handRow button{height:36px}
+ #boxTrail{max-width:96vw;gap:5px;bottom:calc(13px + env(safe-area-inset-bottom))}
+ #boxTrail>div{min-width:0;width:clamp(154px,50vw,238px)}
+ #boxTrail button{flex-shrink:0;width:33px;height:33px}
+ #trailName{font-size:11px}
+ #trailHint{font-size:10px}
+ .tracking footer{display:none}
+}
+@media(max-height:510px){
+ #inHand{--safe:9px}
+ #handBanner{gap:3px}
+ #handTitle{font-size:18px}
+ #handItems,#handStatus{display:none}
+ #handMeta{position:fixed;left:14px;top:10px;flex-direction:row-reverse}
+ #inHand #handMeta #handHome{position:static}
+ #handQuality{font-size:10px}
+ .handRow{max-width:95vw;gap:4px}
+ #inHand .handRow button{height:32px;font-size:11px;padding:0 8px}
+ #findBoxes{bottom:calc(158px + env(safe-area-inset-bottom))}
+ #inHand #tearOpen{height:36px}
+}
+#palInspect{display:flex;align-items:center;justify-content:center;gap:8px;color:#ffdc9e;font-size:12px}
+#palInspect:has(#palReturn[hidden]){display:none}
+#palReturn{color:#ffe8c7;background:#341e21da;border:1px solid #ffe0ab44;padding:7px 15px;border-radius:20px;font-size:12px}
+#palReturn:hover{background:#754634}
+#palDetail{font-size:12px;background:#231421b5;padding:6px 13px;border-radius:20px}
+#palReturn kbd{font-size:10px;color:inherit}
+#album #popActions #meetPop,#inHand #handPlay{background:#ffe0a3;color:#341f19;font-weight:700}
+#album #popActions #meetPop:hover,#inHand #handPlay:hover{background:#fff2cc}
+#inHand #handDrop{background:#25151be8;color:#ffefd7;font-weight:500}
+#inHand #handDrop:hover{background:#513234}
+#handMeta{pointer-events:none}
+#handMeta button{pointer-events:auto}
+#popActions{padding:0 4px;min-height:35px}
+#album #popActions button{padding:0 9px}
+#renderInfo{color:#ffdfa3}
+@media(max-width:730px){
+ #pal:has(#snacks:not([hidden])) #palInspect{display:none}
+ #palReturn{height:29px;padding:0 12px}
+ #palInspect kbd{display:none}
+ #album #popActions button{font-size:11px;padding:0 7px}
+}
+@media(max-width:380px),(max-height:480px){
+ #palInspect{gap:4px}
+ #palReturn,#palDetail{font-size:11px;line-height:1;height:23px;padding:5px 10px}
+}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0"><defs>
+<symbol id="emblem" viewBox="0 0 54 54"><circle cx="27" cy="27" r="19"/><ellipse cx="27" cy="27" rx="27" ry="8.5" transform="rotate(-29 27 27)"/><path fill="currentColor" stroke="none" d="M27 7Q28 26 42 27Q28 28 27 47Q26 28 12 27Q26 26 27 7Z"/><circle cx="45" cy="10" r="2.4" fill="currentColor"/></symbol>
+</defs></svg>
+<canvas id="room" aria-label="圣诞太空舱"></canvas>
+<main>
+<header><div class="brand"><svg><use href="#emblem"/></svg><div><b>星夜号</b><small>NOËL · 1225</small></div></div>
+<div id="esc"><kbd>Esc</kbd> 释放鼠标</div>
+<nav>
+<button id="look" title="第一人称视角 · L" aria-label="鼠标跟随"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="1"/></svg><span>鼠标跟随</span></button>
+<button id="book" title="玩偶图鉴 · B" aria-label="玩偶图鉴"><svg viewBox="0 0 24 24"><path d="M3 11h18v10H3zM2 7h20v4H2zM12 7v14M12 7C4 7 4 1 8 2c2 0 4 5 4 5s2-5 4-5c4-1 4 5-4 5Z"/></svg><span>图鉴</span><em id="total" aria-live="polite">还差 76 款</em></button>
+<button id="tour" title="自动漫游 74 秒" aria-label="自动漫游"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>自动漫游</span></button>
+<button id="bearing" title="回望飞船 O" aria-label="回望飞船" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg><span>回望飞船</span></button>
+<button id="gravity" title="切换失重 G" aria-label="切换失重"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3.4" transform="rotate(-32 12 12)"/></svg><span>失重</span></button>
+<button class="round" id="sound" title="音乐与音效 M" aria-label="音乐与音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
+<button class="round" id="full" title="全屏 F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+<button class="round" id="guide" title="操作指南" aria-label="操作指南"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 3v.5" stroke-width="2"/></svg></button>
+</nav></header>
+<footer><div id="zone"><i></i><span>生活舱</span><em>1.0 G</em></div>
+<button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>重置</button></footer>
+<div class="glass hints" id="hints"><span><kbd>W A S D</kbd> 移动</span><span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>右键跟随</span><span><svg viewBox="0 0 24 24"><path d="m4 3 16 10-7 1-4 7Z"/></svg>点击互动</span><span><kbd>E</kbd> 出舱</span></div>
+<div id="mobile"><div id="stick"><div id="knob"></div></div><div id="rise"><button class="round" id="up" hidden>↑</button><button class="round" id="down" hidden>↓</button><button id="exit">出舱</button></div></div>
+<svg id="reticle" viewBox="0 0 24 24"><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+<div id="hover" class="glass" hidden></div><div id="toast" class="glass" role="status" style="opacity:0"></div>
+<button id="findBoxes" title="走近七个系列的盲盒 · X"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5m-9 5v10M8 4.5 17 10v4"/></svg>找盲盒</button>
+<section id="boxTrail" class="glass" aria-label="找盲盒" hidden>
+ <button id="trailPrev" aria-label="上一个系列">‹</button>
+ <div><span id="trailName"></span><span id="trailHint"></span></div>
+ <button id="trailNext" aria-label="下一个系列">›</button>
+ <button id="trailExit" aria-label="结束寻找">×</button>
+</section>
+<button id="auto" hidden>结束漫游</button>
+<button id="callPet" hidden title="召回已获得的玩偶 · V"><svg viewBox="0 0 24 24"><path d="M12 20C-7 7 3-2 12 6c9-8 19 1 0 14Z"/><path d="m10 11 2-2 2 2m-2-2v6"/></svg>和它玩<kbd>V</kbd></button>
+<section id="searchGame" hidden class="glass" aria-label="舱内捉迷藏">
+ <div><strong id="seekName"></strong><div id="clue"></div></div>
+ <button id="callOut">提示 <kbd>7</kbd></button><button id="backPet">召回 <kbd>V</kbd></button>
+</section>
+<section id="pal" hidden aria-label="玩偶互动">
+ <div id="snacks" hidden><div id="treatHint"></div></div>
+ <div id="keyboard" hidden aria-label="胖宝的琴键"></div>
+ <div id="palInspect"><span id="palDetail" hidden></span><button id="palReturn" title="返回手中查看，Esc" hidden>看挂件 <kbd>I</kbd></button></div>
+ <div id="palInfo"><strong id="palName"></strong><div id="palHearts" class="hearts"></div><span id="palHint" role="status"></span></div>
+ <div id="palActions"></div>
+</section>
+</main>
+<button id="rescue" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M7 7q-5 5 0 10M17 7q5 5 0 10M4 4q-8 8 0 16M20 4q8 8 0 16"/></svg>请求接应 <span id="speed">0.0 m/s</span></button>
+<div id="iris" hidden></div>
+<dialog id="postcard" aria-label="星夜号合影">
+ <canvas id="print"></canvas>
+ <div><button id="backdrop">返回</button><button id="stamp">去掉相框</button><button id="aurora" hidden>极光</button><button id="savePrint">保存照片</button></div>
+</dialog>
+<dialog id="album" aria-label="玩偶图鉴">
+<h2>玩偶图鉴 <span id="progress"></span></h2><button id="dismiss" aria-label="关闭图鉴">×</button>
+<div id="series" role="group" aria-label="浏览图鉴系列"><span>图鉴分类</span><button id="seriesWind" aria-pressed="true">风止之处</button><button id="seriesClassic" aria-pressed="false">星愿小队</button><button id="seriesPop" aria-pressed="false">POP MART · 七系列</button><button id="sources">玩偶原名 ↗</button></div>
+<div id="popSeriesShelf" hidden role="group" aria-label="七个包装系列"></div>
+<div class="shelf">
+<div id="case"><img id="popCover" hidden alt=""><button id="outfit" hidden>换蓝帽棕衣</button><canvas id="model" aria-label="拖动旋转玩偶"></canvas><div id="number"></div><div id="dollLine"><div id="dollname"></div><div id="bookHearts" class="hearts" hidden></div></div><div id="modelActions"><button id="meet" hidden>和它玩</button><button id="take">带它一起探索</button><button id="replay" hidden>重播开盒</button></div>
+<div id="popActions" hidden><button id="meetPop">一起玩</button><button id="takePop">捧起来</button><button id="buddyPop">带它同行</button><button id="cardPop">看卡片</button><button id="findPop">去找纸盒</button></div></div>
+<div id="grid"></div>
+</div>
+<div class="bar"><span id="poolNote"></span><button id="refill">补充礼盒</button></div>
+</dialog>
+<dialog id="help"><h2>圣诞夜 · 舱内指南</h2>
+<p><strong>四处走走</strong>　按 WASD 移动，空格跳跃。按 L 或右键开启鼠标跟随，对准物体后左键互动，Esc 退出。滚轮缩放。也可拖动环视，触屏用左下摇杆。</p>
+<p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」，床边柜最下层 6 个盲盒只出「风止之处」。点「找盲盒」或按 X，看舱内七个 POP MART 纸盒。点盒身捧近，拖动查看包装，轻点撕封。每盒只出本系列的挂件和角色卡。取出后拖动旋转，滚轮或双指缩放，点「一起玩」或按 I 和它做游戏。按 T 抛出，Esc 轻放。按 B 查看图鉴、概率和伙伴，顶部数字显示全图鉴还差多少款。点击玩偶可捧起、旋转、抛出，点卡片可翻面并导入自己持有的原卡照片。点「补充礼盒」可补满可抽取的盒子。拉开抽屉，可取出手办或品尝糖果。掀开被子，点躺着的小熊。</p>
+<p><strong>和它玩</strong>　点击玩偶捧起，或从图鉴选「和它玩」。V 召回伙伴。拖头摸摸，拖身体转身。按 1 摸头、2 喂最爱、3 表演、4 合演、5 拍照、6 轻放。点喂食可选口味，与抽屉共用库存。</p>
+<p><strong>点亮星冠</strong>　摸头、喂最爱口味、点齐三颗星和合演各得一颗心。表演时点星星或按 Z、X、C 触发返场。胖宝可以换装，表演时能点琴键，按 M 开声音。合演优先邀请图鉴中选好的另一位伙伴，点击右边的伙伴可再次击掌。</p>
+<p><strong>捉迷藏</strong>　捧起玩偶按 7。根据线索走近它，再点击找到它。按 7 提示方向、V 提前召回。连续找到三次会解锁极光相框，合影时可以切换。</p>
+<p><strong>舱内彩蛋</strong>　点圣诞袜会掉出 6 款毛绒玩偶中的一款，点玩偶捧近，拖动它可旋转，再点或按 T 抛出。每翻 5 次会出现圣诞老人，点他补回一份礼盒。圣诞袜不计入图鉴。点树顶星飘雪，点彩球轮流放五种烟花，点窗下屏幕看流星雨。点击出舱键下方的金色提灯或按 U，看舷窗外的焰火秀。</p>
+<p><strong>观星</strong>　点击右侧书架上的行星仪，抬头看天窗星图。转身点击后舱中央的黄铜星徽，开合两侧观景窗的百叶。快捷键 N 飘雪、J 换灯、K 流星雨。</p>
+<p><strong>飞向地球</strong>　按 E 定位正中仪表盘，点击「出舱」。舱内按 G 切换失重。空格上升、Q 下降，Shift 加速，舱外按 C 刹车，按 O 或点罗盘回望飞船，再按一次转向地球。按 Esc 释放鼠标，点击「请求接应」回舱。</p>
+<p>按 M 切换音乐，H 隐藏界面，F 全屏。自动漫游将重置舱内物品，点画面即可结束。</p>
+<label>鼠标灵敏度<input id="sensitivity" type="range" min="25" max="200" step="5" value="100"></label>
+<p id="renderInfo" hidden><strong>完整版</strong>　角色高清网格随开盒和互动自动加载。渲染画质只调画面的分辨率与特效。</p>
+<label>渲染画质<select id="quality"><option value="ultra">超清 · 最高 4K</option><option value="high">高清 · 最高 1440p</option><option value="low">流畅 · 最高 1080p</option></select></label>
+<button id="ok">继续探索</button></dialog>
+<section id="inHand" hidden aria-label="捧在手中">
+ <div id="handArea" aria-label="拖动查看，轻点盒身拆开" tabindex="0"></div>
+ <div id="handBanner">
+  <div id="handOverline"><span id="handStamp"></span><span id="handSeries"></span></div>
+  <h1 id="handTitle"></h1>
+  <div id="handItems" hidden></div>
+ </div>
+ <button id="handClose" title="放回原处" aria-label="放回原处"><svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button>
+ <div id="handBottom">
+  <div id="handStatus" role="status"></div>
+  <button id="tearOpen" disabled>正在捧起…</button>
+  <div id="handTools" hidden>
+   <div id="handMeta"><span id="handQuality"></span><button id="handHome" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M4 5v6h6m-5-1a8 8 0 1 1 2 8"/></svg></button></div>
+   <div class="handRow"><button id="handCard"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16q3-4 6 0m2-6h4m-4 4h4"/></svg>看角色卡</button>
+    <button id="handProps">收起包装</button><button id="handLoop">隐藏挂绳</button><button id="handExtra" hidden></button>
+    <button id="handDetail" hidden>重试高清</button><button id="handPlay">一起玩 <kbd>I</kbd></button><button id="handDrop">抛回舱内 <kbd>T</kbd></button>
+   </div>
+  </div>
+ </div>
+</section>
+<div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
+<script src="flight.js?v=93e4e089961a" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+</body></html>
+
+<!--
+three
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+@sparkjsdev/spark
+The MIT License
+
+Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+Meshoptimizer decoder
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+City lights from https://threejs.org/examples/textures/planets/
+Moon 2K, Earth day & clouds adapted from Solar System Scope https://www.solarsystemscope.com/textures/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/) Earth textures downsampled to 4K.
+-->

@@ -1,5 +1,12 @@
 {
   "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node check-collection.mjs",
+    "build": "node build.mjs --web",
+    "build:library": "node build.mjs --library ../NoelOrbit-local",
+    "build:web": "node build.mjs --web"
+  },
   "dependencies": {
     "@sparkjsdev/spark": "^2.4.0",
     "esbuild": "^0.25.12",

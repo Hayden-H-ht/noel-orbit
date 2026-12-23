@@ -1,6 +1,6 @@
 # 七个系列的玩偶清单
 
-按截图的商品顺序排列，共 **46 款常规、7 款隐藏**。另列 1 款独立发售的心动特调吊卡。新增候选仅供查图，原有飞船的 16 款星愿小队和 7 款风止之处保留原抽取规则。
+按截图的商品顺序排列，共 **46 款常规、7 款隐藏**。另列 1 款独立发售的心动特调吊卡。七系列进入各自的实体纸盒，原有飞船的 16 款星愿小队和 7 款风止之处保留原抽取规则。
 
 | 组别 | 官方商品页 | 类别 | 常规款 | 隐藏款 | 官网隐藏概率 |
 |---|---|---|---|---|---|
@@ -16,19 +16,9 @@
 
 第 05 组的标题写了搪胶毛绒挂件。与该描述直接相符的 [16 cm 搪胶毛绒吊卡](<https://www.popmart.com/zh-hans-sg/products/dimoo-crush-on-coffee-series-vinyl-plush-blister-pack/efb598fb-e199-48f8-ac61-c6b2afe78278>) 只有一个造型。同名的 [12 cm 软脸毛绒钥匙扣盲盒](<https://www.popmart.com/zh-hans-sg/products/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box/ba917c6d-3fa1-4a3a-b302-203a6df938a0>) 共七款。两种商品各列一处，未把同一个吊卡的不同照片算成多个款式。
 
-[离线展厅](<POP MART五视图/全系列/七系列·53款离线图鉴.html>)　·　[53 款总览](<POP MART五视图/全系列/53款总览.jpg>)　·　[分系列图册](<POP MART五视图/全系列/output/pdf/POP MART·七系列53款图鉴.pdf>)　·　[中英对照表](<POP MART五视图/全系列/七系列·53款中英对照.csv>)　·　[吊卡与盲盒对照](<POP MART五视图/全系列/品类复核/心动特调品类核对.md>)
+## 船舱与图册
 
-[静态五视图 PDF](<POP MART五视图/全系列/output/pdf/POP MART·静态五视图对照.pdf>)
-
-
-[53款模型索引](<POP MART五视图/全系列/模型索引.html>)　·　[53款模型渲染对照 PDF](<POP MART五视图/全系列/output/pdf/POP MART·53款模型渲染对照.pdf>)
-
-
-## 53款独立模型
-
-[模型索引](<POP MART五视图/全系列/模型索引.html>)　·　[模型说明](<POP MART五视图/全系列/模型说明.md>)　·　[53款模型渲染 PDF](<POP MART五视图/全系列/output/pdf/POP MART·53款模型渲染对照.pdf>)
-
-
-[打开 53 款模型盲盒](<POP MART五视图/全系列/POP MART盲盒体验.html>)
-
-
+- [登上星夜号，找七系列实体盲盒](https://hayden-h-ht.github.io/noel-orbit/?boxes=1)
+- [按系列查找纸盒](<POP MART五视图/全系列/模型索引.html>) · [随盒物品和逐款核对](<POP MART网络核对.md>)
+- [53 款图鉴](<POP MART五视图/全系列/output/pdf/POP MART·七系列53款图鉴.pdf>) · [原有 14 款五视图](<POP MART五视图/全系列/output/pdf/POP MART·静态五视图对照.pdf>)
+- [53 款正交五视图、包装与互动](<POP MART五视图/全系列/output/pdf/POP MART·53款模型渲染对照.pdf>) · [模型清单](<POP MART五视图/全系列/data/catalog-models.json>)

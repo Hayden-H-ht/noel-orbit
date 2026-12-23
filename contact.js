@@ -28,12 +28,12 @@ function drift(k){
  const afloat=[]
  for(const g of presents){
  if(!g.o.visible||g.opening)continue
- const o=g.o,h=.44*g.s
+ const o=g.o,h=(g.boxHeight*.5||.44)*g.s
  o.rotation.x*=.48;o.rotation.z*=.48
  const e=o.rotation,q=v(0,h,0).applyEuler(e),c=o.position.clone().add(q)
- const half=.531*g.s
+ const half=(g.boxHeight?.506:.531)*g.s
  const u=v(cos(e.y),0,-sin(e.y)),w=v(sin(e.y),0,cos(e.y))
- const rx=half+h*abs(e.z),rz=half+h*abs(e.x),height=h+half*(abs(e.x)+abs(e.z))
+ const rx=half+h*abs(e.z),rz=half*(g.boxDepth||1)+h*abs(e.x),height=h+half*(abs(e.x)+abs(e.z))
  const a={o,c,u,w,rx,rz,height,q}
  afloat.push(a)
  }
@@ -74,7 +74,7 @@ export function colliders(k=0){
  else for(const g of presents){
  if(!g.o.visible||g.opening)continue
  const {x,y,z}=g.o.position
- block(x,z,g.s*1.05,g.s*1.05,y,y+.89*g.s,g.o.rotation.y)
+ block(x,z,g.s*(g.boxHeight?1.01:1.05),g.s*(g.boxDepth||1.05),y,y+(g.boxHeight||.89)*g.s,g.o.rotation.y)
  }
  for(const d of drawers)if(d.k>0){
  const x=d.o.position.x,y=d.o.position.y
@@ -164,8 +164,8 @@ export function resolve(active,held,dt,demo){
  for(const a of active){
  const k=a.o.scale.x
  a.radius=a.r*k
- a.extra=(a.stocking?Math.max(0,a.stocking.h-2*a.r):a.type==='toy'?.152:0)*k
- a.inv=a===held?0:(a.type==='toy'||a.stocking) ? .26 : 1
+ a.extra=(a.stocking?Math.max(0,a.stocking.h-2*a.r):a.type==='toy'||a.type==='popToy'?.152:0)*k
+ a.inv=a===held?0:(a.type==='toy'||a.type==='popToy'||a.stocking) ? .26 : 1
  }
  for(let pass=0;pass<3;pass++){
  for(let i=0;i<active.length;i++)for(let j=0;j<i;j++){
@@ -192,7 +192,7 @@ export function resolve(active,held,dt,demo){
  a.vel.addScaledVector(normal,Math.max(0,-a.vel.dot(normal)))
  }
  }
- const floor=project(p,r,r,r+a.extra,a.vel,false,a.type==='toy'?.24:.5)
+ const floor=project(p,r,r,r+a.extra,a.vel,false,a.type==='toy'||a.type==='popToy'?.24:.5)
  if(pass!==2)continue
  if(p.y-floor-r<.003){
  const damping=Math.exp(-dt*5.8)
