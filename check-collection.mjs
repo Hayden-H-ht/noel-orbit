@@ -78,12 +78,12 @@ function attributes(scene){
  })
  return result
 }
-async function compareLoaders(scene,item,b){
+async function compareLoaders(scene,item,b,high){
  const buffer=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
- const result=await decodePendant(buffer,item)
+ const result=await decodePendant(buffer,item,!high)
  const worker=await assemble(result)
  worker.scene.traverse(o=>{
-  if(o.isMesh)assert(o.geometry.attributes.skinWeight,item.id)
+  if(o.isMesh&&high)assert(o.geometry.attributes.skinWeight,item.id)
  })
  checkMotion(worker.scene,item)
  assert.deepEqual(attributes(worker.scene),attributes(scene),item.id+' lossless worker transfer')
@@ -184,7 +184,7 @@ for(const s of series){
    const parts={'01-05':['81','82','83'],'01-07':['80','81','82'],'02-10':['80','81','82','83'],'02-11':['91']}
    for(const prefix of parts[item.id]||[])assert(nodes.some(n=>n.startsWith(prefix)),item.id+' '+prefix)
    checkMotion(scene,item)
-   if(high)await compareLoaders(scene,item,b)
+   await compareLoaders(scene,item,b,high)
    let t=0,calls=0
    root.traverse(o=>{
     if(!o.isMesh)return
@@ -205,5 +205,5 @@ for(const s of series){
  }
 }
 assert.equal(sum,106000000)
-console.log('PASS per-vertex comparison of indices, color, positions, normals and joint weights for all 53 threaded models')
+console.log('PASS per-vertex comparison of indices, color, positions, normals and joint weights for all 53 cabin and 53 high-detail models')
 console.log('PASS',ids.size,'items /',series.length,'series /',triangles,'scene triangles /',sum,'detail triangles')

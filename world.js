@@ -157,7 +157,7 @@ export function shipTexture(url){
   function fetchImage(attempt=0){
    const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:url
    image.load(target,bitmap=>{
-    tex.image=bitmap;tex.needsUpdate=true;resolve()
+    tex.image=bitmap;tex.needsUpdate=true;resolve(tex)
    },undefined,()=>{
     if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
     else reject(Object.assign(Error('船舱图片加载失败'),{boarding:true}))

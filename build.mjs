@@ -119,14 +119,15 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  // Give the bootstrap script a clear path on constrained connections.
  // As soon as it arrives, start the original maps before constructing
  // the scene. The image loader reuses the same CORS-mode requests.
- const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','clouds4k.jpg','moon2k.jpg']
+ const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','moon2k.jpg']
  const hints=JSON.stringify(images.map(versioned))
  const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="image";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
  const code=preload+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
- const main=shell.replace('</head>',bootHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const cloudHint='<link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="'+versioned('clouds4k.jpg')+'">'
+ const main=shell.replace('</head>',bootHint+cloudHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

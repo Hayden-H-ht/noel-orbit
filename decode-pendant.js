@@ -2,10 +2,10 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {guideOf,attachmentFrame,weightsFor,regionFor} from './pop-weights.js'
 import {unzip} from './unpack.js'
 
-// Only site-supplied, integrity-checked detail GLBs use this path. Leave
+// Only site-supplied, integrity-checked GLBs use this path. Leave
 // hierarchy, materials, original quantized attributes and indices untouched.
 // Meshopt views are transferred to GLTFLoader; it still handles all glTF nodes.
-export async function decodePendant(bytes,entry){
+export async function decodePendant(bytes,entry,preview=false){
  const [raw]=await Promise.all([unzip(bytes),MeshoptDecoder.ready])
  const header=new DataView(raw)
  const n=header.getUint32(12,true),bin=28+n
@@ -22,6 +22,9 @@ export async function decodePendant(bytes,entry){
   MeshoptDecoder.decodeGltfBuffer(dest,e.count,e.byteStride,compressed,e.mode,e.filter)
   return dest.buffer
  })
+ // A cabin model is reused in several roles with different poses.
+ // Let the normal rigging step add weights only when it is picked up.
+ if(preview)return {json,views}
  function add(array,normalized){
   const view=views.push(array.buffer)-1
   json.bufferViews.push({buffer:1,byteOffset:0,byteLength:array.byteLength,target:34962})

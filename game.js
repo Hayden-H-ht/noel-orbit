@@ -681,7 +681,11 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  let loaded=0
  const complete=()=>boarding?.(73+Math.floor(16*loaded/ready.length))
- const images=ready.map(p=>p.then(()=>{loaded++;return complete()}))
+ const images=ready.map(p=>p.then(async tex=>{
+  loaded++
+  await complete()
+  if(boarding&&tex?.isTexture&&!renderer.getContext().isContextLost())renderer.initTexture(tex)
+ }))
  async function prepareGPU(){
   if(!boarding)return
   await film.warm()

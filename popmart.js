@@ -128,17 +128,17 @@ export function fitModel(model){
  model.userData.width=size.x*scale
  model.userData.middle=size.y*scale/2-.277
 }
-async function decode(entry,high,local,signal,progress){
+async function decode(entry,high,local,signal,progress,preview=false){
  const bytes=await source(entry,high,local,signal,progress)
- const result=high&&!local?await threaded(bytes,entry,signal):null
+ const result=(high||preview)&&!local?await threaded(bytes,entry,signal,preview):null
  const {scene}=result||await loader.parseAsync(high&&!local?await unzip(bytes):bytes,'')
  if(signal?.aborted){disposeModel(scene);checkAbort(signal)}
  return prepare(scene,entry,high)
 }
-function prepareScene(entry){
+function prepareScene(entry,preview=false){
  let job=cache.get(entry.id)
  if(!job){
-  job=decode(entry,false).catch(error=>{if(cache.get(entry.id)===job)cache.delete(entry.id);throw error})
+  job=decode(entry,false,null,null,null,preview).catch(error=>{if(cache.get(entry.id)===job)cache.delete(entry.id);throw error})
   cache.set(entry.id,job)
  }
  return job
@@ -147,7 +147,7 @@ function prepareScene(entry){
 // navigated to. The full mesh always waits for an actual pickup.
 export function warmScene(entry){
  warmDecoder()
- Promise.all([prepareScene(entry),portrait(entry)]).catch(()=>{})
+ Promise.all([prepareScene(entry,true),portrait(entry)]).catch(()=>{})
 }
 export async function loadPopModel(entry){
  const clone=(await prepareScene(entry)).clone()

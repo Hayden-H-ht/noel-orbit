@@ -2,7 +2,7 @@ import {checkAbort} from './unpack.js'
 import {assemble} from './assemble.js'
 import {decoderURL} from 'noel:assets'
 
-let worker=null,active=false,unavailable=false,releaseTimer=0
+let worker=null,active=null,unavailable=false,releaseTimer=0
 function release(){
  worker?.terminate()
  worker=null
@@ -19,17 +19,21 @@ export function warmDecoder(){
   releaseTimer=setTimeout(release,20000)
  }catch{unavailable=true;release()}
 }
-export async function threaded(bytes,entry,signal){
- if(active)return null
+export async function threaded(bytes,entry,signal,preview=false){
+ // Let a selected high-resolution file wait for any small preview
+ // already being assembled. Do not move its work onto the UI thread.
+ if(active&&preview)return null
+ while(active)await active
  checkAbort(signal)
  warmDecoder()
  if(!worker)return null
  const task=worker
  clearTimeout(releaseTimer)
- active=true
+ let done
+ active=new Promise(resolve=>{done=resolve})
  try{
   const data=await new Promise((resolve,reject)=>{
-   const timeout=setTimeout(()=>fail(Error('解码超时')),35000)
+   const timeout=setTimeout(()=>fail(Error('解码超时')),preview?2700:35000)
    const cancel=()=>fail(signal.reason)
    function cleanup(){
     clearTimeout(timeout)
@@ -47,7 +51,7 @@ export async function threaded(bytes,entry,signal){
    const {index,id,cn,nominalMM}=entry
    // Keep one compressed copy here. If worker creation is restricted or
    // memory is reclaimed, the ordinary loader can continue without another GET.
-   try{task.postMessage({bytes,entry:{index,id,cn,nominalMM}})}
+   try{task.postMessage({bytes,preview,entry:{index,id,cn,nominalMM}})}
    catch(error){fail(error)}
   })
   checkAbort(signal)
@@ -57,7 +61,7 @@ export async function threaded(bytes,entry,signal){
   console.warn('正在切换到通用模型解码器',error)
   return null
  }finally{
-  active=false
+  active=null;done()
   if(worker){
    worker.onerror=e=>{e.preventDefault();release()}
    releaseTimer=setTimeout(release,12000)
