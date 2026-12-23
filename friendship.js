@@ -209,13 +209,13 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  function look(x,y){viewX=x;viewY=y}
  function stocks(){
   const result=menus.map(()=>0)
-  for(const item of pantry)if(item.o.visible&&menus.includes(item.name))result[menus.indexOf(item.name)]++
+  for(const item of pantry)if(item.o.visible)result[item.flavor]++
   return result
  }
  function feed(index){
   if(!main||mode==='eat'&&age<1.19)return false
   if(index==null)index=profile()[1]
-  const item=typeof index==='object'?index:pantry.find(i=>i.name===menus[index]&&i.o.visible)
+  const item=typeof index==='object'?index:pantry.find(i=>i.flavor===index&&i.o.visible)
   if(!item||!pantry.includes(item)||!item.o.visible){
    say('这个口味吃完了 · 图鉴可补充礼盒');return false
   }
@@ -223,21 +223,21 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   const o=item.o.clone()
   o.visible=true;o.userData={};scene.add(o)
   item.o.visible=false
-  food={o,item,kind:item.kind,name:item.name}
-  fave=item.name===menus[profile()[1]]
+  food={o,item,name:item.name}
+  fave=item.flavor===profile()[1]
   say('尝一口'+item.name+'…',.89)
   play(523.25)
   showSnack(0)
   return true
  }
  function showSnack(t){
-  const {o,kind}=food
+  const {o,item:{wrapped}}=food
   const p=smooth((t-.14)/.67),q=1-smooth((t-.75)/.239),r=main.root
   const end=main.mouth.clone().multiplyScalar(r.scale.x)
   if(main.custom||main.id>=firstWind)end.applyQuaternion(r.quaternion)
   end.add(r.position)
   o.position.set((1-p)*.322+end.x*p,end.y-.225*(1-p)+.108*sin(p*PI)-.052*q,(1-p)*.36+(end.z+.017)*p)
-  o.rotation.set(kind===1?.18:.54,(kind===1?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
+  o.rotation.set(wrapped?.18:.54,(wrapped?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
   o.scale.setScalar(Math.max(.00001,q*smooth((t+.02)/.22)*(.82+.14*sin(t*7))))
   o.visible=q>.005
   if(t>=.86&&!food.done){

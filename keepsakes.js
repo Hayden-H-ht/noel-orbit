@@ -1,176 +1,95 @@
-import {T,PI,tau,v,texture,mesh,mat,lit,ball,cyl,ring,tube,box,group,glow,ivory,brass,dark,red,shiny,combine,scene,sin,cos,smooth} from './world.js'
+import {T,PI,tau,mesh,mat,lit,ball,box,group,glow,brass,shiny,scene,sin,cos,smooth} from './world.js'
 import {star} from './cabin.js'
-const chocolate=[mat(0x532523,{shininess:46}),mat(0x9d5133),mat(0xffeabe)]
-const foil=[shiny(0xe22a47),shiny(0x15ad9d),shiny(0xfb9e26),shiny(0x955ddd)]
-const cream=mat(0xffeed4),rose=mat(0xff9e93),leaf=mat(0x38775d),light=lit(0xffedb7)
-const mints=[mat(0xa4d993),mat(0xf28c57),mat(0x8495d4)]
-const names=['风中芽','橘子雨','月见花']
-const raffia=[mat(0xb98955,{shininess:8}),mat(0xd1a56a,{shininess:12}),mat(0x9d6d43,{shininess:6})]
-const biscuit=[mat(0xd59b59,{shininess:22}),mat(0xe4b970,{shininess:18}),mat(0xb9783f,{shininess:20})]
-const biscuitEdge=mat(0x8e4e2d,{shininess:14})
-const icing=mat(0xffe8c4,{shininess:32})
-const jelly=[mat(0xee5a69,{shininess:65}),mat(0xffae48,{shininess:65}),mat(0x65c9a5,{shininess:65}),mat(0x9c7bea,{shininess:65})]
-function praline(g,i){
- const m=chocolate[i%3],accent=chocolate[(i+2)%3]
- cyl(g,brass,.074,.06,.022,0,.011,0,24)
- if(i%2)ball(g,m,.067,0,.04,0).scale.y=.046
- else box(g,m,.121,.073,.121,0,.051,0,.024)
- for(let k=-1;k<2;k++)tube(g,accent,Array.from({length:13},(_,j)=>{
- const x=(j-6)*.008,z=.02*k+.009*sin(j*.6)
- return v(x,(i%2?.041+.046*Math.sqrt(1-(x*x+z*z)/.0045):.088),z)
- }),.0036)
- if(i%2===0)star(g,brass,.018,.017,.094,0).rotation.x=-PI/2
+import {sweets,servings} from './pantry.js'
+import {pantryThread} from './surface.js'
+import {makeConfections} from './confectionery.js'
+
+const light=lit(0xffedb7)
+export async function preparePantry(){
+ const data=await pantryThread()||makeConfections()
+ const wrap=shiny(0xffffff)
+ Object.assign(wrap,{vertexColors:true,side:T.DoubleSide,reflectivity:.16,shininess:67})
+ const surface=(specular,shininess,side=T.FrontSide)=>mat(0xffffff,{vertexColors:true,specular,shininess,side})
+ const materials=[surface(0x22190f,15),surface(0x69402b,47),surface(0xaf8475,89),wrap,surface(0x271e13,14,T.DoubleSide)]
+ return data.map(({position,normal,color,index,ranges},i)=>{
+  const g=new T.BufferGeometry()
+  for(const [key,attr] of Object.entries({position,normal,color}))g.setAttribute(key,new T.BufferAttribute(attr,3))
+  g.setIndex(new T.BufferAttribute(index,1))
+  g.computeBoundingSphere()
+  if(i<sweets.length){
+   g.computeBoundingBox()
+   g.boundingBox.expandByScalar(.008)
+  }
+  for(const [start,length,id] of ranges)g.addGroup(start,length,id)
+  return {g,m:ranges.length===1?materials[ranges[0][2]]:materials}
+ })
 }
-function sweet(g,i){
- const m=foil[i%4]
- ball(g,m,.053,0,.063,0).scale.z=.071
- for(let s of [-1,1]){
- const a=cyl(g,m,.044,.011,.06,0,.063,s*.091,8);a.rotation.x=s*PI/2
- ring(g,brass,.015,.004,0,.063,s*.066)
- }
- for(let z of [-.022,0,.022])ring(g,cream,z?.051:.054,.004,0,.063,z)
- // Thin twisted ends and a second fold give the wrapper a crinkled edge.
- for(const side of [-1,1]){
-  tube(g,cream,[v(side*.043,.062,-.064),v(side*.062,.073,-.053),v(side*.068,.061,-.036)],.0023)
-  tube(g,cream,[v(side*.043,.062,.064),v(side*.062,.073,.053),v(side*.068,.061,.036)],.0023)
- }
-}
-function cookie(g,i){
- const m=biscuit[i% biscuit.length]
- cyl(g,m,.071,.068,.019,0,.014,0,28)
- ring(g,biscuitEdge,.067,.004,0,.014,0).rotation.x=PI/2
- ring(g,icing,.047,.0024,0,.025,0).rotation.x=PI/2
- const chips=[[-.027,.022],[.022,.029],[.041,-.016],[-.012,-.037],[-.045,-.008]]
- for(const [x,z] of chips){
-  const chip=ball(g,i%2?biscuitEdge:chocolate[(i+1)%3],.008,x,.027,z)
-  chip.scale.set(.008,.00336,.00576)
- }
-}
-function gummy(g,i){
- const m=jelly[i%jelly.length]
- const body=ball(g,m,.061,0,.063,0)
- body.scale.set(.05673,.04392,.04392)
- ring(g,icing,.043,.0022,0,.085,0).rotation.x=PI/2
- for(let k=0;k<5;k++){
-  const a=k*1.256+i*.21
-  ball(g,icing,.0048,.036*cos(a),.102,.036*sin(a))
- }
-}
-function wafer(g,i){
- const m=biscuit[(i+1)%biscuit.length]
- box(g,m,.112,.064,.074,0,.045,0,.016)
- for(let side of [-1,1]){
-  box(g,chocolate[(i+side+3)%3],.118,.008,.078,0,.076,side*.014,.003)
-  tube(g,icing,[v(-.048,.081,side*.02),v(0,.084,side*.02+.008),v(.048,.081,side*.02)],.0021)
+
+// A soft contact shadow follows the contents of the tray. Re-colour the
+// paper only on inventory changes, including cancelled feeds and refills.
+function contactShade(g,items){
+ const {position,color}=g.attributes,base=color.array.slice()
+ let previous=-1
+ return ()=>{
+  let mask=0
+  for(let i=0;i<items.length;i++)if(items[i].o.visible)mask|=1<<i
+  if(mask===previous)return
+  previous=mask
+  const rgb=color.array
+  rgb.set(base)
+  for(const {o,wrapped,flavor} of items){
+   if(!o.visible)continue
+   const {x,z}=o.position,c=cos(o.rotation.y),s=sin(o.rotation.y)
+   const wafer=sweets[flavor].shape==='wafer'
+   const w=wrapped||wafer?.10:.129,h=wrapped||wafer?.151:.129
+   for(let i=0;i<rgb.length;i+=3){
+    const dx=position.array[i]-x-.005,dz=position.array[i+2]-z+.004
+    const u=(dx*c-dz*s)/w,v=(dx*s+dz*c)/h
+    const d=u*u+v*v
+    if(d<1){
+     const k=1-.86*(1-smooth(d))
+     rgb[i]*=k;rgb[i+1]*=k;rgb[i+2]*=k
+    }
+   }
+  }
+  color.needsUpdate=true
  }
 }
-function drawerSnack(g,i,j){
- const choices=j===0?[praline,cookie,gummy]:j===1?[sweet,sweet,sweet,sweet,cookie,cookie,wafer,gummy]:[praline,wafer,cookie]
- choices[i%choices.length](g,i)
+
+// Hit the whole treat, including the doughnut hole and narrow twists.
+// A small margin also avoids tracing thousands of tiny crumb triangles.
+const inverse=new T.Matrix4(),pickRay=new T.Ray(),point=new T.Vector3()
+function pickTreat(raycaster,hits){
+ const bounds=this.geometry.boundingBox
+ pickRay.copy(raycaster.ray).applyMatrix4(inverse.copy(this.matrixWorld).invert())
+ if(!pickRay.intersectBox(bounds,point))return
+ point.applyMatrix4(this.matrixWorld)
+ const distance=point.distanceTo(raycaster.ray.origin)
+ if(distance>=raycaster.near&&distance<=raycaster.far)hits.push({distance,object:this,point:point.clone()})
 }
-// Kept as a small reusable sweet shape for the drawer food assortment.
-function spirit(g,i){
- const hue=mints[i],base=[0x3f9893,0xc05b38,0x514a8c][i]
- cyl(g,mat(base),.117,.125,.033,0,.017,0,48)
- ring(g,brass,.12,.003,0,.025,0).rotation.x=PI/2
- ball(g,hue,.107,0,.034,0).scale.y=.02
- const body=group(g,0,.047,.004)
- ball(body,hue,.046,0,.045,0).scale.y=.053
- ball(body,hue,.071,0,.105,0).scale.y=.064
- ball(body,cream,.061,0,.096,.025).scale.set(.062,.047,.048)
- for(let s of [-1,1]){
- ball(body,cream,.019,s*.027,.013,.028)
- const hand=ball(body,cream,.016,.045*s,.045,.021);hand.scale.y=.026;hand.rotation.z=s*.53
- ball(body,dark,.0065,s*.024,.101,.07)
- ball(body,light,.0019,s*.024-.002,.103,.076)
- ball(body,rose,.006,s*.038,.091,.062).scale.y=.003
- for(let j=0;j<3;j++){
- const sprig=ball(g,j%2?leaf:hue,.009,s*(.067+.01*j),.065,-.018+j*.014)
- sprig.scale.y=.018+j*.004;sprig.rotation.z=-s*(.27+j*.21)
- }
- }
- tube(body,dark,[v(-.006,.09,.073),v(0,.086,.073),v(.006,.09,.073)],.0014)
- if(i===0){
- tube(body,leaf,[v(0,.16,0),v(0,.177,0),v(-.005,.196,0)],.003)
- for(let s of [-1,1])ball(body,leaf,.014,.022*s,.188,0).scale.set(.029,.011,.016)
- for(let s of [-1,1])ball(body,cream,.022,.057*s,.136,-.024)
- }else if(i===1){
- cyl(body,hue,.019,.086,.047,0,.166,0,36)
- for(let j=0;j<7;j++)ball(body,cream,.009,.055*cos(j),.166,.055*sin(j))
- ball(body,leaf,.013,0,.195,0)
- ball(body,brass,.013,0,.097,.076).scale.y=.007
- }else{
- for(let j=0;j<8;j++){let f=group(body);f.rotation.z=j*PI/4;ball(f,hue,.02,0,.082,-.01).scale.y=.032;f.position.y=.099}
- star(body,brass,.027,.041,.155,.049)
- tube(body,brass,[v(-.041,.037,.038),v(-.078,.09,.049),v(-.09,.162,.045)],.002)
- star(body,light,.023,-.09,.162,.045)
- }
-}
-// Fixed, irregular resting poses keep items in place when reopening a drawer.
-const drawerPoses=[
- [
-  [-.327,-.328,1.03,-.19],
-  [-.345,.015,1.84,-.21],
-  [-.314,.306,2.24,-.15]
- ],
- [
-  [-0.455,0.371,-1.407],
-  [-0.394,-0.132,0.01],
-  [-0.451,0.149,1.086],
-  [-0.459,-0.38,1.227],
-  [-0.199,-0.294,0.667],
-  [-0.196,0.241,-0.372],
-  [-0.522,-0.089,0.122],
-  [-0.185,-0.032,-0.193]
- ],
- [
-  [-0.21,0.385,0.47],
-  [-0.346,0.291,1.45],
-  [-0.501,0.37,-0.57],
-  [-0.189,0.165,-0.77],
-  [-0.449,0.077,0.7],
-  [-0.297,-0.049,-1.13],
-  [-0.49,-0.174,-0.33],
-  [-0.176,-0.216,0.24],
-  [-0.351,-0.315,0.59],
-  [-0.498,-0.395,1.04]
- ]
-]
-function raffiaFill(tray,j){
- const strands=20
- for(let i=0;i<strands;i++){
-  const row=Math.floor(i/5),col=i%5
-  const x=-.56+col*.108+(row%2)*.022
-  const z=-.43+row*.215+(i%3-.9)*.026
-  const sway=(i%2?-1:1)*(.028+.009*(i%4))
-  const y=-.087+(i%3)*.002
-  const pts=[v(x-.065,y-.004,z-.035),v(x-.027,y+.012,z+.018),v(x+.018+sway,y+.018,z+.045),v(x+.064,y-.002,z+.009)]
-  tube(tray,raffia[i%raffia.length],pts,.0026)
- }
-}
-export function drawerContents(drawer,j){
- const items=[],poses=drawerPoses[j]
+
+export function drawerContents(drawer,j,parts){
  const tray=drawer.tray=group(drawer)
  tray.userData.keep=true
- box(tray,mat(0x503438),.53,.018,.974,-.334,-.112,0,.006)
+ tray.tilt=[.095,.175,.29][j]
+ tray.raycast=()=>tray.visible
+ box(tray,mat(0xb97c43),.53,.018,.974,-.334,-.112,0,.006)
  box(tray,brass,.53,.006,.977,-.334,-.119,0,.002)
- raffiaFill(tray,j)
- const foodKinds=[2,1,2]
- const foodNames=[
-  ['榛果夹心','莓果曲奇','焦糖软糖'],
-  ['莓果糖','薄荷糖','橙子糖','葡萄糖','蜂蜜曲奇','可可曲奇','柠檬威化','葡萄软糖'],
-  ['黑巧克力','榛子巧克力','白巧克力','海盐脆饼','焦糖威化','可可曲奇','牛奶软糖','杏仁夹心','莓果松露','椰香饼干']
- ]
- for(const [i,[x,z,yaw,pitch=0]] of poses.entries()){
- const o=group(tray,x,-.103,z)
- o.rotation.set(pitch,yaw,0,'YXZ')
-  o.scale.setScalar(j===0?.66:1)
-  if(j===0)o.position.y+=.125*.66*Math.abs(sin(pitch))
- o.userData.keep=true
-  drawerSnack(o,i,j)
- combine(o,true)
-  items.push({o,name:foodNames[j][i%foodNames[j].length],kind:foodKinds[j]})
- }
+ const liner=parts[sweets.length+j]
+ const paper=mesh(tray,liner.g,liner.m)
+ paper.raycast=()=>{}
+ const items=servings[j].map(([flavor,x,z,yaw,pitch])=>{
+  const {name,taste,shape}=sweets[flavor],{g,m}=parts[flavor]
+  const o=group(tray,x*.001,-.055,z*.001)
+  o.rotation.set(pitch,yaw,-pitch*.43,'YXZ')
+  o.userData.keep=true
+  o.raycast=()=>o.visible
+  const snack=mesh(o,g,m)
+  snack.castShadow=snack.receiveShadow=true
+  snack.raycast=pickTreat
+  return {o,name,taste,flavor,wrapped:shape==='twist'}
+ })
+ tray.updateShade=contactShade(liner.g,items)
  return items
 }
 export function dreamBear(o,hit,play,notify){

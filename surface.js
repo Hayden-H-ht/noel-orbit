@@ -25,9 +25,19 @@ function start(){
  clearTimeout(stopTimer)
  if(worker)return
  worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
- worker.onmessage=({data})=>finish(data.key,data.pattern||data.bitmap)
+ worker.onmessage=({data})=>finish(data.key,data.pattern||data.food||data.bitmap)
  worker.onerror=e=>{e.preventDefault();fallback()}
  worker.onmessageerror=fallback
+}
+
+export function pantryThread(){
+ if(!surfaceURL||!globalThis.Worker)return Promise.resolve(null)
+ const key='pantry'
+ return new Promise(resolve=>{
+  const timer=setTimeout(()=>finish(key),7000)
+  jobs.set(key,data=>{clearTimeout(timer);resolve(data)})
+  try{start();worker.postMessage({key})}catch{fallback()}
+ })
 }
 
 export function surface(key,w,h,seed,panel){

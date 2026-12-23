@@ -1,4 +1,5 @@
 // Local verification of the assets in a checkout. No test state enters the game.
+import './check-pantry.mjs'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'

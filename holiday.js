@@ -180,7 +180,7 @@ export function mattress(p,r){
  if(Math.abs(x)<.16+r&&Math.abs(z)<.22+r)h=Math.max(h,1.003)
  return h
 }
-export function bedroom(clickBed,clickDrawer,play,notify){
+export function bedroom(clickBed,clickDrawer,play,notify,pantry){
  let b=group(scene,-2.48,0,-1.31)
  fixtures.berth=b;bedstead(b)
  fixtures.bear=teddy(scene,-1.94,.675,-1.86,1.295);fixtures.bear.rotation.y=.37;floating(fixtures.bear,.98)
@@ -202,7 +202,7 @@ export function bedroom(clickBed,clickDrawer,play,notify){
  let d=group(scene,-2.496,.26+j*.33,.94)
  d.name=['Pastries','Fruit sweets','Chocolate'][j]
  drawerParts(d,j)
- const data={o:d,open:false,k:0,items:drawerContents(d,j),label:['什锦点心','水果糖','手工巧克力'][j]}
+ const data={o:d,open:false,k:0,items:drawerContents(d,j,pantry),label:['什锦点心','什锦糖果','手工巧克力'][j]}
  drawers.push(data);combine(d,true);hit(d,()=>data.open?'关上抽屉':'拉开抽屉 · '+data.label,()=>clickDrawer(data))
  }
  combine(cabinet,true)

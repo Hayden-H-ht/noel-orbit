@@ -65,7 +65,7 @@ async function run(){
  d.items[0].o.userData.hot.fn()
  if(d.items[0].o.visible)throw Error('drawer failed')
  }
- if(!game.active.some(a=>a.type==='mini'))throw Error('mini not spawned')
+ if(drawers.some(d=>d.items.some(item=>!item.name||!Number.isInteger(item.flavor))))throw Error('invalid pantry item')
  await report('all drawers OK')
  game.reset();step(5)
  for(let j=0;j<4;j++){

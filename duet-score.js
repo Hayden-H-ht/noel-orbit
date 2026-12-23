@@ -2,7 +2,8 @@ const {PI,cos,sin}=Math,tau=PI*2
 const clamp=x=>Math.min(1,Math.max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 
 // Name on the play rail, favourite from the pantry, visual motif, and three playable notes.
-export const menus=['莓果糖','薄荷糖','橙子糖','葡萄糖','黑巧克力','榛子巧克力','白巧克力']
+import {sweets} from './pantry.js'
+export const menus=sweets.map(item=>item.name)
 export const acts=[
  ['花瓣跳',0,0,[0,2,4]],['太妃舞',2,1,[1,3,5]],['小敬礼',1,2,[0,4,7]],['旋转木马',6,3,[4,5,7]],
  ['翻滚抱抱',4,4,[0,1,4]],['吹泡泡',0,5,[2,3,4]],['月牙梦',3,6,[4,2,0]],['卷云朵',6,7,[2,4,5]],

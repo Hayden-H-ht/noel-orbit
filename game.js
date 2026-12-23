@@ -1,6 +1,7 @@
 import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,deferredReady,releaseForms} from './world.js'
 import {giftSparks} from './gift-sparks.js'
 import {cabinEntry} from './cabin-box.js'
+import {preparePantry} from './keepsakes.js'
 import {contactLight} from './lighting.js'
 import {buildCabin,floatAll,star,fixtures} from './cabin.js'
 import {hit,targets,presents,drawers,tree,duvet,fold,bend,mattress,closeBed,bedroom,makeTree,gifts,popmartGifts} from './holiday.js'
@@ -58,6 +59,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  // Interactive visitors only fetch a figure when its gift is picked. Headless
  // rendering and export tools still prepare the full inventory synchronously.
  const models=boarding?null:Promise.all([prepareFigures(),prepareStockings()])
+ const pantry=preparePantry()
  const film=pipeline(renderer,1,1),space=cosmos()
  // Start uploads for the four sky maps as soon as each image is
  // decoded. Spread them over the existing construction passes.
@@ -75,7 +77,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(boarding)await boarding(55)
  gifts(open);popmartGifts(open)
  if(boarding)await boarding(61)
- bedroom(()=>play('bed'),drawer,play,notify)
+ bedroom(()=>play('bed'),drawer,play,notify,await pantry)
  releaseForms()
  if(boarding)await boarding(66)
  for(const root of [tree,duvet,fixtures.berth,fixtures.cabinet,fixtures.bear,...drawers.map(d=>d.o),...presents.map(p=>p.o)])contactLight(root)
@@ -103,23 +105,21 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   }
  }
  const fireworks=festival(play),wish=wishes(scene)
- const minis=[]
- for(let d of drawers)for(let item of d.items){
- if(!item.kind){item.id=minis.length;minis.push(item)}
- item.o.userData.hot={label:(item.kind===1||item.kind===2)?()=>friend.on?'喂给'+friend.name+' · '+item.name:'尝一颗 · '+item.name:'取出 · '+item.name,fn:()=>{
- if(!d.open||d.k<.93||!item.o.visible||item.opening||item.waiting)return
- const p=item.o.getWorldPosition(v())
- if(item.kind&&friend.on){if(friend.feed(item))fireworks.reveal(p,0xffcd7a,true);return}
- item.o.visible=false
- if(item.kind){
- play('bell');fireworks.reveal(p,0xffcd7a,true)
- notify(item.name+' · '+(item.kind===1?'果香在舱里飘开了':'可可融化在舌尖'))
- }else{
- toss()
- const b=spawn('mini',p.add(v(.53,.43,0)),v(1.15,1.84,.13),null,item.id)
- fireworks.reveal(b.o.position,0x94f8df);play('dream');notify(item.name+' · 点击捧起，按 T 抛出')
- }
- }}
+ for(const d of drawers)for(const item of d.items){
+  item.o.userData.hot={
+   label:()=>friend.on?'喂给'+friend.name+' · '+item.name:'尝一口 · '+item.name,
+   fn:()=>{
+    if(!d.open||d.k<.93||!item.o.visible)return
+    const p=item.o.getWorldPosition(v())
+    if(friend.on){
+     if(!friend.feed(item))return
+    }else{
+     item.o.visible=false;play('bell')
+     notify(item.name+' · '+item.taste)
+    }
+    fireworks.reveal(p,0xffcd7a,true)
+   }
+  }
  }
  function display(){
   if(fireworks.show())notify('星夜焰火 · 望向驾驶台上方的舷窗')
@@ -182,17 +182,13 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  function spawn(type,pos,vel,color,id=-1,template=null){
  const o=group(scene,...pos.toArray())
  const stocking=isStocking(type)?stockingToy(o,type):null
- const r=stocking?.r??(type==='ball'?.094:type==='bell'?.086:type==='mini'?.254:.28)
+ const r=stocking?.r??(type==='ball'?.094:type==='bell'?.086:.28)
  if(type==='ball'){
  ball(o,color||pick(shell),r,0,0,0)
  ball(o,inlay,r*1.005,0,0,0)
  mesh(o,stopper,brass,0,r+.005,0)
  mesh(o,loop,brass,0,r+.029,0)
  glow(o,0xffbc73,.45,0,.03,0,.16)
- }else if(type==='mini'){
- const copy=minis[id].o.clone()
- copy.position.set(0,-.249,0);copy.rotation.set(0,0,0);copy.scale.setScalar(2.03)
- copy.visible=true;copy.userData={};o.add(copy)
  }else if(staticModels.has(type)){
  o.add(staticModels.get(type).clone())
  }else if(type==='bell'){
@@ -214,8 +210,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(type==='ball'||type==='bell')contactLight(o)
  const b={o,r,vel,type,id,stocking,model:template,age:0,phase:rand()*tau,shadow:patch(scene,pos.x,pos.z,r*4.8,r*3.65)}
  active.push(b)
- const carry=type==='toy'||type==='popToy'||type==='mini'||(stocking&&type!=='santa')
- const name=stocking?.name??(type==='toy'?crew[id][0]:type==='popToy'?(template?.userData?.popEntry?.cn||'POP MART 玩偶'):type==='mini'?minis[id].name:'')
+ const carry=type==='toy'||type==='popToy'||(stocking&&type!=='santa')
+ const name=stocking?.name??(type==='toy'?crew[id][0]:type==='popToy'?(template?.userData?.popEntry?.cn||'POP MART 玩偶'):'')
  hit(o,type==='ball'?'点燃圣诞球':type==='santa'?'请圣诞老人送礼':type==='bell'?'敲响铃铛':carry?()=>hunt.body===b?(hunt.close?'找到你了！':'靠近 · '+name):held===b?(stocking?'拖动旋转 · 点按抛出':'抛出 · '+name):'捧起 · '+name:'轻轻抛起',()=>{
  if(type==='ball')pop(b)
  else if(type==='santa'){
@@ -504,7 +500,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  d.open=!d.open;play('drawer')
  if(d.open){
  for(let other of drawers)if(other!==d)other.open=false
- notify(d.label+(d.items.some(i=>i.o.visible)?' · 点击取出':' · 补充礼盒可重新装满'))
+ notify(d.label+(d.items.some(i=>i.o.visible)?(friend.on?' · 点选喂给'+friend.name:' · 点选品尝'):' · 补充礼盒可重新装满'))
  }
  }
  function gravity(state=!zero){
@@ -518,7 +514,16 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  let k=smooth(mix)
  floatAll(now,k);events.step(dt,k);hands.step(dt)
  for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.opening)unwrap(p,dt)}
- for(let d of drawers){d.k=clamp(d.k+dt*(d.open?1.96:-1.96));d.o.position.x=-2.496+.702*smooth(d.k);d.o.tray.position.y=.132*smooth((d.k-.68)/.32);d.o.tray.visible=d.k>.04}
+ for(const d of drawers){
+  d.k=clamp(d.k+dt*(d.open?1.96:-1.96))
+  d.o.position.x=-2.496+.702*smooth(d.k)
+  const tray=d.o.tray
+  tray.position.y=.132*smooth((d.k-.68)/.32)
+  // Lift the far edge only after it has cleared the drawer above.
+  tray.rotation.z=-tray.tilt*smooth((d.k-.804)/.196)
+  tray.visible=d.k>.04
+  if(tray.visible)tray.updateShade()
+ }
  tree.rotation.z=jolt<1.6?.139*sin(jolt*20)*Math.exp(-jolt*2.39):0
  let old=quilt;quilt=clamp(quilt+dt*(fold?.79:-.88));if(old!==quilt)bend(smooth(quilt))
  fixtures.sleepStep(dt,quilt);colliders(k)
