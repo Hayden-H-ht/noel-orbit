@@ -7,4 +7,6 @@
 *.mp3 binary
 flight.js text eol=lf -diff linguist-generated=true
 index.html text eol=lf
+星夜号·轻量版.html text eol=lf
+星夜号·圣诞飞船.html text eol=lf
 *.mjs text eol=lf

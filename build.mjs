@@ -83,7 +83,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const main=shell.replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
- write('index.html',main+licenses())
+ write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
