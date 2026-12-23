@@ -90,7 +90,7 @@ function windDie(){
  })
  return die={core,faces,edge:mat(0xbe8c54)}
 }
-export function packContents(entry,model,art,cloth){
+export function packContents(entry,back,cloth){
  const {cord,sachet}=contentsOf(entry),{index}=seriesOf(entry)
  const bag=new T.Group(),card=new T.Group(),packet=new T.Group()
  bag.name=cord?'Drawstring pouch':'Sealed sleeve'
@@ -104,12 +104,17 @@ export function packContents(entry,model,art,cloth){
  const cradle=group(bag,0,-.053,0)
  cradle.name='Pendant in bag'
  cradle.scale.setScalar(.872);cradle.visible=false
- cradle.add(model)
- model.position.set(0,-model.userData.middle,0)
+ let model
+ function insert(figure){
+  model=figure
+  cradle.add(model)
+  model.position.set(0,-model.userData.middle,0)
+ }
  const cut=entry.wind?windDie():null
  if(cut)mesh(card,cut.core,cut.edge,0,0,-.0065)
  else box(card,neutral,.502,.696,.012,0,0,0,.005)
- const inks=art.map((canvas,i)=>{
+ const inks=[]
+ function printSide(canvas,i){
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const ink=mat(0xffffff,{map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.15,specular:0x171512})
   if(cut){
@@ -120,8 +125,10 @@ export function packContents(entry,model,art,cloth){
    const print=plane(card,ink,.498,.692,0,0,i?-.0069:.0069)
    if(i)print.rotation.y=PI
   }
-  return ink
- })
+  inks.push(ink)
+  return card.children.at(-1)
+ }
+ printSide(back,1)
  if(sachet){
   box(packet,neutral,.17,.251,.034,0,0,0,.015)
   plane(packet,littlePacket,.162,.24,0,0,.018)
@@ -153,12 +160,12 @@ export function packContents(entry,model,art,cloth){
    strip.set(separate,sign,fall)
    lip.position.y=.539+.006*separate
   }
-  cradle.visible=open>.135
+  cradle.visible=!!model&&open>.135
   fabric.rotation.z=-sign*.039*Math.sin(eased*PI)
   fabric.scale.set(1+.025*Math.sin(eased*PI),1+.017*Math.sin(eased*PI),1)
  }
  function dispose(){
-  if(model.parent===cradle)model.removeFromParent()
+  if(model?.parent===cradle)model.removeFromParent()
   strip?.dispose()
   for(const m of inks){m.map.dispose();m.dispose()}
   for(const o of [bag,card,packet])o.removeFromParent()
@@ -168,5 +175,5 @@ export function packContents(entry,model,art,cloth){
   })
  }
  animate(0,0)
- return {bag,card,packet,cradle,model,animate,dispose}
+ return {bag,card,packet,cradle,insert,get model(){return model},front:art=>printSide(art,0),animate,dispose}
 }

@@ -336,9 +336,14 @@ async function main(){
  $('sound').onclick=()=>{preference=true;sound()};$('full').onclick=fullscreen
  const families=[...Array.from({length:8},(_,i)=>presents.filter(p=>p.popSeries===i)),presents.filter(p=>p.star)]
  const packages=families.map(f=>f[0])
- function available(index){
+ function available(index,cycle){
   const f=families[index]
-  return packages[index]=f.find(p=>p.o.visible)||f[0]
+  const start=cycle?(f.indexOf(packages[index])+1)%f.length:0
+  for(let n=0;n<f.length;n++){
+   const p=f[(start+n)%f.length]
+   if(p.o.visible)return packages[index]=p
+  }
+  return packages[index]=f[0]
  }
  let trackSeries=-1,follow=null
  function endGuide(){
@@ -352,26 +357,30 @@ async function main(){
   const f=families[trackSeries],left=f.filter(o=>o.o.visible).length
   $('trailHint').textContent=p.o.visible?(p.star?'点礼盒解开丝带':'点纸盒捧起拆封')+(f.length>1?' · 余 '+left+' 盒':''):left?'再按当前系列可换一盒':'已开盒 · 在图鉴中补充礼盒'
  }
- function findBoxes(index=0){
+ function findBoxes(index=0,cycle=false){
   if(auto||flight||out||game.hands.on)return
   if(game.held)game.toss(true)
   game.hunt.cancel();pauseLook();clear();jump=ay=0
   if(game.zero){game.gravity(false);state();game.step(0)}
   trackSeries=(index+families.length)%families.length
-  const p=available(trackSeries),base=p.base
-  const yaw=p.angle
-  const to=v(clamp(base.x+Math.sin(yaw)*1.37,-3.32,3.32),1.53,Math.min(3.43,base.z+Math.cos(yaw)*1.47))
-  if(p.star&&base.z< -2&&base.x>0){
-   if(base.x>2)to.set(3.26,1.151,-3.172)
-   else to.set(.118,1.109,-2.921)
-  }
-  if(p.wind){
-   to.set(base.x+.67*Math.sin(yaw),1.063,3.462)
-  }
-  const center=base.clone().add(v(0,p.s*p.boxHeight*(p.wind?.552:.5),0))
+  const p=available(trackSeries,cycle),base=p.base
+  const yaw=p.approach??p.angle,height=p.s*(p.boxHeight+(p.star?.15:0))
+  const center=base.clone().add(v(0,height*.5,0))
+  const reach=p.star?1.23:1.059
+  const to=v(clamp(base.x+Math.sin(yaw)*reach,-3.14,3.14),center.y+(p.star?1.069:.815),clamp(base.z+Math.cos(yaw)*reach,-2.744,3.405))
   const end=camera.clone()
-  end.position.copy(to);end.lookAt(center)
-  zoom=p.wind?clamp(Math.min(.988,camera.aspect*2.17),.704,1):clamp((p.star?1.19:1.42)*Math.max(1,.95/camera.aspect),1.12,p.star?1.53:2.28)
+  end.zoom=1;end.updateProjectionMatrix()
+  end.position.copy(to);end.lookAt(center);end.updateMatrixWorld()
+  // Measure all eight corners with the real screen aspect. The carton
+  // depths and heights vary by series and the camera may be near a wall.
+  let w=0,h=0
+  for(const x of [-1,1])for(const y of [-1,1])for(const z of [-1,1]){
+   const corner=v(x*p.s*.5,y*height*.5,z*p.s*p.boxDepth*.5)
+    .applyAxisAngle(v(0,1,0),p.angle).add(center).project(end)
+   w=Math.max(w,Math.abs(corner.x));h=Math.max(h,Math.abs(corner.y))
+  }
+  zoom=clamp(Math.min(.675/w,.573/h),.73,2.45)
+  game.hands.warm(p)
   follow={from:pos.clone(),rot:camera.quaternion.clone(),to,q:end.quaternion.clone(),t:0}
   document.body.classList.remove('hide')
   document.body.classList.add('tracking');$('boxTrail').hidden=false;$('toast').style.opacity='0'
@@ -382,7 +391,7 @@ async function main(){
   endGuide();pauseLook();clear();zoom=1;pointer=null
  })
  $('findBoxes').onclick=()=>findBoxes(Math.max(0,families.findIndex(f=>f.some(x=>x.o.visible))))
- $('trailName').onclick=$('trailHint').onclick=()=>findBoxes(trackSeries)
+ $('trailName').onclick=$('trailHint').onclick=()=>findBoxes(trackSeries,true)
  $('trailPrev').onclick=()=>findBoxes(trackSeries-1)
  $('trailNext').onclick=()=>findBoxes(trackSeries+1)
  $('trailExit').onclick=()=>{endGuide();zoom=1}
@@ -534,8 +543,6 @@ async function main(){
   pos.lerpVectors(a.from,a.to,t);camera.quaternion.slerpQuaternions(a.rot,a.q,t)
   if(t===1){
    follow=null
-   const p=packages[trackSeries]
-   if(p)game.hands.warm(p)
   }
   return
  }

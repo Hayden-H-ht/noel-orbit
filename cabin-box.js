@@ -4,7 +4,6 @@ import {firstWind,hiddenId} from './wind.js'
 import {bindWind} from './wind-rig.js'
 import {rigCrew} from './joints.js'
 import {detailSlot,reserveDetail} from './closeup.js'
-import {cardArt} from './card-library.js'
 import {hingedGift,parcelMotion,resetParcel} from './parcel.js'
 import sheet from './crew.webp'
 
@@ -16,7 +15,7 @@ export function cabinEntry(id){
   type:hiddenId(id)?2:1}
 }
 let atlas
-async function starPhoto(id){
+export async function starPhoto(id){
  if(!atlas){
   const image=new Image();image.src=sheet
   atlas=image.decode().then(()=>image).catch(e=>{atlas=null;throw e})
@@ -30,12 +29,6 @@ export function cabinCard(entry,photo){
  const {id,legacyId,wind,series,cn,en,type}=entry
  return {key:'crew-'+legacyId,legacyId,series,number:id.slice(-2),name:cn,en,wind,photo,
   rare:type===2,category:type===2?'隐藏款':'常规款',note:wind?'风止之处 · 异形角色卡':'星愿小队 · 节日收藏卡'}
-}
-export async function cabinFaces(a){
- const e=a.entry
- if(e.star)a.icon=await starPhoto(e.legacyId).catch(()=>null)
- const desc=cabinCard(e,a.icon)
- return Promise.all([cardArt(desc),cardArt(desc,'back')])
 }
 export async function cabinModel(a,current){
  const id=a.entry.legacyId

@@ -126,9 +126,9 @@ function template(m){
 // Stage the three small printed textures individually. Never touch user
 // photos or GPU resources again after the player has returned the parcel.
 const printed=new WeakSet()
-export async function prepareWrapping(pack,alive){
+export async function prepareWrapping(pack,alive,roots=[pack.bag,pack.card,pack.packet]){
  const ink=new Map()
- for(const root of [pack.bag,pack.card,pack.packet]){
+ for(const root of roots){
   prepareShaders(root)
   if(!renderer)continue
   root.traverseVisible(o=>{

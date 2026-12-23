@@ -272,7 +272,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   if(pm&&popAlbum.seen.has(pm.id)){hunt.cancel();recallPop(pm,true);return true}
   id=[hunt.body?.id,buddyId,album.last,...[...album.seen].reverse()].find(i=>album.seen.has(i))
  }
- if(!album.seen.has(id)){notify(id>=firstWind?'先拆开树下风止之处的米白纸盒':'先拆开舱内礼盒');return false}
+ if(!album.seen.has(id)){notify(id>=firstWind?'先拆开风止之处的米白纸盒':'先拆开舱内礼盒');return false}
  hunt.cancel()
  if(held?.type==='toy'&&held.id===id){recallSerial++;return true}
  const token=++recallSerial
@@ -662,7 +662,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  colliders()
  count=0;album.nextRound()
- for(let [x,z] of [[.543,.612],[.889,1.101],[-.462,.019],[1.62,1.21],[-.512,.852]])spawn('ball',v(x,.108,z),v())
+ for(let [x,z] of [[.543,.612],[.849,1.248],[-.462,.019],[1.62,1.21],[-.512,.852]])spawn('ball',v(x,.108,z),v())
  update(album.remaining+popAlbum.remaining,-1)
  }
  function reset(isTour=false){

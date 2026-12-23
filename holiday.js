@@ -4,6 +4,7 @@ import {polestar} from './planetarium.js'
 import {treeJewels} from './yuletide.js'
 import {batchGlows} from './joinery.js'
 import {treeFoot,treeRibbons} from './yuletide.js'
+import {starGifts,cartons,ribbonViews} from './gift-layout.js'
 import {wrappedGift} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
 import {floating,star,stringLights,fixtures} from './cabin.js'
@@ -101,33 +102,19 @@ export function makeTree(shake){
  batchGlows(tree);combine(tree,true);hit(tree,'摇一摇圣诞树',shake)
 }
 export function gifts(open){
- for(let [x,z,s,k,a,y=.016] of [[1.012,.092,.821,0,-.146],[-.942,-1.061,.554,1,.071],[2.19,.33,.67,3,.29],[1.584,.82,.457,4,-.18],[-1.132,.406,.53,2,.215],[3.058,-2.13,.55,0,-.25],[1.36,-2.433,.51,4,.42],[-2.946,-1.895,.552,0,.09,.666],[-2.89,2.34,.76,3,.16],[-2.1,2.43,.48,1,-.16],[2.362,1.296,.61,2,.23],[2.838,2.27,.73,4,-.3],[-.985,-2.337,.608,3,-.12]]){
+ for(const [i,[x,z,s,k,a,y=.016]] of starGifts.entries()){
  const o=group(scene,x,y,z);o.name='Parcel '+(presents.length+1);o.rotation.y=a;floating(o,y>.5?.96:1.12+rand()*.89)
  const parts=wrappedGift(o,s,k)
  let shadow=patch(scene,x,z,s*2.18,s*1.96,0x090308,.88,y-.004)
- let item={o,s,...parts,shadow,base:o.position.clone(),angle:a,star:true,boxHeight:.86,boxDepth:1,popSeries:8,popSeriesName:"星愿小队"};presents.push(item);shadows.push(shadow)
+ let item={o,s,...parts,shadow,base:o.position.clone(),angle:a,approach:ribbonViews[i],star:true,boxHeight:.86,boxDepth:1,popSeries:8,popSeriesName:"星愿小队"};presents.push(item);shadows.push(shadow)
  packageHit(item)
  hit(o,'拆开圣诞礼盒',()=>open(item))
  }
 }
-// Photograph-mapped POP MART boxes share one display area. Each box has a
-// series-specific sleeve, a sealed inner bag and a collector-card reveal.
+// The last six cartons share one series. Each keeps its own ticket,
+// position and remaining contents when the guide moves between boxes.
 export function popmartGifts(open){
- const slots=[[-.67,1.18,.448,.19],[-1.28,1.42,.416,.30],[-.768,1.921,.411,.06],[.695,1.368,.437,-.26],[1.261,1.556,.458,-.23],[1.812,1.981,.42,-.46],[1.105,2.263,.391,-.236]]
- // Two trios flank the aisle. Leave a clear view of the boxes just behind them.
- for(const side of [-1,1])for(let col=0;col<3;col++)
-  slots.push([side*(1.062+.482*(col===0?0:col===1?1:-1)),2.884-(col===1?.086:col===2?.024:0),.391,-side*(col===1?.225:col===2?.048:.117)])
- const drift=[
-  [.02,.06,-.015,-.025],[-.05,-.03,.018,.02],[.06,.025,-.012,-.018],
-  [-.035,.07,.014,.025],[.045,-.055,-.02,-.015],[-.07,.018,.016,.02],
-  [.055,.08,-.018,-.028],[-.025,-.04,.012,.016],[.07,.035,-.015,-.02],
-  [-.06,.075,.018,.024],[.028,-.065,-.012,-.018],[-.045,.03,.014,.022],
-  [.035,-.025,-.01,-.02]
- ]
- for(const [i,raw] of slots.entries()){
-  let [x,z,s,a]=raw
-  const [dx,dz,ds,da]=drift[i]
-  x+=dx;z+=dz;s*=1+ds;a+=da
+ for(const [i,[x,z,s,a]] of cartons.entries()){
   const series=Math.min(7,i),wind=series===7
   const label=wind?'风止之处':POP_MART_SERIES[series].name,y=.016,o=group(scene,x,y,z);o.name='实体盲盒 · '+label;o.rotation.y=a;floating(o,1.02+rand()*.18)
   const parts=makePopBox(o,series,s),shadow=patch(scene,x,z,s*1.86,s*1.72,0x090308,.88,y-.004)
