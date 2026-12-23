@@ -538,6 +538,15 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  fixtures.lights.update(now,dt===0||k>0||jolt<1.65||old!==quilt||events.moving||fixtures.sleeper.userData.uncovered||
   presents.some(p=>p.opening||p.popOpening)||drawers.some(d=>d.k>0&&d.k<1)||active.some(b=>(b.type==='bell'||b.type==='ball')&&b.vel.lengthSq()>.0002))
  }
+ // A duet borrows one physical toy, including the bed bear when no second
+ // collectible is available. Its physics and any extra copies stay untouched.
+ function visiting(){
+  const id=friend.guestId
+  if(id==null)return null
+  if(id<0)return {o:fixtures.bear}
+  const entry=pendantOf(id)
+  return active.find(b=>b!==held&&(entry?b.type==='popToy'&&b.entry===entry:b.type==='toy'&&b.id===id))
+ }
  function draw(){
  focusStockings(active,held,camera)
  space(now,events.chart)
@@ -552,7 +561,18 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  fixtures.lights.view(camera.position.z> -4.18&&camera.position.z<4.26&&Math.abs(camera.position.x)<3.91&&camera.position.y<4.05&&camera.position.y>-.05)
   let a=dust.geometry.attributes.position
  initial.forEach(({x,y,z},i)=>a.setXYZ(i,x+sin(i+now*.46)*.16,(y+now*.065)%3.65,z+.14*sin(now*.35+i)))
- a.needsUpdate=true;film.draw(hands.on?hands:friend.on?friend:null,fireworks.energy)
+ a.needsUpdate=true
+ const front=hands.on?hands:friend.on?friend:null
+ const visitor=visiting()
+ if(!visitor?.o.visible)return film.draw(front,fireworks.energy)
+ const shadow=visitor.shadow,cast=shadow?.visible
+ visitor.o.visible=false
+ if(shadow)shadow.visible=false
+ try{film.draw(front,fireworks.energy)}
+ finally{
+  visitor.o.visible=true
+  if(shadow)shadow.visible=cast
+ }
  }
  function refill(){
  recallSerial++;hands.clear()
@@ -585,5 +605,5 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  camera.aspect=w/h;camera.fov=clamp(62+Math.max(0,1.42-camera.aspect)*35,62,98);camera.updateProjectionMatrix()
  }
  await Promise.all([...ready,models]);reset()
- return {fireworks,display,resize,step,draw,reset,gravity,album,popAlbum,hands,recallPop,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
+ return {fireworks,display,resize,step,draw,visiting,reset,gravity,album,popAlbum,hands,recallPop,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},spark:!!spark}
 }

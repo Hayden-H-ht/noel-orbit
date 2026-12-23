@@ -331,7 +331,8 @@ async function main(){
  if(buddy)return buddy
  camera.updateMatrixWorld()
  ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera)
- const list=ray.intersectObjects(targets.filter(o=>o.visible),true)
+ const onStage=game.visiting()?.o
+ const list=ray.intersectObjects(targets.filter(o=>o.visible&&o!==onStage),true)
  for(let {object} of list){
  if(object.isSprite)continue
  let o=object;while(o&&!o.userData.hot)o=o.parent
