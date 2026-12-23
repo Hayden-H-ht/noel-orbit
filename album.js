@@ -4,7 +4,7 @@ import {stage,rates,GIFT_POOL,DRAWER_POOL,remainingLabel} from './collection.js'
 import {drawBadges} from './friend-ui.js'
 import {firstPendant,friendId,pendantAct} from './pop-acts.js'
 import {hiddenId,firstWind} from './wind.js'
-import {crew,shortLabels} from './figures.js'
+import {crew,shortLabels,prepareFigure,prepareChange,figureReady} from './figures.js'
 import sheet from './crew.webp'
 import {clamp} from './world.js'
 import {POP_MART_CATALOG,POP_MART_SERIES,cardData,popRate,portrait,thumbnail,boxPicture} from './popmart.js'
@@ -13,8 +13,17 @@ const $=s=>document.getElementById(s)
 export function collectionUI(game,notify,chime){
  referenceBook(shortLabels,$('sources'))
  const replay=$('replay'),dress=$('outfit')
- dress.onclick=()=>{
+ let selection=0
+ dress.onclick=async()=>{
+  if(dress.disabled)return
   if((selected!==15&&selected!==0)||!game.album.seen.has(selected))return
+  const seq=selection
+  dress.disabled=true
+  try{await prepareChange(selected)}catch{
+   if(seq===selection){dress.disabled=false;notify('换装暂未载入，请再点一次')}
+   return
+  }
+  if(seq!==selection||!modal.open)return
   changeOutfit(selected);select(selected)
   if(selected===0)game.friend.syncMelody()
   if(game.buddyId===selected){game.partner(-1);game.partner(selected)}
@@ -30,6 +39,7 @@ export function collectionUI(game,notify,chime){
  const odds=document.createElement('small');odds.textContent=rates[i]+'%';tile.append(icon,odds,label);tile.onclick=()=>select(i);grid.append(tile);return tile
  })
  function select(i){
+ const seq=++selection
  popMode=false;pop?.setAttribute('aria-pressed','false')
  modal.classList.remove('popMode');screen.hidden=false;popShelf.hidden=cover.hidden=$('popActions').hidden=true
  grid.classList.remove('popCatalog');grid.querySelectorAll('.popTile').forEach(x=>x.remove())
@@ -69,7 +79,25 @@ export function collectionUI(game,notify,chime){
  dress.title=i===0?'两种造型共用 01 号图鉴和收集数':'两种服装共用胖宝图鉴和收集数'
  replay.hidden=isWind||!owned
  screen.classList.toggle('secret',rare)
- viewer.display(i)
+ const display=()=>{
+  if(seq!==selection)return
+  screen.style.visibility=''
+  dress.disabled=replay.disabled=false
+  viewer.display(i)
+ }
+ if(figureReady(i))display()
+ else{
+  viewer.release()
+  screen.style.visibility='hidden'
+  dress.disabled=replay.disabled=true
+  const value=$('number').textContent
+  $('number').textContent='正在请出伙伴…'
+  prepareFigure(i).then(()=>{
+   if(seq===selection){$('number').textContent=value;display()}
+  },()=>{
+   if(seq===selection)$('number').textContent='点选这款后重试'
+  })
+ }
  }
  const popShelf=$('popSeriesShelf'),cover=$('popCover')
  const groups=POP_MART_SERIES.map((s,i)=>{
@@ -88,7 +116,7 @@ export function collectionUI(game,notify,chime){
   wind.setAttribute('aria-pressed','false');classic.setAttribute('aria-pressed','false')
   pop.setAttribute('aria-pressed','true');grid.classList.remove('wind');grid.classList.add('popCatalog')
   tiles.forEach(t=>t.hidden=true)
-  viewer?.stop()
+  selection++;viewer?.release()
   for(const name of ['take','meet','replay','outfit','bookHearts'])$(name).hidden=true
   $('popActions').hidden=false
   groups.forEach((button,j)=>{
@@ -183,14 +211,15 @@ export function collectionUI(game,notify,chime){
  // Dialog close is queued. A rapid reopen can already have installed a new model.
  modal.addEventListener('close',()=>{
   if(modal.open)return
-  cancelAnimationFrame(frame);viewer?.release();start=null
+  selection++;cancelAnimationFrame(frame);viewer?.release();start=null
  })
  screen.onpointerdown=e=>{start=[e.clientX,e.clientY,angle,tilt];screen.setPointerCapture(e.pointerId)}
  screen.onpointermove=e=>{if(start){angle=start[2]+(e.clientX-start[0])*.018;tilt=clamp(start[3]+(e.clientY-start[1])*.013,-1.1,1.1)}}
  screen.onpointerup=screen.onpointercancel=()=>{start=null;idle=performance.now()+2600}
  $('take').onclick=()=>{
- game.partner(selected===game.buddyId?-1:selected)
- notify(game.buddyId<0?'伙伴已回舱':crew[selected][0]+' 正在陪你探索')
+ const returning=selected===game.buddyId
+ game.partner(returning?-1:selected)
+ notify(returning?'伙伴已回舱':crew[selected][0]+' 正在陪你探索')
  modal.close()
  }
  $('meet').onclick=()=>{

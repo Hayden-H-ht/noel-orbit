@@ -2,35 +2,14 @@ import {T,PI,tau,cos,sin,clamp,mat,lit,texture} from './world.js'
 import {dice} from './joinery.js'
 const rng=dice(81031)
 const wrap=tex=>{tex.wrapS=tex.wrapT=T.RepeatWrapping;return tex}
+import {surface} from './surface.js'
 function grain(w,h,vertical=false){
- const a=texture(w,h,(c,W,H)=>{
-  const d=c.createImageData(W,H),data=d.data
-  // Three overlapping cuts of figured wood, long pores and a few pin knots.
-  const grain=Array.from({length:1024},()=>rng())
-  const f=x=>grain[Math.floor(x)&1023]
-  const noise=x=>{
-   const v=x-Math.floor(x),t=v*v*(3-2*v)
-   return f(x)*(1-t)+f(x+1)*t
-  }
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-   const u=vertical?y/H:x/W,t=vertical?x/W:y/H,a=t*tau,b=u*tau
-   const warp=.042*sin(.9*a+.58*sin(b))+.011*sin(a*4+sin(b))+.0032*sin(a*18+b)+.0019*sin(b*7+a*9)
-   const k=(t+warp)*1024
-   const body=18*noise(k*.039)+22*noise(k*.139+.43*noise(b*4))+13*noise(k*.68)
-   const pores=19*noise(k*2+.5*noise(b*27))*(.54+.58*noise(k+b*8))
-   const ripple=6*sin(.26*k+noise(k*.38)*2)+4*sin(1.5*k+sin(a*8))*(.43+noise(t*44))
-   const shade=152+body+pores+ripple+13*rng(),i=(y*W+x)*4
-   data[i]=shade+8;data[i+1]=shade;data[i+2]=shade*.92;data[i+3]=255
-  }
-  c.putImageData(d,0,0)
-  if(vertical){c.translate(W,0);c.rotate(PI/2);[W,H]=[H,W]}
-  for(let i=0;i<900;i++){
-   const x=rng()*W,y=rng()*H
-   c.strokeStyle=rng()<.55?'#fff9e31a':'#2710041d';c.lineWidth=.35+rng()
-   c.beginPath();c.moveTo(x,y);c.lineTo(x+W*(.012+rng()*.09),y+2*rng()-1);c.stroke()
-  }
- })
- return wrap(a)
+ const map=surface(vertical?'cross':'long',w,h,rng.state())
+ // The grain table, each texel and the finishing strokes all came from
+ // this same stream, which continues in the remaining fabric finishes.
+ const draws=1024+w*h+900*6
+ for(let i=0;i<draws;i++)rng()
+ return wrap(map)
 }
 const long=grain(1024,512),cross=grain(512,1024,true)
 function timber(c,tex=long){return mat(c,{map:tex,bumpMap:tex,bumpScale:.0014,specular:0x49372b,shininess:30})}
@@ -94,36 +73,7 @@ const pebbles=wrap(texture(256,256,(c,w,h)=>{
 pebbles.repeat.set(3,3)
 export const hide=color=>mat(color,{map:pebbles,bumpMap:pebbles,bumpScale:.0016,shininess:14,specular:0x302121})
 export const leather=hide(0x88462d),cognac=hide(0xae643e),lagoon=hide(0x105257),forest=hide(0x174039),cord=hide(0x9e3142)
-export function starPath(c,x,y,r,n=4,t=.31,a=0){
- c.beginPath()
- for(let i=0;i<2*n;i++){
-  const q=PI*i/n+a,h=(i%2?t:1)*r
-  c.lineTo(x+h*sin(q),y-h*cos(q))
- }
- c.closePath()
-}
-export function circle(c,x,y,r){c.beginPath();c.arc(x,y,r,0,tau)}
-export function round(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
-export function flake(c,x,y,s,color,thick=1){
- c.save();c.translate(x,y);c.scale(s,s)
- c.strokeStyle=color;c.lineWidth=thick;c.lineCap='round'
- for(let k=0;k<6;k++){
-  c.rotate(PI/3);c.beginPath();c.moveTo(0,0);c.lineTo(0,-10)
-  for(const a of [-1,1]){
-   c.moveTo(0,-5);c.lineTo(a*2.8,-8)
-   c.moveTo(0,-2);c.lineTo(2.1*a,-3.5)
-  }
-  c.stroke()
- }
- c.restore()
-}
-export function weave(c,w,h,contrast=.16,gap=5){
- c.save()
- c.globalAlpha=contrast
- for(let y=0;y<h;y+=gap){c.fillStyle='#fff1c7';c.fillRect(0,y,w,1.7);c.fillStyle='#190610';c.fillRect(0,y+2,w,1.5)}
- for(let x=0;x<w;x+=gap){c.fillStyle='#fffff7';c.fillRect(x,0,1,h);c.fillStyle='#1d100d';c.fillRect(x+2.5,0,1,h)}
- c.restore()
-}
+export {starPath,circle,round,flake,weave} from './textiles.js'
 // Shared luminous strips respond together when the cabin light switch changes.
 export const railLight=lit(0xffd794),vaultLight=lit(0xffecc1),accentLight=lit(0xffb957)
 export function illuminate(k){

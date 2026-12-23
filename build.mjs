@@ -10,17 +10,44 @@ const cabin=JSON.parse(fs.readFileSync('cabin-detail.json','utf8'))
 const boxes=Array.from({length:7},(_,i)=>'packaging/0'+(i+1)+'.jpg')
 const localArt=[...boxes,...POP_MART_CATALOG.map(m=>m.preview)]
 const dataURI=file=>'data:'+(file.endsWith('.webp')?'image/webp':'image/jpeg')+';base64,'+fs.readFileSync(file).toString('base64')
+// Spark's worker runtime is used by traditional gift bursts only. Make it
+// share the existing Three namespace, including WebGL classes and caches.
+async function buildWorker(entry='pendant-worker.js'){
+ const result=await build({entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
+  minify:true,write:false,legalComments:'inline'})
+ return result.outputFiles[0].text
+}
+async function buildBurst(){
+ const result=await build({bundle:true,format:'iife',globalName:'fireworksModule',
+  minify:true,target:'es2022',write:false,legalComments:'inline',
+  stdin:{contents:"export {SparkRenderer,SplatMesh} from '@sparkjsdev/spark'",resolveDir:process.cwd()},
+  plugins:[{name:'share-three',setup(api){
+   api.onResolve({filter:/^three$/},()=>({path:'host',namespace:'noel-three'}))
+   api.onLoad({filter:/.*/,namespace:'noel-three'},()=>({contents:'module.exports=hostThree'}))
+  }}]})
+ return 'export function setup(hostThree){'+result.outputFiles[0].text+'\nreturn fireworksModule}\n'
+}
+function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
 function assets(offline,sidecars=false){
  return {name:'noel-assets',setup(api){
+  api.onResolve({filter:/^noel:burst$/},()=>({path:'burst',namespace:'optional'}))
+  api.onLoad({filter:/.*/,namespace:'optional'},()=>({
+   contents:offline?
+    "import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark'; export const loadBurst=async()=>({SparkRenderer,SplatMesh})":
+    "const url='./"+versioned('starburst.js')+"';export const loadBurst=async(T,attempt)=>{const m=await import(attempt?url+'&attempt='+attempt:url);return m.setup(T)}",
+   resolveDir:process.cwd()
+  }))
   api.onResolve({filter:/^noel:assets$/},()=>({path:'noel:assets',namespace:'noel'}))
   api.onLoad({filter:/.*/,namespace:'noel'},()=>{
+   const surfaces=offline?'':versioned('fabrics.js')
+   const decoder=offline?'':versioned('weave.js')
    const urls=Object.fromEntries(localArt.map(f=>[f,offline?dataURI(f):f+'?v='+digest(fs.readFileSync(f)).slice(0,12)]))
    const imports=offline?POP_MART_CATALOG.map((m,i)=>"import m"+i+" from './"+m.scene.file+"'").join('\n'):''
    const lookup=offline?POP_MART_CATALOG.map((m,i)=>"'"+m.id+"':m"+i).join(','):''
-   return {contents:imports+'\nexport const online='+String(!offline&&!sidecars)+', localLibrary='+String(sidecars)+', pictures='+JSON.stringify(urls)+', inline={'+lookup+'}',resolveDir:process.cwd()}
+   return {contents:imports+'\nexport const surfaceURL='+JSON.stringify(surfaces)+',decoderURL='+JSON.stringify(decoder)+',online='+String(!offline&&!sidecars)+', localLibrary='+String(sidecars)+', pictures='+JSON.stringify(urls)+', inline={'+lookup+'}',resolveDir:process.cwd()}
   })
   if(!offline){
-   // Read the original scene files in parallel with the cabin textures.
+   // Emit versioned descriptors so only the selected toys are fetched.
    // Offline builds still embed them and never depend on a local fetch.
    api.onLoad({filter:/\.glb$/},({path:file})=>{
     const bytes=fs.readFileSync(file)
@@ -57,7 +84,7 @@ function verify(){
 }
 function licenses(){
  const text=['three','@sparkjsdev/spark'].map(name=>name+'\n'+fs.readFileSync('node_modules/'+name+'/LICENSE','utf8')).join('\n')
- return '\n<!--\n'+text+'\nMeshoptimizer decoder\n'+fs.readFileSync('wind/LICENSE.txt','utf8')+'\nCity lights from https://threejs.org/examples/textures/planets/\nMoon 2K, Earth day & clouds adapted from Solar System Scope https://www.solarsystemscope.com/textures/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/) Earth textures downsampled to 4K.\n-->\n'
+ return '\n<!--\n'+text+'\nfflate 0.8.2 (Three.js add-ons)\n'+fs.readFileSync('fflate-LICENSE.txt','utf8')+'\nMeshoptimizer decoder\n'+fs.readFileSync('wind/LICENSE.txt','utf8')+'\nCity lights from https://threejs.org/examples/textures/planets/\nMoon 2K, Earth day & clouds adapted from Solar System Scope https://www.solarsystemscope.com/textures/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/) Earth textures downsampled to 4K.\n-->\n'
 }
 function write(file,contents){
  fs.writeFileSync(file+'.part',contents)
@@ -86,13 +113,20 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  verify()
  const lib=process.argv.indexOf('--library')
  if(lib>=0){await library(process.argv[lib+1]);process.exit(0)}
- const code=await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
+ write('starburst.js',await buildBurst())
+ write('weave.js',await buildWorker())
+ write('fabrics.js',await buildWorker('surface-worker.js'))
+ // Give the bootstrap script a clear path on constrained connections.
+ // As soon as it arrives, start the original maps before constructing
+ // the scene. The image loader reuses the same CORS-mode requests.
+ const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','clouds4k.jpg','moon2k.jpg']
+ const hints=JSON.stringify(images.map(versioned))
+ const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="image";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
+ const code=preload+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
- const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','clouds4k.jpg','moon2k.jpg']
- const hints=['<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">',
-   ...images.map(f=>'<link rel="preload" as="image" crossorigin="anonymous" href="'+f+'?v='+digest(fs.readFileSync(f)).slice(0,12)+'">')].join('\n')
- const main=shell.replace('</head>',hints+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
+ const main=shell.replace('</head>',bootHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

@@ -1,3 +1,4 @@
+import {checkAbort} from './unpack.js'
 import {automatic,readMesh,embedded} from './model-bytes.js'
 import high from './cabin-detail.json' with { type:'json' }
 import {blueCap,blueFlower} from './outfit.js'
@@ -8,6 +9,7 @@ import {clone} from 'three/addons/utils/SkeletonUtils.js'
 
 // Only decode models actually being examined. A slot retains the small model while loading,
 // so fast selection changes, loss of WebGL or an older phone do not make a toy disappear.
+const maxResident=matchMedia('(pointer:coarse)').matches?1:3
 const store=new Map(),slots=new Set(),loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 let enabled=false,tick=0
 export const hasDetail=()=>automatic||!!document.getElementById('sc-0')
@@ -19,19 +21,30 @@ export function chooseDetail(q){
  trim()
 }
 function trim(){
+ // Switching figures can leave several full meshes downloading/decoding
+ // at once. Keep shared requests and completed LRU entries only.
+ for(const b of store.values()){
+  if(!b.refs&&!b.model){
+   store.delete(b.id)
+   b.controller.abort()
+  }
+ }
  const free=[...store.values()].filter(b=>!b.refs&&b.model).sort((a,b)=>a.recent-b.recent)
- while(free.length&&(!enabled||store.size>3)){
+ while(free.length&&(!enabled||store.size>maxResident)){
   const b=free.shift()
   store.delete(b.id)
+  dispose(b.model)
+ }
+}
+function dispose(model){
   const released=new Set()
-  b.model.traverse(o=>{
+  model.traverse(o=>{
    if(!o.isMesh)return
    released.add(o.geometry);released.add(o.material)
    if(o.skeleton)released.add(o.skeleton)
    for(const tex of Object.values(o.material))if(tex?.isTexture)released.add(tex)
   })
   for(const part of released){part.dispose();if(part.image?.close)part.image.close()}
- }
 }
 function decode(id,flower=blueFlower()){
  if(id===0&&flower)id=24
@@ -41,11 +54,17 @@ function decode(id,flower=blueFlower()){
  if(!src&&!asset)return
  let entry=store.get(id)
  if(!entry){
-  entry={id,refs:0,model:null}
+  const controller=new AbortController(),{signal}=controller
+  entry={id,refs:0,model:null,controller}
   store.set(id,entry)
   entry.ready=Promise.resolve().then(async()=>{
-   const bytes=src?embedded(src):await readMesh(asset,'crew-'+String(id).padStart(2,'0'))
+   const bytes=src?embedded(src):await readMesh(asset,'crew-'+String(id).padStart(2,'0'),signal,null,'force-cache')
+   checkAbort(signal)
    const {scene}=await loader.parseAsync(bytes,'')
+   if(signal.aborted){
+    dispose(scene)
+    return null
+   }
    if(asset){
     let count=0
     scene.traverse(o=>{if(o.isMesh)count+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3})
@@ -69,7 +88,7 @@ function decode(id,flower=blueFlower()){
    entry.model=scene;trim()
    return scene
   }).catch(e=>{
-   console.warn('无法加载细节模型，保留实时网格',id,e)
+   if(!signal.aborted)console.warn('无法加载细节模型，保留实时网格',id,e)
    if(store.get(id)===entry)store.delete(id)
    return null
   })

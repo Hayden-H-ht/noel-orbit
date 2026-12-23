@@ -1,9 +1,7 @@
 // Section profiles for the cabin. Local XY is the show face, +Z is out.
 import {T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,mat,lit,texture,glow} from './world.js'
-export function dice(seed=161225){
- let n=seed>>>0
- return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
-}
+import {dice} from './textiles.js'
+export {dice}
 export const rnd=dice(2109)
 export const choice=a=>a[Math.floor(rnd()*a.length)]
 export function grid(parent,m,nu,nv,fn,flip=false){

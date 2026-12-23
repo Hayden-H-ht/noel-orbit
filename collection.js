@@ -41,15 +41,21 @@ export function inventory(update=()=>{}){
  seen.add(id);counts[id]=Number.isSafeInteger(copies?.[id])?Math.max(1,copies[id]):1
  }
  }catch{}
- function draw(demo=false,pool=GIFT_POOL){
+ function reserve(demo=false,pool=GIFT_POOL){
  if(demo)return pool===DRAWER_POOL?(preview++===0?18:19):(preview++===0?0:3)
- const id=roll(Math.random(),pool)
+ return roll(Math.random(),pool)
+ }
+ function collect(id){
  seen.add(id);counts[id]++;last=id
  try{localStorage.setItem(key,JSON.stringify([...seen]));localStorage.setItem(key+'.counts',JSON.stringify(counts))}catch{}
  update(crew.length-seen.size,id);return id
  }
  update(crew.length-seen.size)
- return {seen,counts,draw,choose,get remaining(){return crew.length-seen.size},get series(){return viewedSeries},get last(){return last},nextRound(){preview=0}}
+ function draw(demo=false,pool=GIFT_POOL){
+  const id=reserve(demo,pool)
+  return demo?id:collect(id)
+ }
+ return {seen,counts,draw,reserve,collect,choose,get remaining(){return crew.length-seen.size},get series(){return viewedSeries},get last(){return last},nextRound(){preview=0}}
 }
 
 export function stage(canvas,size=660){
@@ -83,6 +89,7 @@ export function stage(canvas,size=660){
  }
  function release(){stop();detail?.dispose();detail=null;item?.removeFromParent();item=null}
  return {display(index){release();id=index;item=figure(id);scene.add(item);detail=detailSlot(item,id)},play,stop,release,get showing(){return show>0},render(angle,tilt=0){
+  if(!item)return
   // The seated doll is wider, so centre it vertically in the album.
   if(!show&&id===0){
    const s=item.userData.flower?1.045:1.29

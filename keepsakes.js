@@ -157,7 +157,23 @@ export function dreamBear(o,hit,play,notify){
  dots.push(t)
  }
  let awake=false,w=0,phase=0
- const bounds=new T.Box3()
+ // The mattress needs only the lowest point. Project the same vertices
+ // on world Y instead of allocating and extending a 3D box per substep.
+ const parts=[]
+ o.traverse(child=>{if(child.isMesh)parts.push(child)})
+ function bottom(){
+  o.updateWorldMatrix(false,true)
+  let low=Infinity
+  for(const m of parts){
+   const e=m.matrixWorld.elements,p=m.geometry.attributes.position
+   const a=e[1],b=e[5],c=e[9],d=e[13]
+   for(let i=0;i<p.count;i++){
+    const y=a*p.getX(i)+b*p.getY(i)+c*p.getZ(i)+d
+    if(y<low)low=y
+   }
+  }
+  return low
+ }
  hit(o,()=>awake?'哄小熊入睡':'唤醒梦游熊',()=>{
  if(!o.userData.uncovered)return
  awake=!awake;play(awake?'dream':'bed')
@@ -172,7 +188,7 @@ export function dreamBear(o,hit,play,notify){
  o.rotation.set(-1.48+1.39*a+.047*sin(phase*4)*a,.51*a,.16*a*sin(phase*4.4),'YXZ')
  o.scale.y=.84+.014*sin(phase*3)
  o.position.y=0
- o.position.y=.661-bounds.setFromObject(o,true).min.y+.036*a*(1+sin(phase*4.4))
+ o.position.y=.661-bottom()+.036*a*(1+sin(phase*4.4))
  glints.visible=w>0
  if(w>0)dots.forEach((t,j)=>{
  const phi=j*2.4+phase*1.8,y=(phase*.47+j/13)%1

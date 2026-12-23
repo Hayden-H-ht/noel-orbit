@@ -2,7 +2,7 @@ import {anchors} from './rig-data.js'
 import {firstPendant,friendId,pendantOf,pendantAct,performPendant} from './pop-acts.js'
 import {pendantGuest} from './pop-actor.js'
 import {T,v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
-import {crew,figure} from './figures.js'
+import {crew,figure,prepareFigure,figureReady} from './figures.js'
 import {firstWind} from './wind.js'
 import {rigCrew} from './joints.js'
 import {detailSlot,chooseDetail} from './closeup.js'
@@ -46,7 +46,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   camera.position.z=distance;camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
  }
  resize(1280,720)
- let main=null,guest=null,food=null,held=null
+ let main=null,guest=null,food=null,held=null,invite=0
  let time=0,age=0,mode='idle',stars=0,note=-1,touch=0,petCount=0,petSide=1,celebrate=0
  let hint='',hintLeft=0,beat=-1,combo=0,duetHit=0,duetMark=0,songLeft=0,songNote=-1
  let angle=0,tilt=0,facing=0,tilting=0,viewX=0,viewY=0,fave=false
@@ -127,6 +127,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  }
  function clearGuest(){guest?.dispose();guest=null}
  function leave(){
+  invite++
   if(!main)return
   held.o.visible=true
   clearSnack();clearGuest();main.dispose()
@@ -145,6 +146,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   step(0)
  }
  function reset(next){
+  invite++
   if(mode==='duet')clearGuest()
   clearSnack();fx.clear()
   for(const b of buttons)b.o.visible=false
@@ -265,10 +267,17 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  function duet(){
   if(!main)return
   if(guest){reset('idle');play('bed');return}
-  reset('duet')
   const others=[...popAlbum.seen].reverse().map(key=>friendId(popAlbum.byId(key)))
   const choices=[getBuddy(),...(main.custom?others:[]),album.last,...[...album.seen].reverse(),...others]
   const id=choices.find(i=>i!==main.id&&owned(i))
+  if(id!=null&&id>=0&&id<firstPendant&&!figureReady(id)){
+   const ticket=++invite
+   say('正在邀请'+title(id)+'…')
+   prepareFigure(id).then(()=>{if(ticket===invite&&main)duet()},
+    ()=>{if(ticket===invite&&main)say('伙伴暂未载入，点合演重试')})
+   return
+  }
+  reset('duet')
   guest=actor(id??-1)
   guest.root.scale.setScalar(.0001)
   duetHit=duetMark=0

@@ -4,7 +4,7 @@ import {polestar} from './planetarium.js'
 import {treeJewels} from './yuletide.js'
 import {batchGlows} from './joinery.js'
 import {treeFoot,treeRibbons} from './yuletide.js'
-import {dressParcel} from './parcel.js'
+import {wrappedGift} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
 import {floating,star,stringLights,fixtures} from './cabin.js'
 import {POP_MART_SERIES} from './popmart.js'
@@ -84,7 +84,7 @@ export function makeTree(shake){
 export function gifts(open){
  for(let [x,z,s,k,a,y=.016] of [[1.012,.092,.821,0,-.146],[-.942,-1.061,.554,1,.071],[2.19,.33,.67,3,.29],[1.584,.82,.457,4,-.18],[-1.132,.406,.53,2,.215],[3.058,-2.13,.55,0,-.25],[1.36,-2.433,.51,4,.42],[-2.946,-1.895,.552,0,.09,.666],[-2.89,2.34,.76,3,.16],[-2.1,2.43,.48,1,-.16],[2.362,1.296,.61,2,.23],[2.838,2.27,.73,4,-.3],[-.985,-2.337,.608,3,-.12]]){
  const o=group(scene,x,y,z);o.name='Parcel '+(presents.length+1);o.rotation.y=a;floating(o,y>.5?.96:1.12+rand()*.89)
- const parts=dressParcel(o,s,k)
+ const parts=wrappedGift(o,s,k)
  let shadow=patch(scene,x,z,s*2.18,s*1.96,0x090308,.88,y-.004)
  let item={o,s,...parts,shadow,base:o.position.clone()};presents.push(item);shadows.push(shadow)
  hit(o,'拆开圣诞礼盒',()=>open(item))

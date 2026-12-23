@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
+import {assemble} from './assemble.js'
+import {decodePendant} from './decode-pendant.js'
 import {Group,Vector3} from 'three'
 import {rigPendant,releaseRig} from './pop-rig.js'
 import {friendId,pendantAct,performPendant} from './pop-acts.js'
@@ -56,6 +58,36 @@ function checkCabin(){
   assert.equal(count,asset.triangles,asset.file)
  }
  console.log('PASS',list.length,'original character, costume and stocking files')
+}
+// Compare the threaded and direct loaders on every vertex, not just the
+// rendered silhouette. The zero lanes are the basis of the shader fast path.
+function attributes(scene){
+ const result=[]
+ scene.traverse(o=>{
+  if(!o.isMesh)return
+  const g=o.geometry
+  const indices=g.attributes.skinIndex.array,weights=g.attributes.skinWeight.array
+  for(let j=0;j<weights.length;j+=4){
+   if(weights[j]+weights[j+1]!==255||weights[j+2]||weights[j+3]||indices[j]>=15||indices[j+1]>=15)
+    throw Error('Unexpected joint influences in '+o.name)
+  }
+  result.push([o.name,o.material.name,o.matrixWorld.toArray(),...[
+   g.index,g.attributes.position,g.attributes.normal,g.attributes.color,
+   g.attributes.skinIndex,g.attributes.skinWeight
+  ].map(a=>[a.normalized,a.count,a.itemSize,cryptoHash(a.array)])])
+ })
+ return result
+}
+async function compareLoaders(scene,item,b){
+ const buffer=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+ const result=await decodePendant(buffer,item)
+ const worker=await assemble(result)
+ worker.scene.traverse(o=>{
+  if(o.isMesh)assert(o.geometry.attributes.skinWeight,item.id)
+ })
+ checkMotion(worker.scene,item)
+ assert.deepEqual(attributes(worker.scene),attributes(scene),item.id+' lossless worker transfer')
+ worker.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose()}})
 }
 function checkMotion(scene,item){
  const [name,taste,motif,notes]=pendantAct(item)
@@ -152,6 +184,7 @@ for(const s of series){
    const parts={'01-05':['81','82','83'],'01-07':['80','81','82'],'02-10':['80','81','82','83'],'02-11':['91']}
    for(const prefix of parts[item.id]||[])assert(nodes.some(n=>n.startsWith(prefix)),item.id+' '+prefix)
    checkMotion(scene,item)
+   if(high)await compareLoaders(scene,item,b)
    let t=0,calls=0
    root.traverse(o=>{
     if(!o.isMesh)return
@@ -172,4 +205,5 @@ for(const s of series){
  }
 }
 assert.equal(sum,106000000)
+console.log('PASS per-vertex comparison of indices, color, positions, normals and joint weights for all 53 threaded models')
 console.log('PASS',ids.size,'items /',series.length,'series /',triangles,'scene triangles /',sum,'detail triangles')

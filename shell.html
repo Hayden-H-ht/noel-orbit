@@ -38,7 +38,7 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #hover,#toast,#auto{position:absolute;font-size:13px;padding:10px 17px;white-space:nowrap;color:#fff4d7}
 #toast,#auto{bottom:16%;left:50%;transform:translateX(-50%);transition:opacity .2s}
 #auto{bottom:6%;pointer-events:auto}
-#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .5s;z-index:8}
+#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .25s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
 #boot small{font-size:11px;letter-spacing:.1em;opacity:.72;line-height:1.8;margin:11px auto 0}
 #boarding{width:190px;max-width:65vw;height:4px;appearance:none;border:0;background:#ddbe8826;color:#ffe2a0;border-radius:5px;overflow:hidden;margin:15px auto 0}
@@ -320,10 +320,13 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  .playing #stick,.playing #rise{bottom:78px}
  .playing #toast{top:8%}
  #pal kbd{display:none}
- #snacks{width:auto;grid-template-columns:repeat(4,1fr)}
+ #snacks{width:min(92vw,480px);grid-template-columns:repeat(2,minmax(0,1fr))}
  #snacks button{height:31px;padding:0 7px;font-size:11px}
  #keyboard button{height:34px;font-size:11px;padding-bottom:3px}
  #postcard #print{max-height:70dvh}
+}
+@media(max-height:580px) and (min-width:510px){
+ #snacks{width:auto;grid-template-columns:repeat(4,1fr)}
 }
 @media(max-height:480px) and (max-width:730px){
  #palActions button svg{display:none}

@@ -1,6 +1,8 @@
+import {checkAbort} from './unpack.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {warmDecoder,threaded} from './decoder-client.js'
 import {pictures,inline} from 'noel:assets'
 import {unzip,readMesh} from './model-bytes.js'
 import {seriesOf,contentsOf} from './pop-catalog.js'
@@ -33,7 +35,8 @@ async function source(entry,high,local,signal,progress){
  const raw=!high&&inline[entry.id]
  if(raw)return raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength)
  if(local)return unzip(await local.arrayBuffer())
- return readMesh(item,entry.id,signal,progress)
+ if(high)warmDecoder()
+ return readMesh(item,entry.id,signal,progress,'force-cache',high)
 }
 function clothOf(src){
  const metal=src.metalness>.35,eye=src.roughness<.29
@@ -42,6 +45,28 @@ function clothOf(src){
   specular:gloss,transparent:src.transparent,opacity:src.opacity,depthWrite:!src.transparent})
  // A small amount of diffuse fill in the cabin's shadow. Keep vertex paint intact.
  m.onBeforeCompile=shader=>{
+  // These rigs have exactly one or two non-zero weights, verified by
+  // check-collection. Avoid fetching two unused bone matrices per vertex.
+  // Zero-weight lanes keep their original buffer layout for the CPU rig.
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <skinbase_vertex>', `
+    #ifdef USE_SKINNING
+     mat4 pendantBone=getBoneMatrix(skinIndex.x);
+     if(skinWeight.y>0.0){
+      pendantBone=skinWeight.x*pendantBone+skinWeight.y*getBoneMatrix(skinIndex.y);
+     }
+    #endif
+   `)
+   .replace('#include <skinnormal_vertex>', `
+    #ifdef USE_SKINNING
+     objectNormal=mat3(bindMatrixInverse)*(mat3(pendantBone)*(mat3(bindMatrix)*objectNormal));
+    #endif
+   `)
+   .replace('#include <skinning_vertex>', `
+    #ifdef USE_SKINNING
+     transformed=(bindMatrixInverse*(pendantBone*(bindMatrix*vec4(transformed,1.0)))).xyz;
+    #endif
+   `)
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
    'outgoingLight += 0.105 * diffuseColor.rgb;\n#include <opaque_fragment>')
  }
@@ -105,17 +130,27 @@ export function fitModel(model){
 }
 async function decode(entry,high,local,signal,progress){
  const bytes=await source(entry,high,local,signal,progress)
- const {scene}=await loader.parseAsync(bytes,'')
- if(signal?.aborted){disposeModel(scene);signal.throwIfAborted()}
+ const result=high&&!local?await threaded(bytes,entry,signal):null
+ const {scene}=result||await loader.parseAsync(high&&!local?await unzip(bytes):bytes,'')
+ if(signal?.aborted){disposeModel(scene);checkAbort(signal)}
  return prepare(scene,entry,high)
 }
-export async function loadPopModel(entry){
+function prepareScene(entry){
  let job=cache.get(entry.id)
  if(!job){
-  job=decode(entry,false).catch(error=>{cache.delete(entry.id);throw error})
+  job=decode(entry,false).catch(error=>{if(cache.get(entry.id)===job)cache.delete(entry.id);throw error})
   cache.set(entry.id,job)
  }
- const clone=(await job).clone()
+ return job
+}
+// Only warm the small scene and card of the one box the visitor has
+// navigated to. The full mesh always waits for an actual pickup.
+export function warmScene(entry){
+ warmDecoder()
+ Promise.all([prepareScene(entry),portrait(entry)]).catch(()=>{})
+}
+export async function loadPopModel(entry){
+ const clone=(await prepareScene(entry)).clone()
  clone.userData.popEntry=entry
  return markFastHit(clone)
 }

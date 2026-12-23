@@ -1,6 +1,7 @@
-import {firstWind,styles,windFigure,prepareWind} from './wind.js'
-import {prepareCrew,crewFigure} from './crew-models.js'
+import {firstWind,styles,windFigure,prepareWind,hasWind} from './wind.js'
+import {prepareCrew,crewFigure,hasCrew} from './crew-models.js'
 
+import {blueCap,blueFlower} from './outfit.js'
 // Keep original draw IDs and collection progress stable.
 export const shortLabels=["美乐蒂","太妃糖","海盐椰子","小鹿","熊猫","半鱼人","巧克猫","皮亚诺","帕恰狗","布丁狗","小龙","鲸鱼","猫头鹰的智慧","山姆企鹅","栗色玩偶"]
 export const crew=[
@@ -23,5 +24,8 @@ export const crew=[
  ...styles
 ]
 export const prepareFigures=()=>Promise.all([prepareWind(),prepareCrew()])
+export const figureReady=id=>id>=firstWind?hasWind(id):hasCrew(id)
+export const prepareFigure=id=>id>=firstWind?prepareWind(id):prepareCrew(id)
+export const prepareChange=id=>prepareCrew(id,id===0?(blueFlower()?0:17):(blueCap()?15:16))
 export const figure=id=>id>=firstWind?windFigure(id):crewFigure(id)
 

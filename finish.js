@@ -1,6 +1,8 @@
 import {T,scene,camera} from './world.js'
 export function pipeline(renderer,w,h){
  const hdr=renderer.extensions.has('EXT_color_buffer_float')
+ const touch=globalThis.matchMedia?.('(pointer:coarse)')?.matches
+ // Keep the original full-resolution multisampling on the foreground.
  const target=new T.WebGLRenderTarget(w,h,{samples:hdr?Math.min(4,renderer.capabilities.maxSamples):0,depthTexture:new T.DepthTexture(w,h),type:hdr?T.HalfFloatType:T.UnsignedByteType})
  const quad=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const shader=new T.ShaderMaterial({uniforms:{colorTex:{value:target.texture},depthTex:{value:target.depthTexture},adapt:{value:0},nearLayer:{value:0},pixel:{value:new T.Vector2(1/w,1/h)}},
@@ -44,10 +46,90 @@ export function pipeline(renderer,w,h){
  gl_FragColor=vec4(c,1.);
  }`})
  quad.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
- return {size(w,h){target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0){
+ // The cabin is its own layer behind the paper box and performers. When the
+ // camera is still, reuse its color for a few frames. This never reuses a
+ // foreground frame, depth or pose. Motion, focus changes and photos force
+ // a fresh render. Both targets have the same size and linear color space.
+ let cabin=null,lastTime=-1,previousLayer=null,lastGuest=-2,expires=0
+ const pov=new T.Matrix4(),projection=new T.Matrix4()
+ function discard(){
+  if(!cabin)return
+  cabin.dispose();cabin=null
+  previousLayer=null
+ }
+ function drawRoom(layer,time,refresh){
+  if(!touch||!layer||target.width*target.height>2000000){
+   renderer.setRenderTarget(target);renderer.render(scene,camera)
+   previousLayer=null
+   if(cabin&&time>expires)discard()
+   return
+  }
+  if(!cabin){
+   cabin=new T.WebGLRenderTarget(target.width,target.height,{type:target.texture.type})
+  }
+  expires=time+2
+  camera.updateMatrixWorld()
+  if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||time-lastTime>=1/24||
+     !pov.equals(camera.matrixWorld)||!projection.equals(camera.projectionMatrix)){
+   previousLayer=layer;lastGuest=layer.guestId;lastTime=time
+   pov.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)
+   renderer.setRenderTarget(cabin);renderer.render(scene,camera)
+  }
+  // Put the cached color behind the real 3D objects in the same pass.
+  // This avoids an extra fullscreen color/depth resolve on a tiled GPU.
+  const foreground=layer.scene,background=foreground.background
+  renderer.setRenderTarget(target)
+  foreground.background=cabin.texture
+  try{renderer.render(foreground,layer.camera)}
+  finally{foreground.background=background}
+  return true
+ }
+ function warm(){
+  const previous=renderer.getRenderTarget()
+  let room
+  try{
+   renderer.setRenderTarget(target)
+   room=renderer.compileAsync(scene,camera)
+  }finally{renderer.setRenderTarget(previous)}
+  return Promise.all([room,renderer.compileAsync(quad,flat)])
+ }
+ // Run a hidden 1×1 pass while full-size images are still travelling.
+ // WebGL links several variants and uploads geometry only on first draw.
+ function prime(){
+  const previous=renderer.getRenderTarget()
+  try{
+   renderer.setRenderTarget(target)
+   renderer.render(scene,camera)
+  }finally{renderer.setRenderTarget(previous)}
+ }
+ // Retire the old context's GPU handles while it is still lost. Three
+ // removes its disposal callbacks and can upload the same live CPU data
+ // again after restoration, including skeletons and high detail geometry.
+ function contextLost(...stages){
+  discard()
+  target.dispose()
+  const resources=new Set()
+  function texture(t){
+   if(t?.isTexture&&!t.isRenderTargetTexture)resources.add(t)
+  }
+  for(const stage of [scene,quad,...stages])stage.traverse(o=>{
+   if(o.geometry)resources.add(o.geometry)
+   if(o.shadow?.map){o.shadow.map.dispose();o.shadow.map=null}
+   texture(o.skeleton?.boneTexture)
+   if(!o.material)return
+   for(const mat of Array.isArray(o.material)?o.material:[o.material]){
+    if(resources.has(mat))continue
+    resources.add(mat)
+    Object.values(mat).forEach(texture)
+    if(mat.uniforms)for(const u of Object.values(mat.uniforms))texture(u.value)
+   }
+  })
+  for(const item of resources)item.dispose()
+ }
+ return {warm,prime,contextLost,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false){
  shader.uniforms.adapt.value=adapt
- renderer.setRenderTarget(target);renderer.render(scene,camera)
- if(layer){
+ const combined=drawRoom(layer,time,refresh)
+ if(layer&&!combined){
   const clear=renderer.autoClear
   renderer.autoClear=false;renderer.clearDepth()
   renderer.render(layer.scene,layer.camera)

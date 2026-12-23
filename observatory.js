@@ -1,6 +1,6 @@
 import {T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,patch,combine} from './world.js'
 import {grid,profile,rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice,batchGlows} from './joinery.js'
-import {walnut,rosewood,oak,flute,ebony,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,railLight,vaultLight,accentLight,plankTexture,starPath,circle,flake,weave} from './interior-finishes.js'
+import {walnut,rosewood,oak,flute,ebony,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,railLight,vaultLight,accentLight,plankTexture} from './interior-finishes.js'
 const rng=dice(110325)
 const plateMat=mat(0x495361,{specular:0x3f484c,shininess:40})
 const lightMetal=mat(0xc8c4b7,{specular:0xa2947b,shininess:48})
@@ -26,49 +26,9 @@ export function opening(p,m,W,H,w,h,r,z,offset=0,upper=0,lower=0,depth=0){
  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)/W+.5,uv.getY(i)/H+.5)
  return mesh(p,g,m,0,0,z)
 }
+import {surface} from './surface.js'
 function rugMap(){
- return texture(2048,2048,(c,W,H)=>{
-  c.translate(W/2,H/2)
-  const dye=c.createRadialGradient(0,0,180,0,0,1024)
-  dye.addColorStop(0,'#983740');dye.addColorStop(.55,'#882733');dye.addColorStop(1,'#551c27')
-  c.fillStyle=dye;c.fillRect(-1024,-1024,W,H)
-  function stroke(r,col,w,dash=[]){
-   c.setLineDash(dash);circle(c,0,0,r);c.strokeStyle=col;c.lineWidth=w;c.stroke();c.setLineDash([])
-  }
-  for(const [r,col,w,dash] of [[985,'#e4ad69',53],[979,'#72342a',29],[978,'#f3c384',12,[4,6]],[939,'#9f673b',12],[907,'#134143',56],[906,'#dbad77',8,[4,12]],[874,'#f2c696',9],[794,'#611427',127],[728,'#ce8943',8],[714,'#f5cf98',4],[693,'#d5965d',4,[10,11]],[647,'#d49c655b',3],[505,'#d49c657f',3],[354,'#df9f58',3],[240,'#763224',4],[210,'#e5ac76',5]])stroke(r,col,w,dash)
-  for(let j=0;j<48;j++){
-   c.rotate(tau/48)
-   if(j%2===0)flake(c,0,-797,4.3,'#f4cf9b',1.04)
-   else {starPath(c,0,-797,30,4,.44);c.fillStyle='#c59760';c.fill()}
-   starPath(c,0,-908,22,4,.45);c.fillStyle='#fce2ae';c.fill()
-   if(j%3===0){
-    c.fillStyle='#d89d5d';starPath(c,0,-617,j%6?15:31);c.fill()
-    c.fillStyle='#d89d5d';circle(c,0,-503,8);c.fill()
-   }
-  }
-  for(let k=0;k<16;k++){
-   c.rotate(PI/8)
-   const len=k%2===0?570:367
-   for(const a of [-1,1]){
-    c.beginPath();c.moveTo(0,-15);c.lineTo(0,-len);c.lineTo(a*44,-224);c.lineTo(a*15,-109);c.closePath()
-    c.fillStyle=a===1?'#db9764':'#f2c78b';c.fill()
-   }
-  }
-  for(let i=0;i<340;i++){
-   const r=180+rng()*495,a=rng()*tau
-   c.fillStyle=rng()<.5?'#f9d69c73':'#631627c4'
-   starPath(c,r*cos(a),r*sin(a),1+rng()*6);c.fill()
-  }
-  circle(c,0,0,89);c.fillStyle='#183f40';c.fill();stroke(86,'#efc185',8)
-  starPath(c,0,0,62,8,.31);c.fillStyle='#f7ce8f';c.fill()
-  c.setTransform(1,0,0,1,0,0);weave(c,W,H,.175,4)
-  const d=c.getImageData(0,0,W,H)
-  for(let j=0;j<d.data.length;j+=4){
-   const v=1+.3*(rng()-.5)
-   for(let i=0;i<3;i++)d.data[j+i]*=v
-  }
-  c.putImageData(d,0,0)
- })
+ return surface('rug',2048,2048,rng.state())
 }
 export function deck(root){
  const p=group(root);p.name='01 • Walnut deck'

@@ -5,14 +5,15 @@ import {automatic} from './model-bytes.js'
 import {movePlayer} from './contact.js'
 import {fixtures} from './cabin.js'
 import {remainingLabel} from './collection.js'
-import {crew} from './figures.js'
+import {crew,prepareFigure} from './figures.js'
 import {targets,hit,presents} from './holiday.js'
 import {create} from './game.js'
 import {showCard,cardOpen} from './card-library.js'
 import {onboard,onboardDuration} from './tour.js'
 import mp3 from './music.mp3'
 const $=s=>document.getElementById(s),canvas=$('room'),body=document.body
-let muted=true,preference=false,audio,track=new Audio(mp3)
+let muted=true,preference=false,audio,track=new Audio()
+track.preload='none';track.src=mp3
 track.loop=true;track.volume=.57
 function chime(key,manual=false){
  const instrument=manual&&typeof key==='number'&&!preference
@@ -66,12 +67,35 @@ function notify(text,prize){
  clearTimeout(messageTimer);$('toast').textContent=text;$('toast').style.opacity=1
  messageTimer=setTimeout(()=>$('toast').style.opacity=0,2400)
 }
+function boarding(n){
+ const root=$('boot'),meter=$('boarding')
+ if(root.hidden||root.dataset.error)return
+ meter.hidden=false
+ if(n<meter.value)return
+ meter.value=n
+ const title=n<49?'正在准备船舱':n<61?'正在点亮圣诞树':n<73?'正在摆放礼物':n<90?'正在展开星图':'正在点亮星夜号'
+ const label=root.querySelector('span')
+ if(label.textContent!==title)label.textContent=title
+ root.querySelector('small').textContent='完整版　·　'+n+'%'
+ if(n<100)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+}
+function cabinView(){
+ camera.position.set(0,1.53,3.43);camera.rotation.set(-.032,0,0,'YXZ')
+}
 async function main(){
+ let initial='high'
+ try{
+  const saved=localStorage.getItem('noel.quality')
+  if(['ultra','high','low'].includes(saved))initial=saved
+ }catch{}
+ boarding.quality=initial
+ await boarding(4)
+ cabinView()
  let renderer=new T.WebGLRenderer({canvas,powerPreference:'high-performance'})
  const game=await create(renderer,notify,chime,n=>{
   $('total').textContent=n?'还差 '+n+' 款':'已集齐'
   $('book').setAttribute('aria-label','玩偶'+remainingLabel(n))
- },showCard)
+ },showCard,boarding)
  const showAlbum=collectionUI(game,notify,chime)
  let keys=new Set(),joy=v(),motion=v(),pos=camera.position
  let auto=null,flight=null,time=0,out=false,drag=null,pointer=null,hover=null,stick=null,sway=0
@@ -100,9 +124,9 @@ async function main(){
  const sensitivity=$('sensitivity'),quality=$('quality')
  // Start at the balanced 1440p profile on desktop. Ultra remains available
  // from the settings dialog for machines with extra GPU headroom.
- quality.value='high'
+ quality.value=initial
  if(automatic){
-  $('boot').querySelector('span').textContent='正在点亮圣诞树'
+  await boarding(98)
   $('renderInfo').hidden=false
  }else if(document.getElementById('sc-0'))quality.options[0].textContent='超清 · 精细模型与 4K'
  try{
@@ -202,7 +226,7 @@ async function main(){
  if(out||flight)return
  endGuide()
  clear();jump=ay=0;camera.zoom=zoom=1;camera.updateProjectionMatrix();auto=flight=null;out=false;body.classList.remove('tour','hide');$('auto').hidden=true
- pos.set(0,1.53,3.43);camera.rotation.set(-.032,0,0,'YXZ')
+ cabinView()
  if(reset)game.reset()
  state();$('hints').style.opacity=1;hiddenAt=performance.now()+11000
  }
@@ -245,7 +269,11 @@ async function main(){
  $('rescue').onclick=()=>transit(true)
  function tour(){
  if(out||flight)return
- release();home();auto=onboard(game);time=0;body.classList.add('tour')
+ release();home()
+ // These two gifts have scheduled cues at 6.2 s and 10.08 s.
+ game.actions.prepareBurst()
+ for(const id of [0,3])prepareFigure(id).catch(()=>{})
+ auto=onboard(game);time=0;body.classList.add('tour')
  if(muted&&!preference)sound()
  if(!muted)track.currentTime=0
  $('auto').hidden=false;$('auto').style.opacity='1';hiddenAt=performance.now()+2600
@@ -254,8 +282,9 @@ async function main(){
  home(true);notify('漫游结束 · 现在可以自由探索')
  }
  function fullscreen(){
- if(document.fullscreenElement)document.exitFullscreen()
- else document.documentElement.requestFullscreen().catch(()=>notify('当前窗口无法进入全屏'))
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>notify('请使用系统手势退出全屏'))
+ else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>notify('当前窗口无法进入全屏'))
+ else notify('可从浏览器菜单添加到主屏幕，展开游玩')
  }
  function help(){
   if(flight)return
@@ -432,7 +461,10 @@ async function main(){
  }
  window.onkeyup=e=>keys.delete(e.code)
  window.onblur=()=>{clear();if(softLook)release()}
- window.onresize=resize
+ // Mobile browser bars can emit a stream of resize events. Coalesce
+ // changes before reallocating the color, depth and MSAA buffers.
+ let resizeAt=0
+ window.onresize=()=>{resizeAt=performance.now()+85}
  let msTime=0
  function walk(dt){
  msTime+=dt
@@ -466,7 +498,11 @@ async function main(){
  if(follow){
   const a=follow,t=smooth((a.t+=dt)/.51)
   pos.lerpVectors(a.from,a.to,t);camera.quaternion.slerpQuaternions(a.rot,a.q,t)
-  if(t===1)follow=null
+  if(t===1){
+   follow=null
+   const p=packages[trackSeries]
+   if(p)game.hands.warm(p)
+  }
   return
  }
  let press=(...c)=>Number(c.some(k=>keys.has(k)))
@@ -505,26 +541,68 @@ async function main(){
  pos.y=clamp(pos.y,1.04,3.26)
  }
  }
- let last=performance.now(),hoverClock=0,frames=0
+ let last=performance.now(),hoverClock=0,frames=0,raf=0,lost=false,hideBoot=0,restoreTimer=0
+ function schedule(){
+  if(!raf&&!lost&&!document.hidden)raf=requestAnimationFrame(tick)
+ }
+ function suspend(){
+  if(raf)cancelAnimationFrame(raf)
+  raf=0
+  clear();release();game.hands.releaseTouch()
+ }
+ function resume(){
+  last=performance.now()
+  resizeAt=last
+  schedule()
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
+ window.addEventListener('pageshow',event=>{if(event.persisted)resume()})
+ // On memory pressure the OS may reclaim the graphics context of a
+ // background tab. Three rebuilds the GPU resources from the same meshes.
+ // Keep the current figure, its animation, and its collection entry alive.
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  lost=true
+  suspend()
+  clearTimeout(hideBoot)
+  const boot=$('boot')
+  boot.hidden=false;boot.style.opacity=1
+  boot.querySelector('span').textContent='正在恢复星夜号'
+  boot.querySelector('small').textContent='正在重新连接图形设备，已收集的款式会保留'
+  $('boarding').hidden=true
+  restoreTimer=setTimeout(()=>{if(lost)boot.querySelector('a').hidden=false},8500)
+ })
+ canvas.addEventListener('webglcontextrestored',()=>{
+  clearTimeout(restoreTimer)
+  $('boot').querySelector('a').hidden=true
+  lost=false;frames=0
+  resume()
+ })
  function tick(ms){
+ raf=0
+ if(lost||document.hidden)return
+ if(resizeAt&&ms>=resizeAt){resizeAt=0;resize()}
  let dt=clamp((ms-last)*.001,0,.085);last=ms
  if(!dialog()){
  if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom+=(zoom-camera.zoom)*(1-Math.exp(-16*dt));camera.updateProjectionMatrix()}
  if(auto){time+=dt;auto(time);if(time>=onboardDuration)stop()}
  else if(!game.hands.on)walk(dt)
  let steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.step(dt/steps)
- game.draw()
+ game.draw(pal.photoPending)
  pal.refresh()
  if((hoverClock+=dt)>.06){updateHover();hoverClock=0}
  if(ms>hiddenAt)(auto?$('auto'):$('hints')).style.opacity='0'
- if(++frames===2){$('boot').style.opacity=0;setTimeout(()=>$('boot').hidden=true,540)}
  }
- requestAnimationFrame(tick)
+ if(!lost&&frames<2&&++frames===2){
+  boarding(100);$('boot').style.opacity=0
+  hideBoot=setTimeout(()=>{if(!lost)$('boot').hidden=true},280)
+ }
+ schedule()
  }
  resize();home()
  const requested=new URLSearchParams(location.search).get('boxes')
  if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,6)|0)
- requestAnimationFrame(tick)
+ schedule()
 }
 main().catch(e=>{
  console.error(e)

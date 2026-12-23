@@ -1,5 +1,5 @@
 import {T,PI,clamp,smooth,v,mesh,plane,lit,group,camera as cabin} from './world.js'
-import {chooseInBox,contentsOf,loadPopModel,loadDetail,disposeModel,cardData,portrait,setAttachments} from './popmart.js'
+import {chooseInBox,contentsOf,warmScene,loadPopModel,loadDetail,disposeModel,cardData,portrait,setAttachments} from './popmart.js'
 import {automatic,localLibrary,online} from './model-bytes.js'
 import {rigPendant,poseHeld,releaseRig} from './pop-rig.js'
 import {pendantActor} from './pop-actor.js'
@@ -114,16 +114,19 @@ export function makeHands({play,acquire,drop,record,friend}){
   try{
    phase(a,'fetching');main.disabled=true;main.textContent='正在捧起…'
    const entry=a.entry,p=a.p
-   const [model,icon]=await Promise.all([loadPopModel(entry),portrait(entry)])
+   const contents=Promise.all([loadPopModel(entry),portrait(entry)])
+   // Start the selected mesh alongside the scene model and card. Both
+   // completion orders attach the same model to exactly one cradle.
+   if(automatic)requestDetail(a)
+   const [model,icon]=await contents
    if(live!==a)return
    const desc=cardData(entry,icon)
    const faces=await Promise.all([cardArt(desc),cardArt(desc,'back')])
    if(live!==a)return
    const pack=a.pack=packContents(entry,model,faces)
    a.icon=icon
-   // Each sealed package owns its own request and may be put back at any time.
-   // Fetch the selected full mesh during the opening, never all 53 on startup.
-   if(automatic)requestDetail(a)
+   if(a.hi)putInside(a)
+   else if(automatic&&!a.request&&!a.retryTimer)requestDetail(a)
    // These are placed between the side walls, beneath the two retaining flaps.
    p.wrap.add(pack.bag,pack.card,pack.packet)
    pack.bag.position.set(0,p.boxHeight*.49,.025)
@@ -135,10 +138,20 @@ export function makeHands({play,acquire,drop,record,friend}){
    status.textContent='拖动看盒身，轻点拆开'
   }catch(error){
    if(live!==a)return
+   // Keep a completed detail mesh for this exact reservation. Stop
+   // incomplete downloads and backoff timers until the player retries.
+   a.request?.abort();a.request=null
+   clearTimeout(a.retryTimer);a.retryTimer=null
+   a.retries=0;a.error=false
    phase(a,'failed');main.disabled=false;main.textContent='重新载入'
    status.textContent='盒子还在，图鉴未变。请检查网络后重试。'
    console.warn('Cannot unwrap '+a.p.popSeriesName,error)
   }
+ }
+ function warm(p){
+  const net=navigator.connection
+  if(!online||live||document.hidden||navigator.onLine===false||net?.saveData||/2g/.test(net?.effectiveType))return
+  if(p.o.visible&&!p.popOpening)warmScene(p.reserved??=chooseInBox(p.popSeries))
  }
  function pick(p){
   if(live||!p.o.visible||p.popOpening)return
@@ -376,6 +389,11 @@ export function makeHands({play,acquire,drop,record,friend}){
   setAttachments(model,a);model.position.set(0,-model.userData.middle,0)
   labels(a)
  }
+ function putInside(a){
+  a.pack.model.visible=false
+  a.hi.position.set(0,-a.hi.userData.middle,0)
+  a.pack.cradle.add(a.hi)
+ }
  function mountDetail(a){
   const fine=a.hi
   if(!fine||!a.focus)return
@@ -390,26 +408,24 @@ export function makeHands({play,acquire,drop,record,friend}){
  }
  async function requestDetail(a,local=null){
   if(live!==a||a.request||a.hi)return
-  clearTimeout(a.retryTimer)
-  a.request=new AbortController()
+  clearTimeout(a.retryTimer);a.retryTimer=null
+  const ticket=a.request=new AbortController()
   a.error=false;a.progress=0
   if(a.phase==='held')labels(a)
   let mesh
   try{
-   mesh=await loadDetail(a.entry,local,a.request.signal,n=>{
-    a.progress=n;if(a.phase==='held')showProgress(a)
+   mesh=await loadDetail(a.entry,local,ticket.signal,n=>{
+    if(a.request!==ticket)return
+    const changed=Math.floor(100*a.progress)!==Math.floor(100*n)
+    a.progress=n;if(changed&&a.phase==='held')showProgress(a)
    })
-   if(live!==a){disposeModel(mesh);return}
+   if(live!==a||a.request!==ticket){disposeModel(mesh);return}
    rigPendant(mesh)
    a.hi=mesh
    if(a.phase==='held')mountDetail(a)
-   else if(a.pack){
-    const cradle=a.pack.cradle
-    a.pack.model.visible=false
-    mesh.position.set(0,-mesh.userData.middle,0);cradle.add(mesh)
-   }
+   else if(a.pack)putInside(a)
   }catch(error){
-   if(live!==a)return
+   if(live!==a||a.request!==ticket)return
    if(mesh){mesh.removeFromParent();releaseRig(mesh);disposeModel(mesh)}
    a.hi=null;a.error=true
    if(a.low){a.low.visible=true;if(a.playing)a.actor.mount(a.low)}
@@ -419,7 +435,7 @@ export function makeHands({play,acquire,drop,record,friend}){
    }
    console.warn('精细网格暂时无法载入',a.entry.id,error)
   }finally{
-   if(live===a){
+   if(live===a&&a.request===ticket){
     a.request=null
     if(a.phase==='held'){
      labels(a)
@@ -577,8 +593,8 @@ export function makeHands({play,acquire,drop,record,friend}){
   e.preventDefault()
   return true
  }
- return {scene,camera,pick,inspect,step,resize,key,beginPlay,backToHands,
+ return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,
    get on(){return !!live&&!live.playing},get playing(){return !!live?.playing},
    get quality(){return !live?'':live.hi?'200 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
-   get precise(){return !!live?.hi},get phase(){return live?.phase},clear:()=>{fingers.clear();reset(live)}}
+   get precise(){return !!live?.hi},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:()=>{fingers.clear();reset(live)}}
 }

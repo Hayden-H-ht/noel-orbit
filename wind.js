@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sceneBytes} from './model-bytes.js'
+import {scenePool} from './model-bytes.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import verge from './wind/1.glb'
@@ -20,12 +20,9 @@ export const styles=[
 export function hiddenId(i){return i===11||i===15||i===22}
 const bytes=[verge,winter,auspice,bird,tent,pearl,still]
 const library=[]
-let job
-export function prepareWind(){
- if(job)return job
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- job=Promise.all(bytes.map(async(data,i)=>{
-  const {scene}=await loader.parseAsync(await sceneBytes(data),'')
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const pool=scenePool(bytes,async(binary,i)=>{
+  const {scene}=await loader.parseAsync(binary,'')
   const bb=new T.Box3().setFromObject(scene,true)
   const height=bb.max.y-bb.min.y
   if(!Number.isFinite(height)||height<=0)throw Error('无法读取 '+styles[i][0])
@@ -50,9 +47,9 @@ export function prepareWind(){
   const base=new T.Group()
   base.name=styles[i][0];base.add(scene)
   library[i]=base
- }))
- return job
-}
+})
+export const hasWind=id=>pool.has(id-firstWind)
+export const prepareWind=id=>id==null?pool.all():pool.request(id-firstWind)
 export function windFigure(id){
  const template=library[id-firstWind]
  if(!template)throw Error('风止之处模型未就绪 '+id)

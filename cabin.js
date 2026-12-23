@@ -41,8 +41,17 @@ function sides(){
 
 }
 export function room(renderer,editable=false){
- deck(hull);upperShell(hull);gimbal(hull,fixtures);bridge(hull,fixtures);sides()
+ for(const _ of buildCabin(renderer,editable)){}
+}
+export function* buildCabin(renderer,editable=false){
+ deck(hull);upperShell(hull)
+ yield 16
+ gimbal(hull,fixtures);bridge(hull,fixtures)
+ yield 23
+ sides()
+ yield 31
  fixtures.skin=exterior(hull,editable)
+ yield 38
  fixtures.lights=lightRig(fixtures.skin)
  fixtures.lights.init(renderer)
  patch(hull,-.35,-2.85,4.7,3.15,0x3167af,.34)
@@ -53,6 +62,7 @@ export function room(renderer,editable=false){
  patch(hull,-2.78,.86,2.43,2.76)
  for(let g of fixtures.socks)combine(g,true)
  batchGlows(hull)
+ yield 43
  // Preserve hierarchy for the independent model, batch static geometry during play.
  if(!editable)combine(hull,true)
  contactLight(hull,false)

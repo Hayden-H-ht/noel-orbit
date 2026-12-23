@@ -148,6 +148,6 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
   if(code==='KeyY'&&stage.guestId!=null){stage.again();return true}
   return false
  }
- return {key,refresh,dismiss(){if(menu){menuOpen(false);return true}return false}}
+ return {key,refresh,get photoPending(){return pending},dismiss(){if(menu){menuOpen(false);return true}return false}}
 }
 

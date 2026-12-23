@@ -38,7 +38,7 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #hover,#toast,#auto{position:absolute;font-size:13px;padding:10px 17px;white-space:nowrap;color:#fff4d7}
 #toast,#auto{bottom:16%;left:50%;transform:translateX(-50%);transition:opacity .2s}
 #auto{bottom:6%;pointer-events:auto}
-#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .5s;z-index:8}
+#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .25s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
 #boot small{font-size:11px;letter-spacing:.1em;opacity:.72;line-height:1.8;margin:11px auto 0}
 #boarding{width:190px;max-width:65vw;height:4px;appearance:none;border:0;background:#ddbe8826;color:#ffe2a0;border-radius:5px;overflow:hidden;margin:15px auto 0}
@@ -320,10 +320,13 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  .playing #stick,.playing #rise{bottom:78px}
  .playing #toast{top:8%}
  #pal kbd{display:none}
- #snacks{width:auto;grid-template-columns:repeat(4,1fr)}
+ #snacks{width:min(92vw,480px);grid-template-columns:repeat(2,minmax(0,1fr))}
  #snacks button{height:31px;padding:0 7px;font-size:11px}
  #keyboard button{height:34px;font-size:11px;padding-bottom:3px}
  #postcard #print{max-height:70dvh}
+}
+@media(max-height:580px) and (min-width:510px){
+ #snacks{width:auto;grid-template-columns:repeat(4,1fr)}
 }
 @media(max-height:480px) and (max-width:730px){
  #palActions button svg{display:none}
@@ -510,18 +513,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  #palReturn,#palDetail{font-size:11px;line-height:1;height:23px;padding:5px 10px}
 }
 </style>
-<link rel="preload" as="script" href="flight.js?v=d28d8799c41b" fetchpriority="high">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/01.jpg?v=a7bdcc76ee8e">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/02.jpg?v=9e9f6c363ae9">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/03.jpg?v=e771835f0d25">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/04.jpg?v=f29b459e75ea">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/05.jpg?v=a908b9959a90">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/06.jpg?v=775bbc8b818f">
-<link rel="preload" as="image" crossorigin="anonymous" href="packaging/07.jpg?v=bcbfed09f968">
-<link rel="preload" as="image" crossorigin="anonymous" href="earth4k.jpg?v=d9ba4fbe4d37">
-<link rel="preload" as="image" crossorigin="anonymous" href="earth_lights_2048.png?v=0564fa57f5fa">
-<link rel="preload" as="image" crossorigin="anonymous" href="clouds4k.jpg?v=13a463646710">
-<link rel="preload" as="image" crossorigin="anonymous" href="moon2k.jpg?v=2764ba6535ea">
+<link rel="preload" as="script" href="flight.js?v=25e7e4ab1474" fetchpriority="high">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -626,7 +618,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  </div>
 </section>
 <div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=d28d8799c41b" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<script src="flight.js?v=25e7e4ab1474" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--
@@ -675,6 +667,29 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+fflate 0.8.2 (Three.js add-ons)
+MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 Meshoptimizer decoder
 MIT License
 

@@ -1,6 +1,6 @@
 // Stocking toys have their own assets. Never allocate an album ID or draw a gift.
 import * as T from 'three'
-import {sceneBytes} from './model-bytes.js'
+import {scenePool} from './model-bytes.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {detailSlot} from './closeup.js'
@@ -15,13 +15,10 @@ const bytes=[snow,ship,cookie,planet,star,penguin,santa]
 export const stockingTypes=['snowman','rocket','cookie','planet','star','penguin','santa']
 export const stockingNames=['雪绒邮差','糖霜火箭','姜饼领航员','蜜桃小土星','铃光许愿星','极光小企鹅','星夜圣诞老人']
 const templates=new Map()
-let job
 const hidden=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide})
-export function prepareStockings(){
- if(job)return job
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- return job=Promise.all(bytes.map(async(raw,i)=>{
-  const {scene}=await loader.parseAsync(await sceneBytes(raw),'')
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const pool=scenePool(bytes,async(binary,i)=>{
+  const {scene}=await loader.parseAsync(binary,'')
   const b=new T.Box3().setFromObject(scene,true),size=b.getSize(new T.Vector3())
   if(!Number.isFinite(size.y)||size.y<.05||size.y>.35)throw Error('Invalid stocking model '+i)
   const scale=Math.min((i===6?.833:.58)/size.y,(i===6?.84:.659)/Math.max(size.x,size.z))
@@ -43,8 +40,9 @@ export function prepareStockings(){
    o.material=painted.get(m)
   })
   templates.set(stockingTypes[i],{scene,i,r,h:size.y*scale})
- }))
-}
+})
+export const hasStocking=id=>pool.has(stockingTypes.indexOf(id))
+export const prepareStockings=id=>id==null?pool.all():pool.request(stockingTypes.indexOf(id))
 export const isStocking=type=>templates.has(type)
 export function stockingToy(parent,type){
  const {scene,i,r,h}=templates.get(type)

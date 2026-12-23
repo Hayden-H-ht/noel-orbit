@@ -1,9 +1,9 @@
 import {T,PI,tau,scene,camera,v,group,add,lit,mat,mesh,texture,rand,clamp,smooth,sin,cos,glow,tube} from './world.js'
 import {fixtures} from './cabin.js'
 import {hit} from './holiday.js'
-import {stockingTypes,stockingNames} from './surprises.js'
+import {stockingTypes,stockingNames,prepareStockings,hasStocking} from './surprises.js'
 
-export function magic({spawn,remove,active,inHand,play,notify,explode,burst}){
+export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explode,burst}){
  const {socks,panels,shade,bulb,shine,star,bear}=fixtures
  let litMode=0,snowing=false,time=0,rain=0,hug=0,flurryTime=0
  const modes=[
@@ -100,9 +100,21 @@ export function magic({spawn,remove,active,inHand,play,notify,explode,burst}){
  function meteor(){rain=10;notify(camera.position.z<-5?'流星雨 · 望向月球':'流星雨 · 看向前方舷窗');play('gravity')}
  for(let p of panels)hit(p,'召唤流星雨',meteor)
  const bonus=stockingTypes.slice(0,-1),names=stockingNames
- let clicks=0,draw=Math.floor(rand()*bonus.length)
- socks.forEach((o,i)=>hit(o,()=> '翻翻圣诞袜 · '+(clicks%5)+' / 5',()=>{
- if(o.userData.k>0)return
+ let clicks=0,draw=Math.floor(rand()*bonus.length),loading=null
+ socks.forEach((o,i)=>hit(o,()=> '翻翻圣诞袜 · '+(clicks%5)+' / 5',async()=>{
+ if(o.userData.k>0||loading)return
+ const type=(clicks+1)%5===0?'santa':bonus[draw%bonus.length]
+ if(!hasStocking(type)){
+  const task=loading={}
+  notify('正在打开圣诞袜…')
+  try{await Promise.all([prepareStockings(type),prepareBurst()])}
+  catch{
+   if(task===loading){loading=null;notify('圣诞袜暂未载入，请再点一次')}
+   return
+  }
+  if(loading!==task)return
+  loading=null
+ }
  o.userData.k=.48
  const at=o.getWorldPosition(v()),s=Math.sign(at.x),special=++clicks%5===0
  const prev=active.find(b=>special?b.type==='santa':b.sock===i)
@@ -170,9 +182,10 @@ export function magic({spawn,remove,active,inHand,play,notify,explode,burst}){
  for(let o of socks)if(o.userData.k>0){let a=o.userData.k=Math.max(0,o.userData.k-dt);o.rotation.z=-.16+sin(a*21)*a*.73}
  }
  function reset(){
+ loading=null
  blinds.animate(0,true);fast=chart=0;fixtures.gimbal.rotation.z=0;orrery.rotation.y=0;fixtures.orbLight.visible=false
  light(0,true);snowing=snow.visible=streaks.visible=false;clicks=rain=hug=flurryTime=0;bear.scale.setScalar(1.295)
  for(let o of socks){o.userData.k=0;o.rotation.z=-.16}
  }
- return {get moving(){return hug>0||socks.some(o=>o.userData.k>0)},get chart(){return chart},step,reset,light,snowfall,meteor,flurry(){flurryTime=6},shower(){if(rain<=0)rain=10}}
+ return {cancelStocking(){loading=null},get moving(){return hug>0||socks.some(o=>o.userData.k>0)},get chart(){return chart},step,reset,light,snowfall,meteor,flurry(){flurryTime=6},shower(){if(rain<=0)rain=10}}
 }

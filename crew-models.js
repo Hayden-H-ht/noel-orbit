@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sceneBytes} from './model-bytes.js'
+import {scenePool} from './model-bytes.js'
 import {jointFor,fibreFor} from './joints.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -25,7 +25,6 @@ import flower from './crew/melody-flower.glb'
 import {blueCap,blueFlower} from './outfit.js'
 const data=[figure1,figure2,figure3,figure4,figure5,figure6,figure7,figure8,figure9,figure10,figure11,figure12,figure13,figure14,figure15,figure16,denim,flower]
 const stock=[]
-let ready
 
 // Bake the quantized local transforms once. All swatches sharing a finish can use a single draw.
 function finishOf(m){
@@ -105,19 +104,17 @@ export function makeCrewModel(scene,id){
  root.userData.height=size.y*scale
  return root
 }
-export function prepareCrew(){
- if(!ready){
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  ready=Promise.all(data.map(async(b,i)=>{
-   const {scene}=await loader.parseAsync(await sceneBytes(b),'')
-   stock[i]=makeCrewModel(scene,i===17?0:Math.min(i,15))
-   if(i===17)stock[i].userData.flower=true
-  }))
- }
- return ready
-}
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const pool=scenePool(data,async(bytes,i)=>{
+ const {scene}=await loader.parseAsync(bytes,'')
+ stock[i]=makeCrewModel(scene,i===17?0:Math.min(i,15))
+ if(i===17)stock[i].userData.flower=true
+})
+const edition=id=>id===0&&blueFlower()?17:id===15&&blueCap()?16:id
+export const hasCrew=id=>pool.has(edition(id))
+export const prepareCrew=(id,variant)=>id==null?pool.all():pool.request(variant??edition(id))
 export function crewFigure(id){
- if(!stock[id])throw Error('星愿小队还未载入 '+id)
- return stock[id===0&&blueFlower()?17:id===15&&blueCap()?16:id].clone()
+ if(!hasCrew(id))throw Error('星愿小队还未载入 '+id)
+ return stock[edition(id)].clone()
 }
 

@@ -18,19 +18,71 @@ export const group=(p,...xyz)=>add(p,new T.Group(),...xyz)
 export const mat=(color,opts={})=>new T.MeshPhongMaterial({color,specular:0x332622,shininess:32,...opts})
 export const lit=(color,opts={})=>new T.MeshBasicMaterial({color,...opts})
 export const mesh=(p,g,m,...xyz)=>add(p,new T.Mesh(g,m),...xyz)
+// All these primitives are immutable while the cabin is assembled. Reuse
+// their source buffers until combine() has baked the instance transforms.
+let shapes=new Map()
+function shared(key,create){
+ if(!shapes)return create()
+ if(!shapes.has(key))shapes.set(key,create())
+ return shapes.get(key)
+}
+export function releaseForms(){shapes=null}
 const cube=new T.BoxGeometry(),unit=new T.SphereGeometry(1,20,14),planeG=new T.PlaneGeometry()
 export function box(p,m,w,h,d,x,y,z,r=0){
- const o=mesh(p,r?new RoundedBoxGeometry(w,h,d,2,r):cube,m,x,y,z)
+ const o=mesh(p,r?shared([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,2,r)):cube,m,x,y,z)
  if(!r)o.scale.set(w,h,d)
  return o
 }
 export function ball(p,m,r,...xyz){let o=mesh(p,unit,m,...xyz);o.scale.setScalar(r);return o}
-export function cyl(p,m,rt,rb,h,x,y,z,n=36){return mesh(p,new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
-export function ring(p,m,r,d,...xyz){return mesh(p,new T.TorusGeometry(r,d,8,48),m,...xyz)}
+export function cyl(p,m,rt,rb,h,x,y,z,n=36){return mesh(p,shared("c"+[rt,rb,h,n].join(),()=>new T.CylinderGeometry(rt,rb,h,n)),m,x,y,z)}
+export function ring(p,m,r,d,...xyz){return mesh(p,shared("r"+r+","+d,()=>new T.TorusGeometry(r,d,8,48)),m,...xyz)}
 export function plane(p,m,w,h,...xyz){let o=mesh(p,planeG,m,...xyz);o.scale.set(w,h,1);return o}
 export function tube(p,m,points,r=.01,closed=false,n=points.length*3){
  const curve=new T.CatmullRomCurve3(points,closed)
  return mesh(p,new T.TubeGeometry(curve,n,r,6,closed),m)
+}
+// Build shared geometry directly into the final buffers. BufferGeometry.clone()
+// on a SphereGeometry or TubeGeometry otherwise calls its constructor again
+// before overwriting the result. Preserve every source index and attribute.
+function batchIndexed(parts,inv){
+ const first=parts[0].geometry,attrs=Object.keys(first.attributes)
+ if(!attrs.includes('position')||attrs.some(key=>!['position','normal','uv','color'].includes(key)))return
+ let size=0,total=0
+ for(const o of parts){
+  const g=o.geometry,a=g.attributes
+  if(Object.keys(a).length!==attrs.length||g.morphAttributes.position||g.isInstancedBufferGeometry||
+   attrs.some(k=>!a[k]?.isBufferAttribute||a[k].normalized||a[k].itemSize!==first.attributes[k].itemSize||
+     a[k].array.constructor!==Float32Array||a[k].count!==a.position.count))return
+  size+=a.position.count
+  total+=g.index?.count??a.position.count
+ }
+ const geometry=new T.BufferGeometry(),matrix=new T.Matrix4(),norm=new T.Matrix3(),point=new T.Vector3()
+ const index=size>=65535?new Uint32Array(total):new Uint16Array(total)
+ for(const k of attrs){
+  const n=first.attributes[k].itemSize
+  geometry.setAttribute(k,new T.BufferAttribute(new Float32Array(size*n),n))
+ }
+ let offset=0,cursor=0
+ for(const o of parts){
+  const g=o.geometry,n=g.attributes.position.count
+  matrix.multiplyMatrices(inv,o.matrixWorld)
+  norm.getNormalMatrix(matrix)
+  for(const k of attrs){
+   const src=g.attributes[k],array=geometry.attributes[k].array
+   if(k==='position'){
+    for(let i=0;i<n;i++)point.fromArray(src.array,3*i).applyMatrix4(matrix).toArray(array,3*(offset+i))
+   }else if(k==='normal'){
+    for(let i=0;i<n;i++)point.fromArray(src.array,3*i).applyNormalMatrix(norm).toArray(array,3*(offset+i))
+   }else array.set(src.array,offset*src.itemSize)
+  }
+  if(g.index){
+   const a=g.index.array
+   for(let i=0;i<a.length;i++)index[cursor++]=offset+a[i]
+  }else for(let i=0;i<n;i++)index[cursor++]=offset+i
+  offset+=n
+ }
+ geometry.setIndex(new T.BufferAttribute(index,1))
+ return geometry
 }
 export function combine(p,indexed=false){
  p.updateWorldMatrix(true,true)
@@ -42,19 +94,30 @@ export function combine(p,indexed=false){
  if(b.length<2)continue
  // Cabin panels, spheres and profiles already share their vertices. Preserve their
  // indices when batching rather than expanding every triangle into three full records.
- const parts=b.map(o=>{
+ const combined=indexed&&batchIndexed(b,inv)
+ const parts=combined?null:b.map(o=>{
   const src=o.geometry
-  const g=!indexed&&src.index?src.toNonIndexed():src.clone()
+  const g=!indexed&&src.index?src.toNonIndexed():new T.BufferGeometry().copy(src)
   if(indexed&&!g.index){
    const n=g.attributes.position.count,idx=n>65535?new Uint32Array(n):new Uint16Array(n)
    for(let j=0;j<n;j++)idx[j]=j
    g.setIndex(new T.BufferAttribute(idx,1))
   }
   g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld))
-  o.removeFromParent()
   return g
  })
- let g=mergeGeometries(parts);mesh(p,g,m)
+ for(const o of b){
+  // Merging used to leave thousands of empty transforms in the render
+  // graph. Only unlink groups emptied by this exact bake. Keep every
+  // dynamic, named, interactive and explicitly retained node intact.
+  let parent=o.parent
+  o.removeFromParent()
+  while(parent&&parent!==p&&parent.isGroup&&!parent.children.length&&!parent.name&&!Object.keys(parent.userData).length){
+   const next=parent.parent
+   parent.removeFromParent();parent=next
+  }
+ }
+ mesh(p,combined||mergeGeometries(parts),m)
  }
 }
 export function texture(w,h,draw){

@@ -23,7 +23,10 @@ export function lightRig(outside){
  sun.shadow.radius=2.42
  sun.shadow.intensity=.915
  sun.shadow.autoUpdate=false
- let nextRefresh=0
+ // The moving, physical shadow casters are in the cabin. Sealed cartons
+ // carried in the foreground have their own lights and cannot cast here.
+ const phone=matchMedia('(pointer:coarse)').matches
+ let nextRefresh=0,lastMoving=-1,wasMoving=false
  const rim=add(scene,new T.DirectionalLight(0x7dbdff,.4),1.4,1.36,-4.88)
  const warm=[
   point(scene,0xffa756,5.21,5.26,1.47,2.35,.36),
@@ -69,11 +72,14 @@ export function lightRig(outside){
   update(now,moving){
    // Reuse the light-space depth image when only the viewer or the sky changes.
    if(!renderer.shadowMap.enabled)return
-   if(moving||now>=nextRefresh||now===0){
+   if(now===0||now>=nextRefresh||(!moving&&wasMoving)||moving&&(!phone||now-lastMoving>=1/30)){
+    lastMoving=now
     sun.shadow.needsUpdate=true
     nextRefresh=now+.45
    }
+   wasMoving=moving
   },
+  dirty(){sun.shadow.needsUpdate=true},
   view(inside){
    // Exterior modules only exist outside the pressure shell.
    outside.visible=!inside

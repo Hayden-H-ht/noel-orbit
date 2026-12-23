@@ -113,7 +113,7 @@ function velvetBow(base,m,s){
  const knot=ball(bow,crest,.041*s,0,.08*s,.103*s)
  knot.scale.z*=.49
  ring(bow,border,.039*s,.005*s,0,.079*s,.111*s)
- combine(bow)
+ combine(bow,true)
  return bow
 }
 function waxSeal(g,m,s){
@@ -135,7 +135,7 @@ function waxSeal(g,m,s){
  mesh(token,q,border,0,0,.014*s)
 }
 // Open cavity with four individually hinged walls. The bounds at rest match the cabin colliders.
-export function dressParcel(o,s,k,label=''){
+export function dressParcel(o,s,k,label='',sealed=false){
  const m=print(k),{sides,ribbon,inside,border}=m
  const body=group(o),lid=group(o,0,s*.83,0),walls=[]
  const floor=group(body)
@@ -155,7 +155,7 @@ export function dressParcel(o,s,k,label=''){
    if(j<2)box(floor,border,.0066*s,.008*s,.96*s,sign*.062*s,.108*s,0).rotation.y=PI*j/2
   }
   if(!(j%2))waxSeal(group(p,0,-.061*s,-.479*s),m,s)
-  combine(p)
+  if(!sealed)combine(p,true)
   let top=group(lid);top.rotation.y=PI/2*j
   box(top,sides,1.048*s,.16*s,.052*s,0,-.076*s,.496*s,.009*s)
   box(top,ribbon,.155*s,.172*s,.012*s,0,-.074*s,.526*s)
@@ -172,13 +172,38 @@ export function dressParcel(o,s,k,label=''){
   const badge=texture(384,128,c=>{c.fillStyle='#fff8e9';c.fillRect(0,0,384,128);c.fillStyle='#332632';c.font='bold 28px Microsoft YaHei';c.textAlign='center';c.fillText(label,192,53);c.font='16px Arial';c.fillText('POP MART · COLLECTIBLE',192,91)})
   const card=mesh(lid,new T.PlaneGeometry(.62*s,.21*s),mat(0xffffff,{map:badge,side:T.DoubleSide}),0,.025*s,0);card.rotation.x=-PI/2
  }
- combine(floor);combine(lid)
+ if(!sealed){combine(floor,true);combine(lid,true)}
  const bow=velvetBow(lid,m,s)
  const inner=glow(body,0xffda78,s*1.52,0,s*.688,0,.71)
  inner.material=inner.material.clone();inner.visible=false
  return {body,lid,walls,bow,inner}
 }
-export function resetParcel({body,lid,bow,walls,inner,s}){
+// One scaled copy of the exact closed geometry per cabin present. Keep the
+// original hinged assembly for every animation, including album replays.
+let pattern=null
+export function wrappedGift(o,s,k){
+ if(!pattern){
+  const form=new T.Group()
+  const {inner}=dressParcel(form,1,0,'',true)
+  inner.removeFromParent()
+  combine(form,true)
+  const inks=Object.entries(print(0))
+  pattern=form.children.map(part=>({
+   geometry:part.geometry,key:inks.find(([,m])=>m===part.material)[0]
+  }))
+ }
+ const wrap=group(o)
+ wrap.scale.setScalar(s)
+ const ink=print(k)
+ for(const {geometry,key} of pattern)mesh(wrap,geometry,ink[key])
+ return {closed:wrap,ink:k}
+}
+export function resetParcel({body,lid,bow,walls,inner,s,closed}){
+ if(closed){
+  closed.visible=true
+  if(body)body.visible=lid.visible=false
+  return
+ }
  body.scale.setScalar(1);body.rotation.set(0,0,0)
  bow.scale.setScalar(1);bow.rotation.set(0,0,0);bow.position.set(0,s*.021,0)
  for(const p of walls)p.rotation.x=0
@@ -187,7 +212,14 @@ export function resetParcel({body,lid,bow,walls,inner,s}){
 }
 export const releaseAt=.395
 export const foldEnd=1.12
-export function parcelMotion({body,lid,bow,walls,inner,s},t){
+export function parcelMotion(p,t){
+ if(p.closed?.visible){
+  p.closed.visible=false
+  if(!p.body)Object.assign(p,dressParcel(p.o,p.s,p.ink))
+  p.body.visible=p.lid.visible=true
+  resetParcel({...p,closed:null})
+ }
+ const {body,lid,bow,walls,inner,s}=p
  const lift=smooth((t-.175)/.43),shake=sin(t*51)*sin(PI*clamp(t/.31))
  const hop=sin(PI*lift),open=smooth((t-.315)/.496),ease=smooth((t-.705)/.406)
  const scale=Math.max(.00001,1-ease),vibrate=.026*shake,wind=smooth((t-.106)/.438)
