@@ -174,6 +174,10 @@ for(const s of series){
    const b=readChecked(file.file,file.sha256)
    assert.equal(b.length,file.bytes)
    const buf=high?gunzipSync(b):b
+   if(high){
+    assert.equal(file.rawBytes,buf.length)
+    assert.equal(file.rawSHA256,cryptoHash(buf))
+   }
    const {scene}=await gltf.parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'')
    const root=scene.children[0]
    const data=root.userData

@@ -15,7 +15,7 @@ function finish(key,bitmap){
  if(!job){bitmap?.close?.();bitmap?.bitmap?.close?.();return}
  jobs.delete(key)
  job(bitmap)
- if(!jobs.size)stopTimer=setTimeout(shutdown,1200)
+ if(!jobs.size)stopTimer=setTimeout(shutdown,8000)
 }
 function fallback(){
  shutdown()

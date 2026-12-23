@@ -8,7 +8,7 @@ function grain(w,h,vertical=false){
  // The grain table, each texel and the finishing strokes all came from
  // this same stream, which continues in the remaining fabric finishes.
  const draws=1024+w*h+900*6
- for(let i=0;i<draws;i++)rng()
+ rng.skip(draws)
  return wrap(map)
 }
 const long=grain(1024,512),cross=grain(512,1024,true)
@@ -44,21 +44,8 @@ export const claret=mat(0x972033,{specular:0x724142,shininess:38})
 export const moss=mat(0x265638,{specular:0x182316}),pine=mat(0x133529),sprout=mat(0x598238)
 export const cherry=mat(0xb60f25,{shininess:83,specular:0xf59554})
 export const warm=lit(0xffce7f),milk=lit(0xffedcc),signal=lit(0x6eeadd),chilly=lit(0x94caff),ruby=lit(0xff465a)
-const ribbon=wrap(texture(512,512,(c,w,h)=>{
- c.fillStyle='#e6e6e6';c.fillRect(0,0,w,h)
- for(let j=-1;j<128;j++)for(let i=-1;i<64;i++){
-  let x=i*8+4*(j%2),y=j*4
-  c.fillStyle='#9f9f9f';c.fillRect(x,y,4,2)
-  c.fillStyle='#fff';c.fillRect(x,y+1.4,4,2)
-  c.fillStyle='#c4c4c4';c.fillRect(x+4,y,4,4)
- }
- const d=c.getImageData(0,0,w,h)
- for(let i=0;i<d.data.length;i+=4){
-  const f=(rng()-.5)*52
-  for(let j=0;j<3;j++)d.data[i+j]+=f
- }
- c.putImageData(d,0,0)
-}))
+const ribbon=wrap(surface('ribbon',512,512,rng.state()))
+rng.skip(512*512)
 ribbon.repeat.set(2,2)
 export function wool(color){return mat(color,{name:"Wool "+color.toString(16),map:ribbon,bumpMap:ribbon,bumpScale:.0013,shininess:8,specular:0x0e0b09})}
 export const holly=wool(0xcf172c),sugar=wool(0xfff1d6),evergreen=wool(0x116261),oxblood=wool(0x902536)

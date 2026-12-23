@@ -7,7 +7,7 @@ import {pendantAct} from './pop-acts.js'
 import {cardArt,showCard,cardOpen} from './card-library.js'
 import {cabinCard,cabinModel,starPhoto,setGift,restoreGift,giftRibbon,liftGift} from './cabin-box.js'
 import {openLid,resetPopBox,tearCarton} from './carton.js'
-import {stageLighting,prepareShaders,prepareWrapping} from './upload.js'
+import {stageLighting,stagePortrait,prepareShaders,prepareWrapping} from './upload.js'
 import {showLoop} from './wind-rig.js'
 import {wishes} from './crew-effects.js'
 import {packContents,preparePouch} from './pouch.js'
@@ -31,16 +31,20 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const offFile=!automatic
 // A hand layer shares the ship's framebuffer. We transfer the selected physical
 // package intact and return its very same pendant to cabin physics on release.
-export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,revealLegacy}){
+export function handView(){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(2*Math.atan(1/4)*180/PI,1,.01,50)
  camera.position.z=4;camera.lookAt(0,0,0)
- const shade=lit(0x100d1c,{transparent:true,opacity:0,depthWrite:false})
- const shadePlane=plane(scene,shade,64,12,0,0,-4)
- shadePlane.renderOrder=-100
  scene.add(new T.HemisphereLight(0xfff7f0,0xffdfcd,1.43))
  for(const [c,p,i] of [[0xfff6ec,[-3.16,4,5.1],2.12],[0xeceeff,[3,1,3.2],.72],[0xffe6b8,[.7,2.3,-3],2.55]]){
   const light=new T.DirectionalLight(c,i);light.position.set(...p);scene.add(light)
  }
+ return {scene,camera}
+}
+export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,revealLegacy}){
+ const {scene,camera}=handView()
+ const shade=lit(0x100d1c,{transparent:true,opacity:0,depthWrite:false})
+ const shadePlane=plane(scene,shade,64,12,0,0,-4)
+ shadePlane.renderOrder=-100
  stageLighting({scene,camera})
  const ui=$('inHand'),main=$('ripGuide'),file=$('meshFile'),status=$('handStatus')
  const socket=group(scene),ray=new T.Raycaster(),greeting=wishes(scene,true)
@@ -135,6 +139,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  // Only the approached box has a prepared kit. Once picked, ownership
  // passes to the live opening so late work cannot alter a different box.
  let staged=null
+ const folded=new Map()
+ function pouchType(entry){return entry.star?'star':entry.wind?'wind':null}
  function packagingFor(entry){
   if(staged?.entry===entry)return staged
   staged?.dispose()
@@ -149,7 +155,10 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const cloth=preparePouch(entry),back=cardArt(desc,'back')
   kit.shell=Promise.all([cloth,back]).then(([fabric,art])=>{
    if(!kit.active)return
-   const pack=kit.pack=packContents(entry,art,fabric)
+   const type=pouchType(entry)
+   const pack=kit.pack=folded.get(type)||packContents(entry,fabric)
+   folded.delete(type)
+   pack.back(entry.id,art)
    prepareWrapping(pack,alive).catch(()=>{})
    return pack
   })
@@ -199,6 +208,11 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    const contents=Promise.all([shell,item]).then(([,model])=>{
     if(!current())return
     a.pack.insert(model)
+    // Rigging changes the skinning shader. Prepare the final rig, not
+    // just the asset as it came from the scene loader. Keep this work
+    // off the critical path of both gestures.
+    a.preview=new AbortController()
+    stagePortrait(model,a.preview.signal).catch(()=>{})
     if(a.hi)putInside(a)
    })
    await Promise.all([contents,kit.front])
@@ -209,7 +223,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    if(live!==a)return
    phase(a,'failed')
    a.unpin?.();a.cabin?.dispose();a.cabin=null
-   a.request?.abort();a.request=null
+   a.preview?.abort();a.request?.abort();a.request=null
    clearTimeout(a.retryTimer);a.retryTimer=null
    a.kit?.dispose();a.pack=null
    if(a.hi){a.hi.removeFromParent();releaseRig(a.hi);disposeModel(a.hi);a.hi=null}
@@ -226,6 +240,25 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    console.warn('Cannot unwrap '+p.popSeriesName,error)
   }finally{a.preparing=false}
  }
+ // Only the two common cloth patterns are preheated. No ticket, model
+ // or card is chosen and the artwork is generated entirely on the device.
+ function readyBag(star){
+  const type=star?'star':'wind'
+  if(live||folded.has(type)||staged&&pouchType(staged.entry)===type)return
+  const entry={[type]:true}
+  if(star){
+   greeting.warm()
+   prepareShaders(scene)
+  }
+  preparePouch(entry).then(folds=>{
+   if(live||folded.has(type)||staged&&pouchType(staged.entry)===type)return
+   // Keep only one blank wrapper of each kind. The individual back and
+   // front are printed on selection, including the collector's own photos.
+   const pack=packContents(entry,folds)
+   folded.set(type,pack)
+   return prepareWrapping(pack,()=>folded.get(type)===pack)
+  }).catch(()=>{})
+ }
  function warm(p){
   const net=navigator.connection
   if(!online||live||document.hidden||navigator.onLine===false||net?.saveData||/2g/.test(net?.effectiveType))return
@@ -241,7 +274,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  function pick(p){
   if(live||!p.o.visible||p.popOpening)return
   p.reserved??=p.pool==='pop'?chooseInBox(p.popSeries):reserve(p)
-  if(p.star&&!p.gift)setGift(p)
+  if(p.star)setGift(p)
   const a=activate(p.reserved,p)
   p.popOpening=a
   const center=p.o.localToWorld(v(0,p.s*p.boxHeight/2,0)).project(cabin)
@@ -255,7 +288,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   socket.visible=true
   step(0)
   play('drawer');prepare(a)
-  prepareShaders(p.wrap);prepareShaders(shadePlane)
+  if(!p.star)prepareShaders(p.wrap)
+  prepareShaders(shadePlane)
  }
  function pull(a,delta,side){
   if(!a||!['sealed','bag'].includes(a.phase)||!delta)return
@@ -483,7 +517,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   if(!a)return
   greeting.clear();a.unpin?.()
   const carry=transfer&&a.b&&(a.hi||a.cabin)?{high:a.hi,cabin:a.cabin,time:a.activeTime,reduce}:null
-  a.request?.abort()
+  a.preview?.abort();a.request?.abort()
   if(a.retryTimer)clearTimeout(a.retryTimer)
   if(a.playing)friend.leave()
   if(a.hi&&!carry){a.hi.removeFromParent();releaseRig(a.hi);disposeModel(a.hi)}
@@ -759,7 +793,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   e.preventDefault()
   return true
  }
- return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,
+ return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,readyBag,
    get on(){return !!live&&!live.playing},get playing(){return !!live?.playing},
    get quality(){return !live?'':live.cabin?live.cabin.detail.ready?'250 万面':live.cabin.detail.loading?'高清载入中':'高清待重试':live.hi?'250 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
    get precise(){return !!(live?.hi||live?.cabin?.detail.ready)},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:(transfer=false)=>{fingers.clear();staged?.dispose();staged=null;return reset(live,transfer)}}

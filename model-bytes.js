@@ -40,31 +40,44 @@ export function markInvalid(packet){
  if(packet?.blob)refresh.add(packet.file)
 }
 
-// A Blob is immutable and structured cloning it only passes a reference.
-// Verification and decompression can share the same stream without an
-// 8–20 MB buffer copy on the player's pointer/animation thread.
-async function packet(res,item,progress,signal){
- let received=0,expected=item.bytes,hash=item.sha256
- function first(byte){
-  if(item.file.endsWith('.gz')&&byte!==31){expected=item.rawBytes;hash=item.rawSHA256}
- }
- let body=res
- if(progress&&res.body&&globalThis.TransformStream){
-  const counter=new TransformStream({transform(chunk,out){
-   if(!received)first(chunk[0])
-   received+=chunk.byteLength
-   if(expected&&received>expected)throw Error('模型文件大小不符')
-   progress(Math.min(.984,received/(expected||received)))
-   out.enqueue(chunk)
-  }})
-  body=new Response(res.body.pipeThrough(counter))
- }
- const blob=await body.blob()
+// Let the network stack assemble a Blob off the animation thread. Routing
+// every chunk through a JS TransformStream and a synthetic Response made
+// the final 8 MB copy land on a single frame. Native progress events give
+// us the same meter while the original immutable Blob goes to the worker.
+function receiveBlob(url,item,signal,progress){
+ if(!globalThis.XMLHttpRequest)return
+ let req
+ try{
+  req=new XMLHttpRequest()
+  req.open('GET',url)
+  req.responseType='blob'
+  if(req.responseType!=='blob')return
+ }catch{return}
+ return new Promise((resolve,reject)=>{
+  const cancel=()=>req.abort()
+  const fail=()=>reject(Error('无法读取 '+item.file+' ('+req.status+')'))
+  req.onprogress=e=>{
+   const total=e.total||item.bytes
+   if(total)progress(Math.min(.984,e.loaded/total))
+  }
+  req.onabort=()=>reject(signal?.reason??new DOMException('已取消','AbortError'))
+  req.onerror=req.ontimeout=fail
+  req.onload=()=>req.status===200?resolve(req.response):fail()
+  req.onloadend=()=>signal?.removeEventListener('abort',cancel)
+  req.send()
+  signal?.addEventListener('abort',cancel,{once:true})
+ })
+}
+async function packet(blob,item,signal){
  checkAbort(signal)
- if(!blob.size)throw Error('空模型')
- if(!received)first(new Uint8Array(await blob.slice(0,1).arrayBuffer())[0])
+ if(!blob?.size)throw Error('空模型')
+ // Some static hosts already expanded the gzip body. Verify against
+ // the corresponding original manifest in either case.
+ const raw=item.file.endsWith('.gz')&&new Uint8Array(await blob.slice(0,1).arrayBuffer())[0]!==31
+ checkAbort(signal)
+ const expected=raw?item.rawBytes:item.bytes
  if(expected&&blob.size!==expected)throw Error('模型文件大小不符')
- return {blob,hash,file:item.file}
+ return {blob,hash:raw?item.rawSHA256:item.sha256,file:item.file}
 }
 export async function readMesh(item,key,signal,progress,cache='default',packed=false){
  try{
@@ -81,9 +94,17 @@ async function readChecked(item,key,signal,progress,cache,packed){
  let data
  if(localLibrary)data=await sidecar(key,signal)
  else{
-  const res=await fetch(item.file+'?v='+item.sha256.slice(0,12),{signal,cache,priority:packed?'low':'auto'})
+  const url=item.file+'?v='+item.sha256.slice(0,12)
+  const asBlob=packed&&globalThis.Blob?.prototype?.arrayBuffer
+  if(asBlob&&progress&&cache!=='reload'){
+   const download=receiveBlob(url,item,signal,progress)
+   if(download)return packet(await download,item,signal)
+  }
+  // Reload must bypass a broken cache entry. It also remains possible
+  // to play in embedded browsers that only implement fetch.
+  const res=await fetch(url,{signal,cache,priority:packed?'low':'auto'})
   if(!res.ok)throw Error('无法读取 '+item.file+' ('+res.status+')')
-  if(packed&&globalThis.Blob?.prototype?.arrayBuffer)return packet(res,item,progress,signal)
+  if(asBlob&&!progress)return packet(await res.blob(),item,signal)
   if(progress&&res.body){
    // Stream directly into the final sized array whenever the stored
    // content encoding matches the manifest. No extra Blob and full copy.

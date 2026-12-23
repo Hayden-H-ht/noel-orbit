@@ -28,6 +28,8 @@ function candyIcon({shape,color}){
   macaron:'<rect width="20" height="13" x="2" y="5" rx="6"/><path d="M2 12h20" fill="none" stroke="#fff3c9" stroke-width="3"/>',
   donut:'<path fill-rule="evenodd" d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0m6 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/><path d="m6 10 1 2m2-6 3-1m6 6 1 2m-9 5 3 1" fill="none" stroke="ivory" stroke-width="1.5"/>',
   wafer:'<rect width="20" height="11" x="2" y="6" rx="2"/><path d="M2 10h20M2 14h20" fill="none" stroke="ivory" stroke-width="1.5"/>',
+  pretzel:'<path d="M6 17 15 6C22 0 26 15 15 19Q12 21 9 19C-2 15 2 0 9 6L18 17" fill="none" stroke="#e58a35" stroke-width="3" stroke-linecap="round"/><path d="m5 8 1 1m12-2 1 1m-8 11h2" stroke="ivory" stroke-width="1.5"/>',
+  croissant:'<path d="M2 19Q0 5 12 4Q24 5 22 19L17 14Q12 11 7 14Z"/><path d="m5 9 2 5m1-9 2 8m6-8-2 8m5-4-2 5" fill="none" stroke="#ffe6a7" stroke-width="1.5"/>',
   grape:'<circle cx="12" cy="16" r="5"/><circle cx="7" cy="10" r="5"/><circle cx="17" cy="10" r="5"/><ellipse cx="16" cy="4" rx="5" ry="2" fill="#9cce58"/>',
   orange:shell+'<path d="M3 12h18M12 3v18M6 6l12 12M6 18 18 6" stroke="#fff2c2"/>',
   berry:shell+'<g fill="#ffacbc" stroke="none">'+chip+'</g>',

@@ -28,6 +28,8 @@
         "triangles": 2000000,
         "bytes": 7695297,
         "sha256": "4374d6a1bd08092f9b56206bf5f721a3bac84a7ced9716e8f71581203f4cd294",
+        "rawBytes": 11661424,
+        "rawSHA256": "15d43cce120399e6ee7563eddee833384c68dce29e7584c0b9cfa2469f6a2974",
         "calls": 32
       },
       "preview": "prints/01-01.webp",
@@ -59,6 +61,8 @@
         "triangles": 2000000,
         "bytes": 7182482,
         "sha256": "afc6fb55cf3e0e6252107bdda943335829737e0c3c57c80b99de60d1b9bdc8eb",
+        "rawBytes": 11063056,
+        "rawSHA256": "82916a1f74eb23fe42d9fa3a180b5e37639da296e9eb5e020d9b8018a3ba6552",
         "calls": 35
       },
       "preview": "prints/01-02.webp",
@@ -90,6 +94,8 @@
         "triangles": 2000000,
         "bytes": 7251190,
         "sha256": "293fcec007c8ebaa87b5c5879fc581bc71344b65cca6873c8731b9066bb526b1",
+        "rawBytes": 10878968,
+        "rawSHA256": "7b353f66a1b18fbc3e9fd439937a3228f64c48e5d841697f5a6bfe0ee4dc6503",
         "calls": 27
       },
       "preview": "prints/01-03.webp",
@@ -121,6 +127,8 @@
         "triangles": 2000000,
         "bytes": 7592391,
         "sha256": "878e53e586421071d674493de0c9c1b11a9c2c8ef64a04e3dca3259cdfee97b3",
+        "rawBytes": 11193352,
+        "rawSHA256": "158b1b42179950e7e847167d87ede6a3242e18254cc2b04af825cacc55acf18c",
         "calls": 22
       },
       "preview": "prints/01-04.webp",
@@ -152,6 +160,8 @@
         "triangles": 2000000,
         "bytes": 7694975,
         "sha256": "6b7ef8dfd1d2414f636bff8cd7cc8614418d81d10b9e089d695ec30ae3f9281a",
+        "rawBytes": 11307996,
+        "rawSHA256": "2cf118b5e67fcc28e591267eb6fa1c085459225d2e3158e4e23fc3686723dd36",
         "calls": 23
       },
       "preview": "prints/01-05.webp",
@@ -183,6 +193,8 @@
         "triangles": 2000000,
         "bytes": 7310842,
         "sha256": "2fbd9addf2d369c85cbbeb538ad80a9d89675c40aedea024682d87b5455edb8e",
+        "rawBytes": 11336756,
+        "rawSHA256": "421888f5076f6f20ac2dba58fcf7cc8cf34a8a4a0173b20db1e377d0efc2ce0e",
         "calls": 26
       },
       "preview": "prints/01-06.webp",
@@ -214,6 +226,8 @@
         "triangles": 2000000,
         "bytes": 7270053,
         "sha256": "e3a7c43bf014f91dcd91730f02a251c9540fce4355cb7073b97cabe9a4be2266",
+        "rawBytes": 11493664,
+        "rawSHA256": "21c881570fccce527872ed40b2438dc041b585a00385a492f8241cd08fae3c17",
         "calls": 32
       },
       "preview": "prints/01-07.webp",
@@ -245,6 +259,8 @@
         "triangles": 2000000,
         "bytes": 7838384,
         "sha256": "5fe3945b0ab8e008d00e58ce42b8133cdfa88ef4f5152c0565d855d0c91d5b6a",
+        "rawBytes": 11843336,
+        "rawSHA256": "1dee86c5522477c13677596fea7af275ca12ecc81f425ef84b657be3880a4984",
         "calls": 30
       },
       "preview": "prints/02-01.webp",
@@ -276,6 +292,8 @@
         "triangles": 2000000,
         "bytes": 7106385,
         "sha256": "6c1b1a978dcae7084aa10b70202aa6358eb80a67b129e381524ca1de5a5ce5e6",
+        "rawBytes": 10609008,
+        "rawSHA256": "6dc246750bf6348df7d7702fd4e554266894b878595297c1074e2a62f8abd408",
         "calls": 23
       },
       "preview": "prints/02-02.webp",
@@ -307,6 +325,8 @@
         "triangles": 2000000,
         "bytes": 7981529,
         "sha256": "b42ce9672ab8db55d19c508bed3648b8d4743e8e788d5ade67bfd811f27dd7c9",
+        "rawBytes": 12085540,
+        "rawSHA256": "d0b33d904abacad8cc797e38b84256e708e926f44994e272f31a55b0b0c1b1cf",
         "calls": 25
       },
       "preview": "prints/02-03.webp",
@@ -338,6 +358,8 @@
         "triangles": 2000000,
         "bytes": 7908101,
         "sha256": "b8cfcf311b9ccb4b74d4a027426ff70bd6e18adcf87b007bc264fdc7f67e5977",
+        "rawBytes": 11862888,
+        "rawSHA256": "9c863ef3c4dd7fc82517edcc620c8caf4ebbf382d25329d08889fd561100e9d0",
         "calls": 23
       },
       "preview": "prints/02-04.webp",
@@ -369,6 +391,8 @@
         "triangles": 2000000,
         "bytes": 7997802,
         "sha256": "13975858c477204d8bbeb7b17a5e75c01a1e51aa192806a2e9d039f8968af5e2",
+        "rawBytes": 12052732,
+        "rawSHA256": "9172d0502e5794c69eee7e8186e76734029efb1b25d98dd6351864cc224d59da",
         "calls": 24
       },
       "preview": "prints/02-05.webp",
@@ -400,6 +424,8 @@
         "triangles": 2000000,
         "bytes": 7836063,
         "sha256": "fb4b8ed60e1fae26ef429917e65e4e4f4e7fb38839d242df694651ba60198145",
+        "rawBytes": 11910244,
+        "rawSHA256": "e04fad6137eca8ea39d42df62b549c15684fe798877b7896eb5d6a9cc37e854b",
         "calls": 25
       },
       "preview": "prints/02-06.webp",
@@ -431,6 +457,8 @@
         "triangles": 2000000,
         "bytes": 7022910,
         "sha256": "17534c9ccfe963a2e209ca290051a6edb9966c4f07802fee4d272d0585ca05c6",
+        "rawBytes": 10342688,
+        "rawSHA256": "225edde641e29563acbcfa8ab6d82b7f0eba879b4a4d2623570402cff8a9eb68",
         "calls": 25
       },
       "preview": "prints/02-07.webp",
@@ -462,6 +490,8 @@
         "triangles": 2000000,
         "bytes": 7610042,
         "sha256": "885f74cf4dec8b57dc458398f4b4006ee8800b7ace6e897169bfdb07b332ee62",
+        "rawBytes": 11202476,
+        "rawSHA256": "c3c34f143e16d1d07f7b61301c295d3f8f22ddfd17a5d6e9cfc404d6d56c7777",
         "calls": 30
       },
       "preview": "prints/02-08.webp",
@@ -493,6 +523,8 @@
         "triangles": 2000000,
         "bytes": 7052963,
         "sha256": "f4fce5b44ec232d463b79b1b8db9ea25fe6628b616566e22f86f2a1cfbc7f45b",
+        "rawBytes": 10716300,
+        "rawSHA256": "a4f9df0909b1c53f95eedb8799d2e1e213054f253fa4dc91e81839c5aee6e3da",
         "calls": 30
       },
       "preview": "prints/02-09.webp",
@@ -524,6 +556,8 @@
         "triangles": 2000000,
         "bytes": 7637641,
         "sha256": "e58b316bd40232c7742fee5f1f718d014753acebf2294a00156ae0454d11dabd",
+        "rawBytes": 11234956,
+        "rawSHA256": "2cb41aa1899ff3be0c9ed6f92570c2c0f051d099352a31cd14c8fe2b8a75549a",
         "calls": 33
       },
       "preview": "prints/02-10.webp",
@@ -555,6 +589,8 @@
         "triangles": 2000000,
         "bytes": 7067915,
         "sha256": "b608d51b035c9ddc35a7227fbf0d068b4ef1e28f664d14416b6cf88bc778698e",
+        "rawBytes": 10393776,
+        "rawSHA256": "93f072b825853acbbbeef81f8496bddeb2e70e8c10645603fff85da7a5068f7e",
         "calls": 24
       },
       "preview": "prints/02-11.webp",
@@ -586,6 +622,8 @@
         "triangles": 2000000,
         "bytes": 7933020,
         "sha256": "a07a59ce7e40a9833b1c8ee0d275b356e37071219313cfc77b96791a0e0e5414",
+        "rawBytes": 11848496,
+        "rawSHA256": "b274c21cf892847daef2c8be729ccad45372112a7e65928eee47e761f2e99090",
         "calls": 27
       },
       "preview": "prints/03-01.webp",
@@ -617,6 +655,8 @@
         "triangles": 2000000,
         "bytes": 7829104,
         "sha256": "e0cc4b9a85983bd4628d5ae358ce83d0990ef92af6268f6d201a8f626b8fe765",
+        "rawBytes": 11527516,
+        "rawSHA256": "94ebaca58f3f5871deb5a2c3a2cad25dfc1c97a21d37e1ce7b0d38267fbebffa",
         "calls": 27
       },
       "preview": "prints/03-02.webp",
@@ -648,6 +688,8 @@
         "triangles": 2000000,
         "bytes": 8076103,
         "sha256": "4cff25cbff361b81f7e1f9ec7d5efba507a66dca3ae62c19eb4ee109cd1a4ac0",
+        "rawBytes": 11688408,
+        "rawSHA256": "d0c4621d38f7e60384d629f506d5100e186683ffbaefc9cee9ee7a3400c47db9",
         "calls": 27
       },
       "preview": "prints/03-03.webp",
@@ -679,6 +721,8 @@
         "triangles": 2000000,
         "bytes": 7626963,
         "sha256": "3a1c9d975381311de799b117ffdf1ff29391827f408cc94579b50d8b0eac08ed",
+        "rawBytes": 11026944,
+        "rawSHA256": "ab379aa630d994d12bdeb2f0bd945eff7d9ece2fcc5af497d1c60fc02e35eeb6",
         "calls": 24
       },
       "preview": "prints/03-04.webp",
@@ -710,6 +754,8 @@
         "triangles": 2000000,
         "bytes": 7774956,
         "sha256": "ec5f3d1c5af92b922bfe7fa7c94f4483009a2575b7b4d65fd20b8f8b43d2fb24",
+        "rawBytes": 11291584,
+        "rawSHA256": "86a913adc616ce58551158769ef7dc954afc20fd0c7862f0cfca0f4ac3242ddd",
         "calls": 29
       },
       "preview": "prints/03-05.webp",
@@ -741,6 +787,8 @@
         "triangles": 2000000,
         "bytes": 7166085,
         "sha256": "1fc2cef1ea69f7c5d7f571c84c70f2a013cab258a704319fdb62328a7d183ffc",
+        "rawBytes": 10867104,
+        "rawSHA256": "84aef42bf30e79aa0c454c9097ffd0e13384ebbb461e03ed8b0a5ad4baa196a9",
         "calls": 26
       },
       "preview": "prints/03-06.webp",
@@ -772,6 +820,8 @@
         "triangles": 2000000,
         "bytes": 7865790,
         "sha256": "80d14a60de85f48003cde15a6ff72f03f0ba6e83dee82fe240fe7e6581abf200",
+        "rawBytes": 11406100,
+        "rawSHA256": "56f55c28275012d162364f6dee978f459a120157d143d6b00257294f7bc87d10",
         "calls": 27
       },
       "preview": "prints/03-07.webp",
@@ -803,6 +853,8 @@
         "triangles": 2000000,
         "bytes": 7732589,
         "sha256": "dd4bd37b206d91c003309b1ae95b9701989e0b307c9af528178c1b7c4589c0e7",
+        "rawBytes": 11611876,
+        "rawSHA256": "1cabd98e3d8e0e06c19e391b54a27cba965392fb8b4a9b42901d6554ea5c1f6c",
         "calls": 28
       },
       "preview": "prints/04-01.webp",
@@ -834,6 +886,8 @@
         "triangles": 2000000,
         "bytes": 7551084,
         "sha256": "b476bba7502a052b2940cd4390f4c7efbc5338be9bcf45ad6ba2d5abbe2ac534",
+        "rawBytes": 11176128,
+        "rawSHA256": "25855ae15b6d20ff85799502f81529118e86618c05846f1a492ac3230bf4fa90",
         "calls": 28
       },
       "preview": "prints/04-02.webp",
@@ -865,6 +919,8 @@
         "triangles": 2000000,
         "bytes": 7442177,
         "sha256": "5d5d01cd69ed7100d32c967ea36a60530b57cfe3b51d031d2e1f2b19b117015f",
+        "rawBytes": 11129560,
+        "rawSHA256": "34587388e85da6a8c33ce287f8a58ba506b518ce40d951874e3b2ee8b2cea2b0",
         "calls": 28
       },
       "preview": "prints/04-03.webp",
@@ -896,6 +952,8 @@
         "triangles": 2000000,
         "bytes": 8046669,
         "sha256": "7b78d0225e94e876ee10508485f9be6955c6b1241e75767b7eaba1beb66e0317",
+        "rawBytes": 12121860,
+        "rawSHA256": "7026334bb2be6b244bf8b6774e19daa3727d0e179eb45739d37675b2860f374c",
         "calls": 28
       },
       "preview": "prints/04-04.webp",
@@ -927,6 +985,8 @@
         "triangles": 2000000,
         "bytes": 7692861,
         "sha256": "ea7b0a4892f9768c8b486e3f129ad52f9d61845a4534616b537968cbd5c1c66c",
+        "rawBytes": 11395768,
+        "rawSHA256": "756eba284d19db2b5641115e30ebe1d8aff817a32be084b860c0c2e32e19047d",
         "calls": 28
       },
       "preview": "prints/04-05.webp",
@@ -958,6 +1018,8 @@
         "triangles": 2000000,
         "bytes": 7607732,
         "sha256": "7bcc602f7f042c7a252637579c696954f4baf5aecdb7c76bd49253ff00b20084",
+        "rawBytes": 11282800,
+        "rawSHA256": "0f51669283b6c30e8efac017e29572d5951531c933f4bf501799d3635c460e2e",
         "calls": 28
       },
       "preview": "prints/04-06.webp",
@@ -989,6 +1051,8 @@
         "triangles": 2000000,
         "bytes": 7179144,
         "sha256": "418636f40660997502448fb5477764bbe1ba87a2e01e6de46df8d1b462ac6a15",
+        "rawBytes": 10593176,
+        "rawSHA256": "507e6cbd9712eb3bb49847150ead2aafeaa47096e6f455d314c23e3a84746f3a",
         "calls": 28
       },
       "preview": "prints/04-07.webp",
@@ -1020,6 +1084,8 @@
         "triangles": 2000000,
         "bytes": 7237995,
         "sha256": "711919123ce98e3256f4b8b933584357d7aa46f84a400a44e406694fd5c452be",
+        "rawBytes": 10865888,
+        "rawSHA256": "d7bcf4eb3a038e1c1a288ea7e2be58d0fd5723ec29c62002243b8396bb490bc7",
         "calls": 29
       },
       "preview": "prints/05-01.webp",
@@ -1051,6 +1117,8 @@
         "triangles": 2000000,
         "bytes": 7813884,
         "sha256": "327524e3e8f4eb144e848106ba7e9f4fb104704285216cb435f183a6322f0787",
+        "rawBytes": 11947760,
+        "rawSHA256": "4ad02ca5b0dfd8c9be1392b6cfebeaed79a18e3037c3fab62e24c5f0fd1b708d",
         "calls": 27
       },
       "preview": "prints/05-02.webp",
@@ -1082,6 +1150,8 @@
         "triangles": 2000000,
         "bytes": 7486588,
         "sha256": "4524e839b73375104b7f0f063534528dcad44a2abe6d328b22fcf332c1160fa7",
+        "rawBytes": 11540460,
+        "rawSHA256": "e104f476d533b013db57a106246b0c4b564f7cc8ad62681a34abd0436211c256",
         "calls": 27
       },
       "preview": "prints/05-03.webp",
@@ -1113,6 +1183,8 @@
         "triangles": 2000000,
         "bytes": 7622090,
         "sha256": "518b3ce6e1b2b84c61f93b4ec23a067fddcdd84d9a0882f1b7fd2caab257c9b0",
+        "rawBytes": 11704108,
+        "rawSHA256": "8273c89072c77178c94fe2ac7cfdee9812bb0d4a21ba7f57d1fa9d1a7c86ce68",
         "calls": 27
       },
       "preview": "prints/05-04.webp",
@@ -1144,6 +1216,8 @@
         "triangles": 2000000,
         "bytes": 7712098,
         "sha256": "67dfe6d5a435603ca65d540d3774eff632f5098c5ad0ee1798fda95a640fda5a",
+        "rawBytes": 11863788,
+        "rawSHA256": "2bc48b1ac8a7c679f6e9fe4a46b480d3e0abe622851bbe63e1866ea4525dfbe6",
         "calls": 27
       },
       "preview": "prints/05-05.webp",
@@ -1175,6 +1249,8 @@
         "triangles": 2000000,
         "bytes": 7758894,
         "sha256": "827ee1f2481c940ef6167ebe1e5372460fd9faf3804c5c65c3621303df4bf8d1",
+        "rawBytes": 11905420,
+        "rawSHA256": "9e3f86e7fc38961c6c3513dcfca615eea8c8f26a67c7ae699f792c11b7fffb0c",
         "calls": 27
       },
       "preview": "prints/05-06.webp",
@@ -1206,6 +1282,8 @@
         "triangles": 2000000,
         "bytes": 7645245,
         "sha256": "539e1059ab7ebf7ea1ae034ffadcb8968967acebcc15f3b2284e47f44151f61d",
+        "rawBytes": 11792668,
+        "rawSHA256": "1a3fb30ab49ade16f26fd19d1a06a8fcd89bc017136e055c35bc512822734260",
         "calls": 27
       },
       "preview": "prints/05-07.webp",
@@ -1237,6 +1315,8 @@
         "triangles": 2000000,
         "bytes": 7117930,
         "sha256": "7e162aa4420d7d7c306dabc030e2f349fe05453fb63a933a68aa735139271e15",
+        "rawBytes": 10611924,
+        "rawSHA256": "d792cf563aa32ca0caec39a0c43516050348351a3f3df0cd57166584ceaf27e8",
         "calls": 31
       },
       "preview": "prints/06-01.webp",
@@ -1268,6 +1348,8 @@
         "triangles": 2000000,
         "bytes": 8221654,
         "sha256": "846d8fae6a83c7f6b86bd4abd2ef2243a1b65e697b65a6810b2cc788a7159da2",
+        "rawBytes": 12400388,
+        "rawSHA256": "15f0893166fb8eaad7af63fc97372facda9f31c46e55000a94bc870976db0aab",
         "calls": 27
       },
       "preview": "prints/06-02.webp",
@@ -1299,6 +1381,8 @@
         "triangles": 2000000,
         "bytes": 7818196,
         "sha256": "a3f80ff8bcb7d2637e9c92ef5c1b6c38ca460cc8ba88e7c83e94ba8b4a0907ab",
+        "rawBytes": 11728748,
+        "rawSHA256": "88e7db7e15cda018e9ec82837c9b208b788357b8b62f224fcff8d4ca29d65893",
         "calls": 25
       },
       "preview": "prints/06-03.webp",
@@ -1330,6 +1414,8 @@
         "triangles": 2000000,
         "bytes": 7287501,
         "sha256": "6782021afc100ce18412e5522274ba2fad6eb247ddc45026bf85e4cd9f9f340e",
+        "rawBytes": 11046176,
+        "rawSHA256": "36f6082e6a0db1d30cbcc12112a4072a398b07726e923e1603fd25c80aa3b625",
         "calls": 24
       },
       "preview": "prints/06-04.webp",
@@ -1361,6 +1447,8 @@
         "triangles": 2000000,
         "bytes": 7788170,
         "sha256": "e7cbb603511648dba0d893ff356a5a8d1219548a9d939e5c7604dce1ba79fdf9",
+        "rawBytes": 11487200,
+        "rawSHA256": "c985f6498946c53492e186a1ca4835293a036a80dfc9c01c8ea87cec58ae2ec3",
         "calls": 26
       },
       "preview": "prints/06-05.webp",
@@ -1392,6 +1480,8 @@
         "triangles": 2000000,
         "bytes": 7748432,
         "sha256": "5eb9525cf294d66a1cd74f82a493f5b368e1e49984fcc8bd4c561327a436c425",
+        "rawBytes": 11716612,
+        "rawSHA256": "cecc39718751ce6010731bc114078bb33fece06d1e41750ee88690787ea2b74e",
         "calls": 23
       },
       "preview": "prints/06-06.webp",
@@ -1423,6 +1513,8 @@
         "triangles": 2000000,
         "bytes": 6860654,
         "sha256": "c5769257a187135090736e3a2777267864bd7e936fff3a320a4910006a6a8736",
+        "rawBytes": 10123628,
+        "rawSHA256": "e8990bc7d093b522a237896a3f195b2e7adec73a97e0ae0859bdbda2c9fdee51",
         "calls": 27
       },
       "preview": "prints/06-07.webp",
@@ -1454,6 +1546,8 @@
         "triangles": 2000000,
         "bytes": 7708825,
         "sha256": "8236d7fade366b0b30fdc2a56c75a9d472a296399299bcf1c400271d449ce440",
+        "rawBytes": 11159432,
+        "rawSHA256": "27df71aa11fdb48f702d3283a5b7d821350994fd93254d31033b9bd154bc50a6",
         "calls": 36
       },
       "preview": "prints/07-01.webp",
@@ -1485,6 +1579,8 @@
         "triangles": 2000000,
         "bytes": 7569333,
         "sha256": "ec620281fa6e0dce12442deca27375858b877c0f73b623b76dbb2f3429961ba7",
+        "rawBytes": 11344376,
+        "rawSHA256": "8e37f0f16566f493a14198e5842961c2e8c332919f9e95fc52256b6619717e87",
         "calls": 24
       },
       "preview": "prints/07-02.webp",
@@ -1516,6 +1612,8 @@
         "triangles": 2000000,
         "bytes": 7760345,
         "sha256": "e3053f9cc27922258bf7300690089b3f448d73ee346a5e99e9997defd4d18097",
+        "rawBytes": 11738432,
+        "rawSHA256": "bff897ad8ad7c61650c15e0807e700590012ba12732b53b8354165b86c516f69",
         "calls": 26
       },
       "preview": "prints/07-03.webp",
@@ -1547,6 +1645,8 @@
         "triangles": 2000000,
         "bytes": 8038779,
         "sha256": "402e4675003afd4bb96459d75f800c1399cd4c517255c052f7633ae7b1cac50e",
+        "rawBytes": 11895800,
+        "rawSHA256": "86c53c58384234caf6acdb052ac30988daf83c2ad8ef34f041dc0a82a114e415",
         "calls": 30
       },
       "preview": "prints/07-04.webp",
@@ -1578,6 +1678,8 @@
         "triangles": 2000000,
         "bytes": 7953683,
         "sha256": "31278ceeb6031159eb2e9f3660c2eb33edc47151ce5c1251fcf522164a824516",
+        "rawBytes": 11525804,
+        "rawSHA256": "14f8defee441d98ce6638156029d9d892c296e747df1625d3f7ae79d0ffbc6f4",
         "calls": 30
       },
       "preview": "prints/07-05.webp",
@@ -1609,6 +1711,8 @@
         "triangles": 2000000,
         "bytes": 8189947,
         "sha256": "8e1512c9a7e84a8818d5b09879c57f7d08dd282325e74ed63087eca0be274561",
+        "rawBytes": 11837268,
+        "rawSHA256": "2666567063c3fc4b0d0a49adc9a8f2ec45ab7bd362b485b296da956bd2226dd3",
         "calls": 33
       },
       "preview": "prints/07-06.webp",
@@ -1640,6 +1744,8 @@
         "triangles": 2000000,
         "bytes": 7181693,
         "sha256": "7bb16cce3dcac3455538b1c922e51fddacfe87764983327a7a37047e6307170f",
+        "rawBytes": 10512232,
+        "rawSHA256": "f85fb7718f31d19526242b5f91f29f7ca194378813403ec34c41d34125f9327f",
         "calls": 32
       },
       "preview": "prints/07-07.webp",

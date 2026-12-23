@@ -4,6 +4,16 @@ export function dice(seed=161225){
  let n=seed>>>0
  const generator=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)
  generator.state=()=>n
+ // Compose powers of the same 32-bit affine transform when a worker
+ // consumes a known part of the sequence. Keep every later texel identical.
+ generator.skip=steps=>{
+  let a=1664525,b=1013904223
+  for(;steps>0;steps>>>=1){
+   if(steps&1)n=(Math.imul(a,n)+b)>>>0
+   b=Math.imul(a+1,b)>>>0
+   a=Math.imul(a,a)>>>0
+  }
+ }
  return generator
 }
 export function starPath(c,x,y,r,n=4,t=.31,a=0){
@@ -106,8 +116,24 @@ export function paintRug(c,W,H,rng){
   }
   c.putImageData(d,0,0)
 }
+function paintRibbon(c,w,h,rng){
+ c.fillStyle='#e6e6e6';c.fillRect(0,0,w,h)
+ for(let j=-1;j<128;j++)for(let i=-1;i<64;i++){
+  let x=i*8+4*(j%2),y=j*4
+  c.fillStyle='#9f9f9f';c.fillRect(x,y,4,2)
+  c.fillStyle='#fff';c.fillRect(x,y+1.4,4,2)
+  c.fillStyle='#c4c4c4';c.fillRect(x+4,y,4,4)
+ }
+ const d=c.getImageData(0,0,w,h)
+ for(let i=0;i<d.data.length;i+=4){
+  const f=(rng()-.5)*52
+  for(let j=0;j<3;j++)d.data[i+j]+=f
+ }
+ c.putImageData(d,0,0)
+}
 export function paintSurface(ctx,key,seed){
  const rng=dice(seed),w=ctx.canvas.width,h=ctx.canvas.height
  if(key==='rug')paintRug(ctx,w,h,rng)
+ else if(key==='ribbon')paintRibbon(ctx,w,h,rng)
  else paintGrain(ctx,w,h,rng,key==='cross')
 }

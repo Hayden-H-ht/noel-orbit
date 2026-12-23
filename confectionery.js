@@ -1,3 +1,4 @@
+import {vertexNormals} from './vertex-normals.js'
 import {sweets,servings} from './pantry.js'
 
 // Build in the surface worker. One indexed buffer per recipe is shared by
@@ -58,21 +59,7 @@ function batch(seed){
   })
   const position=new Float32Array(pos),color=new Float32Array(tint)
   const index=pos.length/3>65535?new Uint32Array(flat):new Uint16Array(flat)
-  const normal=new Float32Array(position.length)
-  for(let i=0;i<index.length;i+=3){
-   const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3
-   const ux=position[b]-position[a],uy=position[b+1]-position[a+1],uz=position[b+2]-position[a+2]
-   const vx=position[c]-position[a],vy=position[c+1]-position[a+1],vz=position[c+2]-position[a+2]
-   const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
-   for(let k=i;k<i+3;k++){
-    const at=index[k]*3
-    normal[at]+=x;normal[at+1]+=y;normal[at+2]+=z
-   }
-  }
-  for(let i=0;i<normal.length;i+=3){
-   const x=normal[i],y=normal[i+1],z=normal[i+2],k=1/(sqrt(x*x+y*y+z*z)||1)
-   normal[i]=x*k;normal[i+1]=y*k;normal[i+2]=z*k
-  }
+  const normal=vertexNormals(position,index)
   return {position,normal,color,index,ranges}
  }
  return {rand,point,profile,bead,pipe,sweep,finish}
@@ -284,6 +271,65 @@ function gummy(g,orange){
  }
 }
 
+// One continuous strand. The first crossing goes above the second,
+// leaving open windows between the two loops and the scored belly.
+function pretzel(g){
+ const path=[
+  [-53,35,29,1],[-48,31,34,10],[-27,15,36,11],[2,-8,42,12],
+  [20,-34,29,12],[39,-54,18,13],[59,-51,15,14],[75,-31,15,15],
+  [77,-7,16,16],[66,19,17,17],[46,38,19,19],[25,49,21,21],
+  [0,53,22,22],[-25,49,21,21],[-46,38,19,19],[-66,19,17,17],
+  [-77,-7,16,16],[-75,-31,15,15],[-59,-51,15,14],[-39,-54,16,13],
+  [-20,-33,15,12],[0,-7,13,12],[27,15,21,11],[48,31,33,10],[53,35,29,1]
+ ]
+ function sample(s,k){
+  const i=Math.max(0,Math.min(23,Math.floor(s))),u=s-i
+  const a=path[Math.max(i-1,0)][k],b=path[i][k],c=path[i+1][k],d=path[Math.min(24,i+2)][k]
+  return b+.5*u*(c-a+u*(2*a-5*b+4*c-d+u*(3*(b-c)+d-a)))
+ }
+ function crust(s,a,extra=0){
+  const dx=sample(s+.01,1)-sample(s-.01,1),dz=sample(s-.01,0)-sample(s+.01,0)
+  const k=Math.hypot(dx,dz),q=sample(s,3)+extra+.24*sin(s*7+3*a)
+  const offset=q*sin(a)/k
+  return [sample(s,1)+dz*offset,sample(s,2)+q*.92*cos(a),-sample(s,0)-dx*offset]
+ }
+ g.sweep(ganache,24,169,(a,j)=>{
+  const s=j/7,split=cos(a+.085*sin(s*3))>.94+.047*((s-12)/1.4)**2
+  const p=crust(s,a,split?-1.6:0)
+  g.point(...p,split?0xffcb76:cos(a)>.38?0xb34d12:0xcd681e,
+   (.91+.11*sin(s*.8+a)+.12*g.rand())*(.84+.24*cos(a)))
+ })
+ for(let i=0;i<89;i++){
+  const s=.8+g.rand()*22.4,a=2.16*(g.rand()-.5),r=.95+g.rand()*1.17
+  if(abs(s-12)<1.4&&abs(a)<.4)continue
+  const p=crust(s,a,.55)
+  g.bead(pastry,i%3?white:0xffedce,...p,r*1.24,r,r*.85,turn*g.rand(),5)
+ }
+}
+
+// A curved roll of laminated dough. Offset the seams around the long axis
+// so the tapered ends carry the same overlapping flakes as the crown.
+function croissant(g){
+ const layers=192
+ g.sweep(ganache,40,layers+1,(a,j)=>{
+  const t=j*2/layers-1,b=abs(t),u=t*1.64
+  const x=36-65*cos(u),z=-83*sin(u)
+  const dx=65*sin(u),dz=-83*cos(u),len=Math.hypot(dx,dz)
+  const r=(10+27.5*pow(cos(b*1.56),1.15))*Math.min(1,sqrt((1-b)*16))
+  const seam=b*3.64+.42+.21*sin(a+t*.7)+.028*sin(a*5+t*3)
+  const phase=seam-Math.floor(seam)
+  const lift=.817+.232*pow(sin(PI*phase),.6)+.106*phase
+  const folds=sin(phase*turn*6+.48*sin(a*4)+.3*t)
+  const v=r*(lift+.012*folds+.009*(g.rand()-.5))
+  const d=v*1.115*sin(a)/len
+  const y=Math.max(.4,r*.76+6+v*.92*cos(a))
+  const c=phase<.06?0x9c4618:phase>.91?0xffcc77:
+   phase>.79?0xf6a347:cos(a)>.25?0xd57221:0xf3a34d
+  g.point(x+dz*d,y,z-dx*d,c,(.93+.087*folds+.06*g.rand())*(.86+.17*cos(a)))
+ })
+}
+
+
 function sweetMesh({shape,color},i){
  const g=batch(4353+i)
  if(shape==='twist')bonbon(g,color)
@@ -291,6 +337,8 @@ function sweetMesh({shape,color},i){
  else if(shape==='macaron')macaron(g)
  else if(shape==='donut')donut(g)
  else if(shape==='wafer')wafer(g)
+ else if(shape==='pretzel')pretzel(g)
+ else if(shape==='croissant')croissant(g)
  else if(shape==='orange'||shape==='grape')gummy(g,shape==='orange')
  else praline(g,shape)
  return g.finish()

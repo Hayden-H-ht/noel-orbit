@@ -15,14 +15,29 @@ export function cabinEntry(id){
   type:hiddenId(id)?2:1}
 }
 let atlas
-export async function starPhoto(id){
- if(!atlas){
-  const image=new Image();image.src=sheet
-  atlas=image.decode().then(()=>image).catch(e=>{atlas=null;throw e})
+async function decodeSheet(){
+ // Fetch bytes once. HTMLImageElement.decode() can still trigger a full
+ // image readback on the next canvas draw during a tear.
+ if(globalThis.fetch&&globalThis.createImageBitmap){
+  try{
+   const response=await fetch(sheet)
+   if(response.ok)return await createImageBitmap(await response.blob())
+  }catch{}
  }
- const src=await atlas,w=src.width/4,h=src.height/6
- const img=document.createElement('canvas');img.width=w;img.height=h
- img.getContext('2d').drawImage(src,id%4*w,Math.floor(id/4)*h,w,h,0,0,w,h)
+ const image=new Image()
+ image.src=sheet
+ await image.decode()
+ return image
+}
+export async function starPhoto(id){
+ const src=await (atlas??=decodeSheet().catch(e=>{atlas=null;throw e}))
+ const w=src.width/4,h=src.height/6,x=id%4*w,y=Math.floor(id/4)*h
+ if(globalThis.createImageBitmap){
+  try{return await createImageBitmap(src,x,y,w,h)}catch{}
+ }
+ const img=document.createElement('canvas')
+ img.width=w;img.height=h
+ img.getContext('2d').drawImage(src,x,y,w,h,0,0,w,h)
  return img
 }
 export function cabinCard(entry,photo){

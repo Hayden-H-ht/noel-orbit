@@ -21,7 +21,7 @@ export const mesh=(p,g,m,...xyz)=>add(p,new T.Mesh(g,m),...xyz)
 // All these primitives are immutable while the cabin is assembled. Reuse
 // their source buffers until combine() has baked the instance transforms.
 let shapes=new Map()
-function shared(key,create){
+export function shared(key,create){
  if(!shapes)return create()
  if(!shapes.has(key))shapes.set(key,create())
  return shapes.get(key)
@@ -169,9 +169,8 @@ export const shiny=color=>mat(color,{specular:0xfff8ee,shininess:90,envMap:env,c
 export const candy=shiny(0xe20824),brass=shiny(0xffab1d),teal=shiny(0x087779)
 export function point(p,c,i,d,...xyz){return add(p,new T.PointLight(c,i,d,1.65),...xyz)}
 export const ready=[]
-export const deferredReady=[]
 // Keep the very same map bound while a transient image request retries.
-export function shipTexture(url,{blocking=true,deferFetch=false}={}){
+export function shipTexture(url){
  const tex=new T.Texture()
  tex.anisotropy=8
  // A Blob lets createImageBitmap decode large images on the browser's
@@ -180,14 +179,15 @@ export function shipTexture(url,{blocking=true,deferFetch=false}={}){
  const remote=/^https?:/.test(new URL(url,document.baseURI).protocol)
  async function decode(target){
   let payload
-  if(remote&&globalThis.noelSky?.src===target){
-   const pending=globalThis.noelSky.blob
-   delete globalThis.noelSky
+  const jobs=globalThis.noelMaps
+  if(remote&&jobs?.has(target)){
+   const pending=jobs.get(target)
+   jobs.delete(target)
+   if(!jobs.size)delete globalThis.noelMaps
    payload=await pending
   }
   if(!payload&&remote&&globalThis.fetch){
-   const request=()=>fetch(target,{mode:'cors',credentials:'same-origin',priority:url.includes('packaging/')?'low':'high'})
-   const response=await (deferFetch&&globalThis.noelAfterBoot?globalThis.noelAfterBoot.then(request):request())
+   const response=await fetch(target,{mode:'cors',credentials:'same-origin'})
    if(!response.ok)throw Error('贴图请求失败 '+response.status)
    payload=await response.blob()
   }
@@ -219,7 +219,7 @@ export function shipTexture(url,{blocking=true,deferFetch=false}={}){
  })
  // A failed request can settle before the renderer has finished setting up.
  transfer.catch(()=>{})
- ;(blocking?ready:deferredReady).push(transfer)
+ ready.push(transfer)
  return tex
 }
 const load=shipTexture
@@ -238,7 +238,7 @@ export function cosmos(){
  }
  const sky=galaxy(stars,rand),ceiling=skylight(stars)
  for(let i=0;i<38;i++)glow(stars,0x9bccff,2+rand()*4,rand()*310-155,rand()*140-60,-150,.6)
- let earthMat=new T.ShaderMaterial({uniforms:{day:{value:load(earthURL)},night:{value:load(lightsURL)},cloud:{value:load(cloudURL,{blocking:false,deferFetch:true})},t:{value:0}},
+ let earthMat=new T.ShaderMaterial({uniforms:{day:{value:load(earthURL)},night:{value:load(lightsURL)},cloud:{value:load(cloudURL)},t:{value:0}},
  vertexShader:`varying vec3 n,e;varying vec2 u;void main(){
  vec4 p=modelMatrix*vec4(position,1.);e=cameraPosition-p.xyz;n=mat3(modelMatrix)*normal;u=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`varying vec3 n,e;varying vec2 u; uniform sampler2D day,cloud,night;uniform float t;

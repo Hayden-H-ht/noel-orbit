@@ -1,26 +1,40 @@
 // Section profiles for the cabin. Local XY is the show face, +Z is out.
-import {T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,mat,lit,texture,glow} from './world.js'
+import {vertexNormals} from './vertex-normals.js'
+import {shared,T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,mat,lit,texture,glow} from './world.js'
 import {dice} from './textiles.js'
 export {dice}
 export const rnd=dice(2109)
 export const choice=a=>a[Math.floor(rnd()*a.length)]
-export function grid(parent,m,nu,nv,fn,flip=false){
- const pos=[],uv=[],indices=[]
+// Only the vertex positions and UVs vary between grids of the same
+// dimensions. Build the triangle order once, before the cabin is baked.
+function gridGeometry(nu,nv,fn,flip){
+ const count=(nu+1)*(nv+1),pos=new Float32Array(count*3),uv=new Float32Array(count*2)
+ let p=0,q=0
  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){
   const u=i/nu,w=j/nv
   const [x,y,z,s=u,t=w]=fn(u,w,i,j)
-  pos.push(x,y,z);uv.push(s,t)
-  if(i&&j){
-   const d=j*(nu+1)+i,c=d-1,b=d-nu-1,a=b-1
-   if(flip)indices.push(a,d,b,a,c,d)
-   else indices.push(a,b,d,a,d,c)
-  }
+  pos[p++]=x;pos[p++]=y;pos[p++]=z;uv[q++]=s;uv[q++]=t
  }
+ const index=shared('grid'+[nu,nv,flip].join(),()=>{
+  const storage=count>=65535?Uint32Array:Uint16Array
+  const out=new storage(nu*nv*6)
+  let at=0
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){
+   const a=j*(nu+1)+i,b=a+1,c=a+nu+1,d=c+1
+   out[at++]=a;out[at++]=flip?d:b;out[at++]=flip?b:d
+   out[at++]=a;out[at++]=flip?c:d;out[at++]=flip?d:c
+  }
+  return new T.BufferAttribute(out,1)
+ })
  const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- geo.setIndex(indices);geo.computeVertexNormals()
- return mesh(parent,geo,m)
+ geo.setAttribute('position',new T.BufferAttribute(pos,3))
+ geo.setAttribute('uv',new T.BufferAttribute(uv,2))
+ geo.setAttribute('normal',new T.BufferAttribute(vertexNormals(pos,index.array),3))
+ geo.setIndex(index)
+ return geo
+}
+export function grid(parent,m,nu,nv,fn,flip=false){
+ return mesh(parent,gridGeometry(nu,nv,fn,flip),m)
 }
 // Ordered corner samples. Each quarter has a tangent at both ends, with straight sections between.
 function corners(w,h,r,n){
@@ -32,12 +46,14 @@ function corners(w,h,r,n){
  return a
 }
 export function profile(p,m,w,h,r,section,x=0,y=0,z=0,n=12){
- const a=corners(w,h,r,n)
- const g=grid(p,m,a.length,section.length-1,(u,t,i,j)=>{
-  const [px,py,nx,ny]=a[i%a.length],[out,front]=section[j]
-  return [px+nx*out,py+ny*out,front,u*(w+h)*.66,t]
+ const shape=shared('profile'+[w,h,r,n,section].join(),()=>{
+  const a=corners(w,h,r,n)
+  return gridGeometry(a.length,section.length-1,(u,t,i,j)=>{
+   const [px,py,nx,ny]=a[i%a.length],[out,front]=section[j]
+   return [px+nx*out,py+ny*out,front,u*(w+h)*.66,t]
+  },false)
  })
- g.position.set(x,y,z);return g
+ return mesh(p,shape,m,x,y,z)
 }
 // Elliptical bead around a rounded rectangle, with a slightly flattened crown.
 export function rim(p,m,w,h,r,half,x,y,z,thick=half,n=10,k=8){
@@ -52,6 +68,10 @@ export function bezel(p,m,w,h,r,b,d,x,y,z,n=12){
 }
 // Bevelled cover with planar grain and clean normals across the face.
 export function panel(p,m,w,h,d,x,y,z,r=.05,edge=.012,n=6){
+ const shape=shared('panel'+[w,h,d,r,edge,n].join(),()=>panelGeometry(w,h,d,r,edge,n))
+ return mesh(p,shape,m,x,y,z)
+}
+function panelGeometry(w,h,d,r,edge,n){
  r=Math.min(w*.499,h*.499,r)
  const q=Math.min(edge,d*.49,r*.9)
  const a=corners(w,h,r,n)
@@ -82,21 +102,21 @@ export function panel(p,m,w,h,d,x,y,z,r=.05,edge=.012,n=6){
  g.setAttribute('normal',new T.Float32BufferAttribute(na,3))
  g.setAttribute('uv',new T.Float32BufferAttribute(ta,2))
  g.setIndex(ia)
- return mesh(p,g,m,x,y,z)
+ return g
 }
 export function platform(p,m,w,d,h,x,y,z,r=.05,q=.013,n=6){
  const o=panel(p,m,w,d,h,x,y,z,r,q,n);o.rotation.x=-PI/2;return o
 }
 export function stud(p,m,r,x,y,z,h=.012,n=10){
- const o=mesh(p,new T.CylinderGeometry(r*.91,r,h,n),m,x,y,z);o.rotation.x=PI/2;return o
+ const o=mesh(p,shared('stud'+[r,h,n].join(),()=>new T.CylinderGeometry(r*.91,r,h,n)),m,x,y,z);o.rotation.x=PI/2;return o
 }
 export function ellipsoid(p,m,x,y,z,a,b,c,n=16){
- const g=mesh(p,new T.SphereGeometry(1,n,Math.max(5,Math.round(n*.66))),m,x,y,z)
+ const g=mesh(p,shared('ellipsoid'+n,()=>new T.SphereGeometry(1,n,Math.max(5,Math.round(n*.66)))),m,x,y,z)
  g.scale.set(a,b,c);return g
 }
 export function rod(p,m,a,b,r1,r2=r1,n=10){
  const dir=b.clone().sub(a),len=dir.length()
- const o=mesh(p,new T.CylinderGeometry(r2,r1,len,n),m)
+ const o=mesh(p,shared('rod'+[r2,r1,len,n].join(),()=>new T.CylinderGeometry(r2,r1,len,n)),m)
  o.position.lerpVectors(a,b,.5);o.quaternion.setFromUnitVectors(v(0,1,0),dir.normalize())
  return o
 }
@@ -104,7 +124,7 @@ export function lathe(p,m,coords,x=0,y=0,z=0,n=32){
  return mesh(p,new T.LatheGeometry(coords.map(([r,h])=>new T.Vector2(r,h)),n),m,x,y,z)
 }
 export function polarRing(p,m,r,d,x,y,z,segments=84,n=8){
- return mesh(p,new T.TorusGeometry(r,d,n,segments),m,x,y,z)
+ return mesh(p,shared('torus'+[r,d,n,segments].join(),()=>new T.TorusGeometry(r,d,n,segments)),m,x,y,z)
 }
 export function seal(p,m,r,h,x,y,z,points=8,inner=.38){
  const verts=[],uv=[],indices=[]

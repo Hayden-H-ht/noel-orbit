@@ -53,7 +53,7 @@ export function boxPhoto(s){
  return shots[s]??=(()=>{
   // Packaging textures keep their full resolution but upload after the room
   // becomes interactive so they cannot delay the first scene.
-  const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'],{blocking:false})
+  const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'])
   map.colorSpace=T.SRGBColorSpace
   return mat(0xffffff,{map,specular:0x151414,shininess:16,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16})
  })()

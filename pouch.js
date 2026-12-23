@@ -90,11 +90,11 @@ function windDie(){
  })
  return die={core,faces,edge:mat(0xbe8c54)}
 }
-export function packContents(entry,back,cloth){
+export function packContents(entry,cloth){
  const {cord,sachet}=contentsOf(entry),{index}=seriesOf(entry)
  const bag=new T.Group(),card=new T.Group(),packet=new T.Group()
  bag.name=cord?'Drawstring pouch':'Sealed sleeve'
- card.name='Collector card '+entry.id;packet.name='Protective packet'
+ packet.name='Protective packet'
  const fabric=group(bag),skins=cloth.map(([geo,ink])=>mesh(fabric,geo,ink))
  const hem=cord?straps(fabric,index):null
  const lip=group(fabric,0,.539,.018)
@@ -128,7 +128,10 @@ export function packContents(entry,back,cloth){
   inks.push(ink)
   return card.children.at(-1)
  }
- printSide(back,1)
+ function back(id,art){
+  card.name='Collector card '+id
+  return printSide(art,1)
+ }
  if(sachet){
   box(packet,neutral,.17,.251,.034,0,0,0,.015)
   plane(packet,littlePacket,.162,.24,0,0,.018)
@@ -175,5 +178,5 @@ export function packContents(entry,back,cloth){
   })
  }
  animate(0,0)
- return {bag,card,packet,cradle,insert,get model(){return model},front:art=>printSide(art,0),animate,dispose}
+ return {bag,card,packet,cradle,back,insert,get model(){return model},front:art=>printSide(art,0),animate,dispose}
 }

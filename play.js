@@ -7,7 +7,7 @@ import {movePlayer} from './contact.js'
 import {fixtures} from './cabin.js'
 import {remainingLabel} from './collection.js'
 import {crew,prepareFigure} from './figures.js'
-import {targets,hit,presents} from './holiday.js'
+import {targets,hit,presents,drawers as pantry} from './holiday.js'
 import {create} from './game.js'
 import {showCard,cardOpen} from './card-library.js'
 import {onboard,onboardDuration} from './tour.js'
@@ -60,8 +60,9 @@ function sound(){
  $('sound').classList.toggle('on',!muted);$('waves').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
 }
 let messageTimer
-function notify(text,prize){
+function notify(text,prize,overTray=false){
  const t=$('toast')
+ t.classList.toggle('over-tray',overTray)
  t.classList.toggle('found',!!prize);t.classList.toggle('rare',!!prize?.rare)
  t.dataset.kind=prize?.fresh?'新发现':''
  if(!text){clearTimeout(messageTimer);t.style.opacity=0;return}
@@ -310,13 +311,15 @@ async function main(){
   if(flight)return
   release();clear()
   const target=trackSeries>=0?trackSeries:game.friend.pendant?Number(game.friend.pendant.id.slice(0,2))-1:-1
-  // Share just the series. Inventory, IDs, custom cards and local paths stay private.
+  // Only share a destination. Inventory and custom cards stay local.
+  const tray=target<0&&pantry.find(d=>d.open&&pos.distanceTo(d.o.position)<2.5)
   const url=new URL('https://hayden-h-ht.github.io/noel-orbit/')
   if(target>=0)url.searchParams.set('boxes',target+1)
+  else if(tray)url.searchParams.set('snacks',pantry.indexOf(tray)+1)
   $('inviteUrl').value=url.href
   $('inviteUrl').hidden=true
-  $('inviteHint').textContent=target>=0?'和朋友一起找「'+packages[target].popSeriesName+'」的纸盒。':'把星夜号发给朋友，各自保存收集进度。'
-  $('invite').textContent=target>=0?'复制本系列网址':'复制网址'
+  $('inviteHint').textContent=target>=0?'和朋友一起找「'+packages[target].popSeriesName+'」的纸盒。':tray?'打开链接，直接到「'+tray.label+'」抽屉。':'把星夜号发给朋友，各自保存收集进度。'
+  $('invite').textContent=target>=0?'复制本系列网址':tray?'复制抽屉网址':'复制网址'
   $('help').showModal()
   $('help').scrollTop=0
  }
@@ -637,15 +640,29 @@ async function main(){
  if(ms>hiddenAt)(auto?$('auto'):$('hints')).style.opacity='0'
  }
  if(!lost&&frames<2&&++frames===2){
-  globalThis.dispatchEvent?.(new Event('noel-first-frame'))
   boarding(100);$('boot').style.opacity=0
-  hideBoot=setTimeout(()=>{if(!lost)$('boot').hidden=true},280)
+  hideBoot=setTimeout(()=>{
+   if(lost)return
+   $('boot').hidden=true
+   requestAnimationFrame(game.idleFabrics)
+  },280)
  }
  schedule()
  }
  resize();home()
  const requested=new URLSearchParams(location.search).get('boxes')
  if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,families.length-1)|0)
+ else{
+  // A shared snack link opens the real drawer without taking a serving,
+  // changing the visitor's collection or switching into a separate viewer.
+  const number=new URLSearchParams(location.search).get('snacks')
+  if(/^[1-3]$/.test(number)){
+   const tray=pantry[Number(number)-1],front=tray.o.position
+   pos.set(front.x+(camera.aspect<.85?1.60:1.27),1.53,front.z)
+   camera.lookAt(front.x+.376,front.y+.075,front.z)
+   game.actions.drawer(tray)
+  }
+ }
  schedule()
 }
 main().catch(e=>{

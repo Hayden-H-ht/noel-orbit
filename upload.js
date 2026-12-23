@@ -40,6 +40,17 @@ export function useUploads(host){
  renderer=host
  host.domElement.addEventListener('webglcontextlost',()=>{version++;pending.clear();for(const m of prepared.values())if(!m.isShaderMaterial)m.dispose();prepared.clear();target.dispose();material.dispose()})
 }
+// Link the buffer transfer pass before a first portrait arrives. All
+// geometry will still use the original material on the visible pass.
+export function primeTransfer(){
+ if(!renderer||renderer.getContext().isContextLost())return
+ const g=new T.PlaneGeometry(1,1)
+ // The first hand / duet frame uses Three's internal textured backdrop.
+ // Compile it while the cabin is boarding and the transfer pass is 1×1.
+ stage.background=neutral
+ try{transfer([{geo:g,first:0,count:6}])}
+ finally{stage.background=null;g.dispose()}
+}
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
 function transfer(items){
  const old=renderer.getRenderTarget()
@@ -61,7 +72,6 @@ function transfer(items){
 async function stageBuffers(model,signal){
  if(!renderer||!model||warmed.has(model))return
  const id=version
- prepareShaders(model)
  const work=[],maps=new Map(),geometries=new Set()
  model.traverse(o=>{
   if(!o.isMesh||o.userData.proxy)return
@@ -76,13 +86,16 @@ async function stageBuffers(model,signal){
  })
  work.sort((a,b)=>b.bytes-a.bytes)
  const textures=[...maps.values()]
- let at=0,limit=(slow?4:9)*1048576
+ let at=0,link=true,limit=(slow?4:9)*1048576
  while(at<work.length||textures.length){
   checkAbort(signal)
   await frame()
   checkAbort(signal)
   if(version!==id||renderer.getContext().isContextLost())return
+  // Keep the GL program work off the decoder's completion task. The
+  // first upload still uses exactly the same frame as before.
   const start=performance.now()
+  if(link){prepareShaders(model);link=false}
   if(textures.length){
    do{renderer.initTexture(textures.shift())}while(textures.length&&performance.now()-start<1.25)
    if(performance.now()-start>1.5)continue
@@ -139,16 +152,12 @@ export async function prepareWrapping(pack,alive,roots=[pack.bag,pack.card,pack.
  }
  if(!renderer)return
  const epoch=version,valid=()=>alive()&&version===epoch&&!renderer.getContext().isContextLost()
- const queued=[...pending]
  for(const [source,tex] of ink){
   if(!valid())return
   await frame()
   if(!valid())return
   try{renderer.initTexture(tex);printed.add(source)}catch{ /* regular draw can retry */ }
  }
- // Browsers may link asynchronously. Keep the unopened folds interactive
- // during this bounded wait, even on a phone without the extension.
- for(let n=0;n<4&&valid()&&queued.some(p=>pending.has(p));n++)await frame()
 }
 export function stageLighting(layer){handStage=layer}
 export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camera){
@@ -159,10 +168,13 @@ export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camer
   if(o.userData.proxy)return
   const m=o.material,g=o.geometry
   if(!m||Array.isArray(m))return
-  const skin=!!g?.attributes?.skinWeight
+  // The wind portrait receives its authored skeleton on the live
+  // copy. Its shared source already has the final joint attributes.
+  const skin=!!o.isSkinnedMesh||!!g?.attributes?.skinWeight
   const signature=[o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
    m.side,m.transparent,!!m.map,!!m.emissiveMap,!!m.alphaTest,m.vertexColors,g?.attributes?.color?.itemSize,
-   skin,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
+   m.envMap?.mapping,m.combine,!!m.bumpMap,!!m.normalMap,!!m.alphaMap,!!m.specularMap,
+   scene.id,skin,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
   if(prepared.has(signature))return
   const material=template(m)
   prepared.set(signature,material);keys.push(signature)

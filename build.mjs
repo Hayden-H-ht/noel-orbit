@@ -12,7 +12,7 @@ const localArt=[...boxes,...POP_MART_CATALOG.map(m=>m.preview)]
 const dataURI=file=>'data:'+(file.endsWith('.webp')?'image/webp':'image/jpeg')+';base64,'+fs.readFileSync(file).toString('base64')
 async function buildWorker(entry='pendant-worker.js'){
  const result=await build({entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
-  minify:true,write:false,legalComments:'inline'})
+  minify:true,charset:'utf8',write:false,legalComments:'inline'})
  return result.outputFiles[0].text
 }
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
@@ -45,7 +45,7 @@ function assets(offline,sidecars=false){
 }
 export async function bundle(file,offline=true,options={}){
  const {sidecars=false,...settings}=options
- const out=await build({entryPoints:[file],bundle:true,minify:true,format:'iife',plugins:[assets(offline,sidecars)],
+ const out=await build({entryPoints:[file],bundle:true,minify:true,charset:'utf8',format:'iife',plugins:[assets(offline,sidecars)],
    loader:{'.glb':'binary','.png':'dataurl','.jpg':'dataurl','.mp3':'dataurl','.webp':'dataurl'},
    write:false,legalComments:'inline',target:'es2022',...settings})
  return out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
@@ -96,20 +96,15 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  if(lib>=0){await library(process.argv[lib+1]);process.exit(0)}
  write('weave.js',await buildWorker())
  write('fabrics.js',await buildWorker('surface-worker.js'))
- // Give the bootstrap script a clear path on constrained connections.
- // As soon as it arrives, start the original maps before constructing
- // the scene. Texture decoding reuses the same CORS-mode fetches.
- const images=['earth4k.jpg','earth_lights_2048.png','moon2k.jpg']
- const hints=JSON.stringify(images.map(versioned))
- const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
- const code=preload+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
+ // Stream the original files once. Passing a Blob promise directly to
+ // shipTexture also avoids exhausting the preload cache on large 4K maps.
+ const images=['clouds4k.jpg','earth4k.jpg']
+ const queue=files=>'if(window.fetch){const jobs=window.noelMaps??=new Map();for(const path of '+JSON.stringify(files.map(versioned))+'){jobs.set(path,fetch(path,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null))}}'+String.fromCharCode(10)
+ const code=queue(images)+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
- // Stream large maps immediately. A deferred <link as="fetch"> body may
- // exceed the browser's preload buffer on a slow connection and download twice.
- const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("noel-first-frame",go,{once:true});setTimeout(go,12000)});window.noelAfterBoot=gate;window.noelSky={src,blob:gate}}</script>'
- const main=shell.replace('</head>',bootHint+cloudHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const main=shell.replace('<style>',bootHint+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

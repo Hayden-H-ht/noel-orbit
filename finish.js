@@ -1,9 +1,23 @@
 import {T,scene,camera} from './world.js'
+import {fabricPass} from './fabric-pass.js'
 export function pipeline(renderer,w,h){
  const hdr=renderer.extensions.has('EXT_color_buffer_float')
  const touch=globalThis.matchMedia?.('(pointer:coarse)')?.matches
  // Keep the original full-resolution multisampling on the foreground.
- const target=new T.WebGLRenderTarget(w,h,{samples:hdr?Math.min(4,renderer.capabilities.maxSamples):0,depthTexture:new T.DepthTexture(w,h),type:hdr?T.HalfFloatType:T.UnsignedByteType})
+ const format={samples:hdr?Math.min(4,renderer.capabilities.maxSamples):0,type:hdr?T.HalfFloatType:T.UnsignedByteType}
+ const target=new T.WebGLRenderTarget(w,h,{...format,depthTexture:new T.DepthTexture(w,h)})
+ const pins=new Set()
+ let fabric
+ function startFabrics(view){
+  if(touch)return
+  fabric=fabricPass(renderer,view(),format,pins)
+  return fabric.start()
+ }
+ function idleFabrics(view,busy){
+  if(!touch||fabric||busy())return
+  fabric=fabricPass(renderer,view(),format,pins)
+  fabric.idle(busy)
+ }
  const quad=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const shader=new T.ShaderMaterial({uniforms:{colorTex:{value:target.texture},roomMap:{value:null},depthTex:{value:target.depthTexture},adapt:{value:0},nearLayer:{value:0},pixel:{value:new T.Vector2(1/w,1/h)}},
  vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -116,7 +130,28 @@ export function pipeline(renderer,w,h){
   let room
   try{
    renderer.setRenderTarget(target)
-   room=renderer.compileAsync(scene,camera)
+   // Repeated trim, parcels and ornaments share materials. One example
+   // per material and geometry layout is enough to start the GL links.
+   // The temporary list is read only and never reparents the objects.
+   const pass=new T.Group(),seen=new Map()
+   scene.traverse(o=>{
+    if(!o.material||!o.geometry)return
+    const materials=Array.isArray(o.material)?o.material:[o.material]
+    const g=o.geometry
+    const key=[o.type,!!o.isInstancedMesh,g.attributes.color?.itemSize,
+      !!g.attributes.tangent,g.morphAttributes.position?.length].join()
+    for(const m of materials){
+     if(!m||m.visible===false)continue
+     let layouts=seen.get(m)
+     if(!layouts){layouts=new Set();seen.set(m,layouts)}
+     if(layouts.has(key))continue
+     layouts.add(key)
+     if(o.material===m&&!o.children.length)pass.children.push(o)
+     else pass.add(o.isSprite?new T.Sprite(m):o.isPoints?new T.Points(g,m):
+      o.isSkinnedMesh?new T.SkinnedMesh(g,m):new T.Mesh(g,m))
+    }
+   })
+   room=renderer.compileAsync(pass,camera,scene)
   }finally{renderer.setRenderTarget(previous)}
   return Promise.all([room,renderer.compileAsync(quad,flat)])
  }
@@ -133,6 +168,9 @@ export function pipeline(renderer,w,h){
  // removes its disposal callbacks and can upload the same live CPU data
  // again after restoration, including skeletons and high detail geometry.
  function contextLost(...stages){
+  fabric?.release();fabric=null
+  for(const m of pins)m.dispose()
+  pins.clear()
   discard()
   target.dispose()
   const resources=new Set()
@@ -153,7 +191,7 @@ export function pipeline(renderer,w,h){
   })
   for(const item of resources)item.dispose()
  }
- return {warm,prime,contextLost,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false){
+ return {warm,prime,contextLost,startFabrics,idleFabrics,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false){
  shader.uniforms.adapt.value=adapt
  const combined=drawRoom(layer,time,refresh)
  if(layer&&!combined){
