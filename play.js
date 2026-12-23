@@ -257,8 +257,31 @@ async function main(){
  if(document.fullscreenElement)document.exitFullscreen()
  else document.documentElement.requestFullscreen().catch(()=>notify('当前窗口无法进入全屏'))
  }
- function help(){if(flight)return;release();clear();$('help').showModal()}
- $('ok').onclick=()=>$('help').close()
+ function help(){
+  if(flight)return
+  release();clear()
+  const target=trackSeries>=0?trackSeries:game.friend.pendant?Number(game.friend.pendant.id.slice(0,2))-1:-1
+  // Share just the series. Inventory, IDs, custom cards and local paths stay private.
+  const url=new URL('https://hayden-h-ht.github.io/noel-orbit/')
+  if(target>=0)url.searchParams.set('boxes',target+1)
+  $('inviteUrl').value=url.href
+  $('inviteUrl').hidden=true
+  $('inviteHint').textContent=target>=0?'和朋友一起找「'+packages[target].popSeriesName+'」的纸盒。':'把星夜号发给朋友，各自保存收集进度。'
+  $('invite').textContent=target>=0?'复制本系列网址':'复制网址'
+  $('help').showModal()
+  $('help').scrollTop=0
+ }
+ $('invite').onclick=async()=>{
+  const field=$('inviteUrl')
+  try{
+   await navigator.clipboard.writeText(field.value)
+   $('inviteHint').textContent='网址已复制。朋友可以直接玩完整版。'
+  }catch{
+   $('inviteHint').textContent='请长按下方网址或按 Ctrl+C 复制。'
+   field.hidden=false;field.focus();field.select()
+  }
+ }
+ $('helpClose').onclick=$('ok').onclick=()=>$('help').close()
  $('guide').onclick=help;$('reset').onclick=()=>{if(out||flight)return;home(true);notify('礼盒已重新装好')}
  $('tour').onclick=tour;$('auto').onclick=stop;$('exit').onclick=()=>out?motion.set(0,0,0):locate();$('gravity').onclick=toggle
  $('sound').onclick=()=>{preference=true;sound()};$('full').onclick=fullscreen
@@ -502,4 +525,12 @@ async function main(){
  if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,6)|0)
  requestAnimationFrame(tick)
 }
-main().catch(e=>{console.error(e);$('boot').querySelector('a').hidden=false;$('boot').querySelector('small').hidden=true;$('boot').querySelector('span').textContent='无法载入 3D 场景，请在启用硬件加速的 Chrome 或 Edge 中打开。'})
+main().catch(e=>{
+ console.error(e)
+ const boot=$('boot')
+ boot.dataset.error='1'
+ boot.querySelector('a').hidden=false
+ boot.querySelector('small').hidden=true
+ $('boarding').hidden=true
+ boot.querySelector('span').textContent=e.boarding?'船舱资源尚未加载完成，请检查网络后再试。':'无法载入 3D 场景，请在启用硬件加速的 Chrome 或 Edge 中打开。'
+})

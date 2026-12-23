@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sceneBytes} from './model-bytes.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import verge from './wind/1.glb'
@@ -24,7 +25,7 @@ export function prepareWind(){
  if(job)return job
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  job=Promise.all(bytes.map(async(data,i)=>{
-  const {scene}=await loader.parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')
+  const {scene}=await loader.parseAsync(await sceneBytes(data),'')
   const bb=new T.Box3().setFromObject(scene,true)
   const height=bb.max.y-bb.min.y
   if(!Number.isFinite(height)||height<=0)throw Error('无法读取 '+styles[i][0])

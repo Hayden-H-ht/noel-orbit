@@ -41,6 +41,10 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .5s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
 #boot small{font-size:11px;letter-spacing:.1em;opacity:.72;line-height:1.8;margin:11px auto 0}
+#boarding{width:190px;max-width:65vw;height:4px;appearance:none;border:0;background:#ddbe8826;color:#ffe2a0;border-radius:5px;overflow:hidden;margin:15px auto 0}
+#boarding::-webkit-progress-bar{background:transparent}
+#boarding::-webkit-progress-value{background:#ffe2a0;transition:width .17s}
+#boarding::-moz-progress-bar{background:#ffe2a0}
 #boot span{line-height:1.6;max-width:min(85vw,450px);margin:auto}
 #boot a{color:#ffedce;letter-spacing:.12em;margin-top:16px}
 @media(prefers-reduced-motion:reduce){#boot svg{animation:none}}
@@ -75,6 +79,14 @@ dialog strong{color:var(--gold)}
 .aiming .hints{display:none}
 #help{width:min(470px,94vw);max-height:88dvh;touch-action:pan-y}
 #help p{margin:10px 0;font-size:13px}
+#help .guideTitle{display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:14px}
+#help .guideTitle h2{font-size:clamp(16px,4.8vw,20px);margin:0;letter-spacing:.12em}
+#helpClose{width:34px;height:34px;flex-shrink:0;margin:0;padding:0;border:1px solid #ffeac433;background:#fff6e40c;color:var(--gold);font:21px/1 Arial}
+#helpClose:hover{background:#fff1c22a}
+#invitation{display:flex;align-items:center;flex-wrap:wrap;gap:7px 12px;margin:0 0 15px;padding:12px 0;border-block:1px solid #ffe4b524}
+#invitation span{font-size:12px;line-height:1.65;color:#ffe8c2;flex:1 1 134px}
+#invite{margin:0;font-size:12px;width:auto;padding:0 15px;height:34px;white-space:nowrap}
+#inviteUrl{width:100%;flex-basis:100%;user-select:all;touch-action:auto;color:#fff4de;background:#ffffff10;font:12px/1.6 monospace;border:1px solid #ffdfa14a;border-radius:6px;padding:6px}
 #help label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--gold);margin-top:14px}
 input,select{accent-color:var(--gold);width:56%;cursor:pointer}
 select{padding:6px 9px;color:white;background:#3a2c2b;border:var(--border);border-radius:8px}
@@ -498,6 +510,18 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  #palReturn,#palDetail{font-size:11px;line-height:1;height:23px;padding:5px 10px}
 }
 </style>
+<link rel="preload" as="script" href="flight.js?v=0e8ab7741d60" fetchpriority="high">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/01.jpg?v=a7bdcc76ee8e">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/02.jpg?v=9e9f6c363ae9">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/03.jpg?v=e771835f0d25">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/04.jpg?v=f29b459e75ea">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/05.jpg?v=a908b9959a90">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/06.jpg?v=775bbc8b818f">
+<link rel="preload" as="image" crossorigin="anonymous" href="packaging/07.jpg?v=bcbfed09f968">
+<link rel="preload" as="image" crossorigin="anonymous" href="earth4k.jpg?v=d9ba4fbe4d37">
+<link rel="preload" as="image" crossorigin="anonymous" href="earth_lights_2048.png?v=0564fa57f5fa">
+<link rel="preload" as="image" crossorigin="anonymous" href="clouds4k.jpg?v=13a463646710">
+<link rel="preload" as="image" crossorigin="anonymous" href="moon2k.jpg?v=2764ba6535ea">
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0"><defs>
@@ -561,7 +585,13 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 </div>
 <div class="bar"><span id="poolNote"></span><button id="refill">补充礼盒</button></div>
 </dialog>
-<dialog id="help"><h2>圣诞夜 · 舱内指南</h2>
+<dialog id="help" aria-labelledby="guideTitle">
+<div class="guideTitle"><h2 id="guideTitle">圣诞夜 · 舱内指南</h2><button id="helpClose" aria-label="关闭指南">×</button></div>
+<div id="invitation">
+ <span id="inviteHint" aria-live="polite">把星夜号发给朋友，各自保存收集进度。</span>
+ <button type="button" id="invite">复制网址</button>
+ <input id="inviteUrl" type="text" readonly hidden aria-label="星夜号网址">
+</div>
 <p><strong>四处走走</strong>　按 WASD 移动，空格跳跃。按 L 或右键开启鼠标跟随，对准物体后左键互动，Esc 退出。滚轮缩放。也可拖动环视，触屏用左下摇杆。</p>
 <p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」，床边柜最下层 6 个盲盒只出「风止之处」。点「找盲盒」或按 X，看舱内七个 POP MART 纸盒。点盒身捧近，拖动查看包装，轻点撕封。每盒只出本系列的挂件和角色卡。取出后拖动旋转，滚轮或双指缩放，点「一起玩」或按 I 和它做游戏。按 T 抛出，Esc 轻放。按 B 查看图鉴、概率和伙伴，顶部数字显示全图鉴还差多少款。点击玩偶可捧起、旋转、抛出，点卡片可翻面并导入自己持有的原卡照片。点「补充礼盒」可补满可抽取的盒子。拉开抽屉，可取出手办或品尝糖果。掀开被子，点躺着的小熊。</p>
 <p><strong>和它玩</strong>　点击玩偶捧起，或从图鉴选「和它玩」。V 召回伙伴。拖头摸摸，拖身体转身。按 1 摸头、2 喂最爱、3 表演、4 合演、5 拍照、6 轻放。点喂食可选口味，与抽屉共用库存。</p>
@@ -595,8 +625,8 @@ body:has(#rescue:not([hidden])) .hints{display:none}
   </div>
  </div>
 </section>
-<div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=93e4e089961a" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
+<script src="flight.js?v=0e8ab7741d60" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--

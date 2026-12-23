@@ -85,7 +85,29 @@ export const shiny=color=>mat(color,{specular:0xfff8ee,shininess:90,envMap:env,c
 export const candy=shiny(0xe20824),brass=shiny(0xffab1d),teal=shiny(0x087779)
 export function point(p,c,i,d,...xyz){return add(p,new T.PointLight(c,i,d,1.65),...xyz)}
 export const ready=[]
-const load=url=>{let resolve;ready.push(new Promise(r=>resolve=r));let tex=new T.TextureLoader().load(url,resolve,undefined,resolve);tex.anisotropy=8;return tex}
+// Keep the very same map bound while a transient image request retries.
+export function shipTexture(url){
+ const tex=new T.Texture()
+ tex.anisotropy=8
+ const image=new T.ImageLoader()
+ const transfer=new Promise((resolve,reject)=>{
+  function fetchImage(attempt=0){
+   const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:url
+   image.load(target,bitmap=>{
+    tex.image=bitmap;tex.needsUpdate=true;resolve()
+   },undefined,()=>{
+    if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
+    else reject(Object.assign(Error('船舱图片加载失败'),{boarding:true}))
+   })
+  }
+  fetchImage()
+ })
+ // A failed request can settle before the renderer has finished setting up.
+ transfer.catch(()=>{})
+ ready.push(transfer)
+ return tex
+}
+const load=shipTexture
 export function cosmos(){
  scene.background=new T.Color(0x030713)
  const stars=group(scene)

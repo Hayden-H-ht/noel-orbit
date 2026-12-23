@@ -1,6 +1,6 @@
 // One unit is the width of the carton. The seven photo quadrilaterals are
 // measured on the individual boxes in pp.2–8, not the multi-box counter display.
-import {T,PI,group,box,plane,mat,texture,mesh,combine,ready,smooth} from './world.js'
+import {T,PI,group,box,plane,mat,texture,mesh,combine,shipTexture,smooth} from './world.js'
 import {pictures} from 'noel:assets'
 import {POP_MART_SERIES} from './pop-catalog.js'
 
@@ -44,11 +44,8 @@ const adhesive=mat(0xf5e6c8,{specular:0xb99861,transparent:true,opacity:.69,dept
 const shots=[]
 export function boxPhoto(s){
  return shots[s]??=(()=>{
-  let finish
-  ready.push(new Promise(resolve=>{finish=resolve}))
-  const map=new T.TextureLoader().load(pictures['packaging/0'+(s+1)+'.jpg'],finish,undefined,finish)
+  const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'])
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=8
   return mat(0xffffff,{map,specular:0x151414,shininess:16,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16})
  })()
 }

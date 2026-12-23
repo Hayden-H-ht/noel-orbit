@@ -42,12 +42,12 @@ export async function unzip(data){
   throw Error('网格数据不完整')
  return data
 }
-export async function readMesh(item,key,signal,progress){
+export async function readMesh(item,key,signal,progress,cache='default'){
  signal?.throwIfAborted()
  let data
  if(localLibrary)data=await sidecar(key,signal)
  else{
-  const res=await fetch(item.file+'?v='+item.sha256.slice(0,12),{signal})
+  const res=await fetch(item.file+'?v='+item.sha256.slice(0,12),{signal,cache})
   if(!res.ok)throw Error('无法读取 '+item.file+' ('+res.status+')')
   if(progress&&res.body){
    const reader=res.body.getReader(),packets=[]
@@ -74,4 +74,44 @@ export async function readMesh(item,key,signal,progress){
  data=await unzip(data)
  signal?.throwIfAborted()
  return data
+}
+
+// Aggregate bytes so progress does not jump forward as small files finish.
+const scenes=new Map()
+function boarding(){
+ const root=document.getElementById('boot'),meter=document.getElementById('boarding')
+ if(!root||!meter||root.hidden||root.dataset.error)return
+ let full=0,loaded=0
+ for(const [item,k] of scenes){full+=item.bytes;loaded+=item.bytes*k}
+ const percent=Math.min(100,Math.floor(100*loaded/full))
+ meter.hidden=false
+ if(!meter.hidden&&meter.value===percent&&percent>0)return
+ meter.value=percent
+ root.querySelector('span').textContent=percent===100?'正在点亮圣诞树':'正在准备船舱'
+ root.querySelector('small').textContent=percent===100?'星夜号　·　完整版':'完整版　·　'+percent+'%'
+}
+export async function sceneBytes(item){
+ if(ArrayBuffer.isView(item))return item.buffer.slice(item.byteOffset,item.byteOffset+item.byteLength)
+ scenes.set(item,0)
+ for(let attempt=0;attempt<3;attempt++){
+  const timeout=new AbortController()
+  let timer
+  const reset=()=>{
+   clearTimeout(timer)
+   timer=setTimeout(()=>timeout.abort(),45000)
+  }
+  reset()
+  try{
+   const bytes=await readMesh(item,'',timeout.signal,n=>{
+    reset()
+    scenes.set(item,Math.max(scenes.get(item),n))
+    boarding()
+   },attempt?'reload':'force-cache')
+   scenes.set(item,1);boarding();return bytes
+  }catch(err){
+   clearTimeout(timer)
+   if(attempt===2)throw Object.assign(Error('无法下载船舱模型 '+item.file,{cause:err}),{boarding:true})
+   await new Promise(resolve=>setTimeout(resolve,550*(attempt+1)))
+  }finally{clearTimeout(timer)}
+ }
 }

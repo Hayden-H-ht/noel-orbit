@@ -20,6 +20,13 @@ function assets(offline,sidecars=false){
    return {contents:imports+'\nexport const online='+String(!offline&&!sidecars)+', localLibrary='+String(sidecars)+', pictures='+JSON.stringify(urls)+', inline={'+lookup+'}',resolveDir:process.cwd()}
   })
   if(!offline){
+   // Read the original scene files in parallel with the cabin textures.
+   // Offline builds still embed them and never depend on a local fetch.
+   api.onLoad({filter:/\.glb$/},({path:file})=>{
+    const bytes=fs.readFileSync(file)
+    const meta={file:path.relative(process.cwd(),file).replaceAll('\\','/'),bytes:bytes.length,sha256:digest(bytes)}
+    return {contents:'export default '+JSON.stringify(meta)}
+   })
    // Large planet maps and the music keep their own browser cache.
    api.onLoad({filter:/\.(mp3|webp|jpg|png)$/},({path:file})=>{
     const ref=path.relative(process.cwd(),file).replaceAll('\\','/')+'?v='+digest(fs.readFileSync(file)).slice(0,12)
@@ -82,7 +89,10 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const code=await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
- const main=shell.replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','clouds4k.jpg','moon2k.jpg']
+ const hints=['<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">',
+   ...images.map(f=>'<link rel="preload" as="image" crossorigin="anonymous" href="'+f+'?v='+digest(fs.readFileSync(f)).slice(0,12)+'">')].join('\n')
+ const main=shell.replace('</head>',hints+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

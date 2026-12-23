@@ -1,5 +1,6 @@
 // Stocking toys have their own assets. Never allocate an album ID or draw a gift.
 import * as T from 'three'
+import {sceneBytes} from './model-bytes.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {detailSlot} from './closeup.js'
@@ -20,7 +21,7 @@ export function prepareStockings(){
  if(job)return job
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  return job=Promise.all(bytes.map(async(raw,i)=>{
-  const {scene}=await loader.parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),'')
+  const {scene}=await loader.parseAsync(await sceneBytes(raw),'')
   const b=new T.Box3().setFromObject(scene,true),size=b.getSize(new T.Vector3())
   if(!Number.isFinite(size.y)||size.y<.05||size.y>.35)throw Error('Invalid stocking model '+i)
   const scale=Math.min((i===6?.833:.58)/size.y,(i===6?.84:.659)/Math.max(size.x,size.z))

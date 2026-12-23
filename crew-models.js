@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sceneBytes} from './model-bytes.js'
 import {jointFor,fibreFor} from './joints.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -108,7 +109,7 @@ export function prepareCrew(){
  if(!ready){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   ready=Promise.all(data.map(async(b,i)=>{
-   const {scene}=await loader.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'')
+   const {scene}=await loader.parseAsync(await sceneBytes(b),'')
    stock[i]=makeCrewModel(scene,i===17?0:Math.min(i,15))
    if(i===17)stock[i].userData.flower=true
   }))
