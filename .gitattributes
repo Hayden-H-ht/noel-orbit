@@ -1,0 +1,10 @@
+*.glb binary
+*.glb.gz binary
+*.pdf binary
+*.webp binary
+*.png binary
+*.jpg binary
+*.mp3 binary
+flight.js text eol=lf
+index.html text eol=lf
+*.mjs text eol=lf
