@@ -7,36 +7,17 @@ import {POP_MART_CATALOG} from './pop-catalog.js'
 const digest=data=>createHash('sha256').update(data).digest('hex')
 const shell=fs.readFileSync('shell.html','utf8')
 const cabin=JSON.parse(fs.readFileSync('cabin-detail.json','utf8'))
-const boxes=Array.from({length:7},(_,i)=>'packaging/0'+(i+1)+'.jpg')
+const boxes=Array.from({length:8},(_,i)=>'packaging/0'+(i+1)+'.jpg')
 const localArt=[...boxes,...POP_MART_CATALOG.map(m=>m.preview)]
 const dataURI=file=>'data:'+(file.endsWith('.webp')?'image/webp':'image/jpeg')+';base64,'+fs.readFileSync(file).toString('base64')
-// Spark's worker runtime is used by traditional gift bursts only. Make it
-// share the existing Three namespace, including WebGL classes and caches.
 async function buildWorker(entry='pendant-worker.js'){
  const result=await build({entryPoints:[entry],bundle:true,format:'iife',target:'es2022',
   minify:true,write:false,legalComments:'inline'})
  return result.outputFiles[0].text
 }
-async function buildBurst(){
- const result=await build({bundle:true,format:'iife',globalName:'fireworksModule',
-  minify:true,target:'es2022',write:false,legalComments:'inline',
-  stdin:{contents:"export {SparkRenderer,SplatMesh} from '@sparkjsdev/spark'",resolveDir:process.cwd()},
-  plugins:[{name:'share-three',setup(api){
-   api.onResolve({filter:/^three$/},()=>({path:'host',namespace:'noel-three'}))
-   api.onLoad({filter:/.*/,namespace:'noel-three'},()=>({contents:'module.exports=hostThree'}))
-  }}]})
- return 'export function setup(hostThree){'+result.outputFiles[0].text+'\nreturn fireworksModule}\n'
-}
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
 function assets(offline,sidecars=false){
  return {name:'noel-assets',setup(api){
-  api.onResolve({filter:/^noel:burst$/},()=>({path:'burst',namespace:'optional'}))
-  api.onLoad({filter:/.*/,namespace:'optional'},()=>({
-   contents:offline?
-    "import {SparkRenderer,SplatMesh} from '@sparkjsdev/spark'; export const loadBurst=async()=>({SparkRenderer,SplatMesh})":
-    "const url='./"+versioned('starburst.js')+"';export const loadBurst=async(T,attempt)=>{const m=await import(attempt?url+'&attempt='+attempt:url);return m.setup(T)}",
-   resolveDir:process.cwd()
-  }))
   api.onResolve({filter:/^noel:assets$/},()=>({path:'noel:assets',namespace:'noel'}))
   api.onLoad({filter:/.*/,namespace:'noel'},()=>{
    const surfaces=offline?'':versioned('fabrics.js')
@@ -113,20 +94,21 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  verify()
  const lib=process.argv.indexOf('--library')
  if(lib>=0){await library(process.argv[lib+1]);process.exit(0)}
- write('starburst.js',await buildBurst())
  write('weave.js',await buildWorker())
  write('fabrics.js',await buildWorker('surface-worker.js'))
  // Give the bootstrap script a clear path on constrained connections.
  // As soon as it arrives, start the original maps before constructing
- // the scene. The image loader reuses the same CORS-mode requests.
+ // the scene. Texture decoding reuses the same CORS-mode fetches.
  const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','moon2k.jpg']
  const hints=JSON.stringify(images.map(versioned))
- const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="image";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
+ const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
  const code=preload+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
- const cloudHint='<link rel="preload" as="image" crossorigin="anonymous" fetchpriority="low" href="'+versioned('clouds4k.jpg')+'">'
+ // Stream large maps immediately. A deferred <link as="fetch"> body may
+ // exceed the browser's preload buffer on a slow connection and download twice.
+ const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';window.noelSky={src,blob:fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null)}}</script>'
  const main=shell.replace('</head>',bootHint+cloudHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.

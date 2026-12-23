@@ -5,8 +5,12 @@ import {rigPendant,poseHeld,releaseRig} from './pop-rig.js'
 import {pendantActor} from './pop-actor.js'
 import {pendantAct} from './pop-acts.js'
 import {cardArt,showCard,cardOpen} from './card-library.js'
-import {openLid,resetPopBox} from './carton.js'
-import {packContents} from './pouch.js'
+import {cabinCard,cabinModel,cabinFaces,setGift,restoreGift,giftRibbon,liftGift} from './cabin-box.js'
+import {openLid,resetPopBox,tearCarton} from './carton.js'
+import {stageLighting,prepareShaders,prepareWrapping} from './upload.js'
+import {showLoop} from './wind-rig.js'
+import {wishes} from './crew-effects.js'
+import {packContents,preparePouch} from './pouch.js'
 
 const $=id=>document.getElementById(id)
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -27,7 +31,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const offFile=!automatic
 // A hand layer shares the ship's framebuffer. We transfer the selected physical
 // package intact and return its very same pendant to cabin physics on release.
-export function makeHands({play,acquire,drop,record,friend}){
+export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,revealLegacy}){
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(2*Math.atan(1/4)*180/PI,1,.01,50)
  camera.position.z=4;camera.lookAt(0,0,0)
  const shade=lit(0x100d1c,{transparent:true,opacity:0,depthWrite:false})
@@ -37,31 +41,31 @@ export function makeHands({play,acquire,drop,record,friend}){
  for(const [c,p,i] of [[0xfff6ec,[-3.16,4,5.1],2.12],[0xeceeff,[3,1,3.2],.72],[0xffe6b8,[.7,2.3,-3],2.55]]){
   const light=new T.DirectionalLight(c,i);light.position.set(...p);scene.add(light)
  }
- const ui=$('inHand'),main=$('tearOpen'),file=$('meshFile'),status=$('handStatus')
- const socket=group(scene),ray=new T.Raycaster()
+ stageLighting({scene,camera})
+ const ui=$('inHand'),main=$('ripGuide'),file=$('meshFile'),status=$('handStatus')
+ const socket=group(scene),ray=new T.Raycaster(),greeting=wishes(scene,true)
  let live=null,aspect=1,pointer=null
  function resize(w,h){
   aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix()
  }
  function activate(entry,p=null){
-  const a=live={entry,p,age:0,time:0,phase:p?'fetching':'held',caught:false,auto:true,
+  const a=live={entry,p,age:0,time:0,phase:p?'fetching':'held',caught:false,pull:0,side:0,
     tilt:.07,yaw:-.257,saved:false,hardware:true,accessory:true,props:true,door:0,inside:0,storage:0,
     zoom:1,request:null,moving:false,manual:false,activeTime:0,turnV:0,nodV:0,playing:false,progress:0,retries:0}
   document.body.classList.add('unboxing')
   ui.hidden=false;ui.dataset.step=a.phase
   $('hover').hidden=true;$('toast').style.opacity=0
   $('handSeries').textContent=entry.series
-  $('handTitle').textContent=p?'拆开盲盒':entry.cn
+  $('handTitle').textContent=p?(entry.star?'解开丝带':'撕开纸盒'):entry.cn
   $('handItems').hidden=true;$('handTools').hidden=true
-  $('handStamp').textContent='0'+entry.id.slice(1,2)+'   /   07'
+  $('handStamp').textContent=entry.id.slice(0,2)+'   /   09'
   $('handStamp').dataset.rare='false'
   $('handItems').textContent=''
   $('handQuality').textContent=''
   $('handQuality').classList.remove('hi')
   $('handClose').title=p?'放回原处':'轻放回舱'
   $('handClose').setAttribute('aria-label',$('handClose').title)
-  main.hidden=!p;main.disabled=!!p
-  main.textContent='正在捧起…'
+  main.hidden=!p;main.style.setProperty('--progress','0%')
   status.textContent=p?'拖动可以转动盒身':'拖动旋转，滚轮或双指缩放'
   window.dispatchEvent(new Event('noel-hand-open'))
   return a
@@ -69,27 +73,34 @@ export function makeHands({play,acquire,drop,record,friend}){
  function phase(a,name){a.phase=name;ui.dataset.step=name}
  function showProgress(a){
   if(live!==a)return
-  $('handQuality').textContent=a.hi?'2,000,000 面':a.request?'200 万面 · '+(a.progress>=.98?'正在解码':Math.floor(100*a.progress)+'%'):a.error?'高清暂未载入':offFile?'舱内网格':'正在准备…'
+  const d=a.cabin?.detail
+  const q=d?(d.ready?'2,500,000 面':d.loading?('250 万面 · '+(d.progress>=.98?'整理绒毛':Math.floor(d.progress*100)+'%')):automatic?'高清暂未载入':'舱内网格'):a.hi?'2,500,000 面':a.request?'250 万面 · '+(a.progress>=.98?'正在解码':Math.floor(100*a.progress)+'%'):a.error?'高清暂未载入':offFile?'舱内网格':'正在准备…'
+  const quality=$('handQuality')
+  if(quality.textContent!==q){
+   quality.textContent=q
+   quality.classList.toggle('hi',!!(a.hi||d?.ready))
+   if(d)$('handDetail').hidden=d.loading||d.ready||!automatic
+  }
  }
  function labels(a){
   const id=a.entry.id,detail=$('handDetail')
   $('handExtra').hidden=!extraNames[id]
   $('handExtra').textContent=extraNames[id]?.[id==='02-10'?a.storage:a.accessory?0:1]||''
   $('handExtra').disabled=!!a.stowing
-  $('handLoop').textContent=a.hardware?'隐藏挂绳':'显示挂绳'
-  $('handLoop').hidden=['02-11','01-05'].includes(id)&&!a.accessory
+  $('handLoop').textContent=(a.hardware?'隐藏':'显示')+(a.entry.wind?'挂环':'挂绳')
+  $('handLoop').hidden=!!a.entry.star||['02-11','01-05'].includes(id)&&!a.accessory
   $('handProps').hidden=!a.pack
   $('handProps').textContent=a.props?'收起包装':'展开包装'
   $('handProps').setAttribute('aria-pressed',String(a.props))
   const useFile=offFile||(localLibrary&&a.needFile)
-  detail.hidden=!!(a.hi||a.request)||automatic&&!a.error
-  detail.textContent=useFile?'载入 200 万面':'重试高清'
+  detail.hidden=a.cabin?!!(a.cabin.detail.loading||a.cabin.detail.ready||!automatic):!!(a.hi||a.request)||automatic&&!a.error
+  detail.textContent=useFile?'载入 250 万面':'重试高清'
   detail.disabled=!!a.request
-  detail.title=useFile?'选择 detail/'+id+'.glb.gz 或对应的原模 GLB':'重新载入 '+a.entry.cn+' 的 200 万面网格'
-  $('handPlay').title='摸摸头、喂食、'+pendantAct(a.entry)[0]+'、合演、合影或捉迷藏'
+  detail.title=useFile?'选择 detail/'+id+'.glb.gz 或对应的原模 GLB':'重新载入 '+a.entry.cn+' 的 250 万面网格'
+  $('handPlay').title='摸摸头、喂食、'+(a.cabin?'表演':pendantAct(a.entry)[0])+'、合演、合影或捉迷藏'
   $('handPlay').disabled=!!a.stowing
   showProgress(a)
-  $('handQuality').classList.toggle('hi',!!a.hi)
+  $('handQuality').classList.toggle('hi',!!(a.hi||a.cabin?.detail.ready))
   $('handItems').hidden=!a.props
   if(a.pack)for(const o of [a.p.carton,a.pack.bag,a.pack.card,a.pack.packet]){
    o.visible=a.props&&(o!==a.pack.packet||contentsOf(a.entry).sachet)
@@ -102,60 +113,86 @@ export function makeHands({play,acquire,drop,record,friend}){
   const stamp=$('handStamp')
   stamp.textContent=(entry.type===2?'隐藏款  ·  ':'')+entry.id
   stamp.dataset.rare=String(entry.type===2)
-  $('handItems').textContent=[details.pouch,'角色卡',details.sachet?'防护小包':'',details.parts].filter(Boolean).join('  ·  ')
+  $('handItems').textContent=[details.pouch,details.card||'角色卡',details.sachet?'防护小包':'',details.parts].filter(Boolean).join('  ·  ')
   $('handTools').hidden=false
   $('handClose').title='轻放回舱';$('handClose').setAttribute('aria-label','轻放回舱')
   main.hidden=true
-  a.found=result?(result.fresh?'新发现':'已收集 × '+result.count)+'   ·   '+(result.remaining?'七系列还差 '+result.remaining+' 款':'七系列已集齐'):''
+  const family=a.entry.legacyId==null?'七系列':a.entry.series
+  a.found=result?(result.fresh?'新发现':'已收集 × '+result.count)+'   ·   '+(result.remaining?family+'还差 '+result.remaining+' 款':family+'已集齐'):''
   status.textContent=a.found||'拖动旋转，滚轮或双指缩放'
   labels(a)
  }
+ function instruction(a){
+  const bag=a.phase==='bag',cord=bag&&contentsOf(a.entry).cord
+  main.hidden=false
+  $('handTitle').textContent=bag?(cord?'松开抽绳':'撕开内袋'):a.entry.star?'解开丝带':'撕开纸盒'
+  status.textContent=bag?(cord?'横向拉开袋口的抽绳':'沿袋口横向滑动撕开'):a.entry.star?'横向拉开蝴蝶结':'沿封条横向滑动撕开'
+  main.style.setProperty('--progress','0%')
+  main.dataset.side='1';main.setAttribute('aria-valuenow','0')
+  ui.dataset.tug='false'
+ }
  async function prepare(a){
+  if(a.preparing)return
+  a.preparing=true
   try{
-   phase(a,'fetching');main.disabled=true;main.textContent='正在捧起…'
-   const entry=a.entry,p=a.p
-   const contents=Promise.all([loadPopModel(entry),portrait(entry)])
-   // Start the selected mesh alongside the scene model and card. Both
-   // completion orders attach the same model to exactly one cradle.
-   if(automatic)requestDetail(a)
-   const [model,icon]=await contents
+   const entry=a.entry,p=a.p,legacy=entry.legacyId!=null
+   a.pull=0;a.side=0;a.time=0;a.yaw=-.24;a.tilt=.055
+   phase(a,'sealed');instruction(a)
+   if(entry.star){
+    giftRibbon(p,0,1);greeting.warm()
+    prepareShaders(scene)
+   }
+   else{openLid(p,0);tearCarton(p,0)}
+   const fabric=preparePouch(entry)
+   const faces=legacy?cabinFaces(a):portrait(entry).then(async icon=>{
+    a.icon=icon
+    const desc=cardData(entry,icon)
+    return Promise.all([cardArt(desc),cardArt(desc,'back')])
+   })
+   const item=legacy?cabinModel(a,()=>live===a):loadPopModel(entry)
+   if(automatic&&!legacy)requestDetail(a)
+   const [model,art,cloth]=await Promise.all([item,faces,fabric])
    if(live!==a)return
-   const desc=cardData(entry,icon)
-   const faces=await Promise.all([cardArt(desc),cardArt(desc,'back')])
+   const pack=a.pack=packContents(entry,model,art,cloth)
+   await prepareWrapping(pack,()=>live===a)
    if(live!==a)return
-   const pack=a.pack=packContents(entry,model,faces)
-   a.icon=icon
    if(a.hi)putInside(a)
-   else if(automatic&&!a.request&&!a.retryTimer)requestDetail(a)
-   // These are placed between the side walls, beneath the two retaining flaps.
+   else if(!legacy&&automatic&&!a.request&&!a.retryTimer)requestDetail(a)
    p.wrap.add(pack.bag,pack.card,pack.packet)
    pack.bag.position.set(0,p.boxHeight*.49,.025)
+   pack.bag.scale.setScalar(entry.star?.559:1)
    pack.card.position.set(.035,p.boxHeight*.42,-p.boxDepth*.43)
    pack.card.rotation.y=PI
    pack.packet.position.set(-.249,.176,p.boxDepth*.433)
-   phase(a,'sealed');a.loaded=a.age
-   main.disabled=false;main.textContent='撕开纸盒'
-   status.textContent='拖动看盒身，轻点拆开'
+   if(a.phase==='unfold')status.textContent='正在取出内袋'
   }catch(error){
    if(live!==a)return
-   // Keep a completed detail mesh for this exact reservation. Stop
-   // incomplete downloads and backoff timers until the player retries.
+   a.unpin?.();a.cabin?.dispose();a.cabin=null
    a.request?.abort();a.request=null
    clearTimeout(a.retryTimer);a.retryTimer=null
    a.retries=0;a.error=false
-   phase(a,'failed');main.disabled=false;main.textContent='重新载入'
-   status.textContent='盒子还在，图鉴未变。请检查网络后重试。'
+   phase(a,'failed');main.hidden=true
+   $('handTitle').textContent='礼物已保留'
+   status.textContent='暂未载入，点盒身重试。图鉴未变。'
    console.warn('Cannot unwrap '+a.p.popSeriesName,error)
-  }
+  }finally{a.preparing=false}
  }
  function warm(p){
   const net=navigator.connection
   if(!online||live||document.hidden||navigator.onLine===false||net?.saveData||/2g/.test(net?.effectiveType))return
-  if(p.o.visible&&!p.popOpening)warmScene(p.reserved??=chooseInBox(p.popSeries))
+  if(!p.o.visible||p.popOpening)return
+  p.reserved??=p.pool==='pop'?chooseInBox(p.popSeries):reserve(p)
+  preparePouch(p.reserved).catch(()=>{})
+  if(p.star&&!p.gift)setGift(p)
+  prepareShaders(p.wrap)
+  prepareShaders(shadePlane)
+  if(p.pool==='pop')warmScene(p.reserved)
+  else warmLegacy(p)
  }
  function pick(p){
   if(live||!p.o.visible||p.popOpening)return
-  p.reserved??=chooseInBox(p.popSeries)
+  p.reserved??=p.pool==='pop'?chooseInBox(p.popSeries):reserve(p)
+  if(p.star&&!p.gift)setGift(p)
   const a=activate(p.reserved,p)
   p.popOpening=a
   const center=p.o.localToWorld(v(0,p.s*p.boxHeight/2,0)).project(cabin)
@@ -169,25 +206,35 @@ export function makeHands({play,acquire,drop,record,friend}){
   socket.visible=true
   step(0)
   play('drawer');prepare(a)
+  prepareShaders(p.wrap);prepareShaders(shadePlane)
  }
- function unseal(a){
-  if(a.phase!=='sealed')return
-  a.auto=false
-  a.source=snapshot(socket)
-  a.time=0;phase(a,'unfold')
-  main.textContent='取出挂件'
-  status.textContent='封条已撕开'
-  play('tear')
+ function pull(a,delta,side){
+  if(!a||!['sealed','bag'].includes(a.phase)||!delta)return
+  if(!a.side)a.side=side
+  const bag=a.phase==='bag'
+  a.pull=clamp(a.pull+Math.abs(delta))
+  const value=Math.round(a.pull*100)
+  main.style.setProperty('--progress',value+'%')
+  main.dataset.side=String(a.side);main.setAttribute('aria-valuenow',value)
+  ui.dataset.tug='true'
+  if(!bag){
+   if(a.entry.star)giftRibbon(a.p,a.pull,a.side)
+   else tearCarton(a.p,a.pull,a.side)
+  }
+  if(a.pull<.999)return
+  a.time=bag?2.62:0
+  if(!bag)a.source=snapshot(socket)
+  phase(a,bag?'release':'unfold')
+  main.hidden=true
+  play(bag&&contentsOf(a.entry).cord?'drawer':'tear')
+  status.textContent=bag?'取出玩偶与角色卡':a.pack?'正在取出内袋':'正在准备盒内物品'
+  $('handTitle').textContent=bag?'与你见面':'打开包装'
+  pointer=null;fingers.clear()
  }
  function readyPose(a){
-  return pose(0,.035,0,Math.min(1.18/a.p.boxHeight,1.24*aspect),.178+a.tilt,a.yaw)
- }
- function advance(){
-  const a=live
-  if(!a)return
-  if(a.phase==='failed')prepare(a)
-  else if(a.phase==='sealed')unseal(a)
-  else if(a.phase==='unfold')a.fast=true
+  const star=a.entry.star
+  const size=Math.min((star?.871:1.08)/a.p.boxHeight,1.235*aspect)
+  return pose(0,.022,0,size,(star?.271:.164)+a.tilt,a.yaw,-a.side*.036*Math.sin(a.pull*PI))
  }
  function layout(a){
   const small=aspect<1.08,spread=small?Math.min(.72,aspect*.704):Math.min(1.08,aspect*.74)
@@ -195,7 +242,7 @@ export function makeHands({play,acquire,drop,record,friend}){
   const low=small?-.347:-.075
   const cardWidth=(small?.415:.375)*f
   return {
-   carton:pose(-spread,low-(small?.181:.312),-.51,(small?.534:.631)*f/a.p.boxHeight,.213,-.455,-.049),
+   carton:pose(-spread,low-(small?.181:.312),-.51,(small?.534:.631)*f/(a.entry.star?1.48:a.p.boxHeight),.213,-.455,-.049),
    bag:pose(-spread*(small?.637:.695),low-(small?.121:.17),-.155,(small?.342:.388)*f,.09,.22,-.109),
    card:pose(spread,low+.037,-.18,cardWidth/.502,.043,-.18,-.086),
    packet:pose(-spread*1.04,low-(small?.142:.245),.045,.69*f,.03,.09,.052)
@@ -203,15 +250,17 @@ export function makeHands({play,acquire,drop,record,friend}){
  }
  function lift(a,u){
   const {pack,p}=a,h=p.boxHeight
-  const up=smooth((u-.949)/.93),zoom=smooth((u-.161)/.612)
-  const framing=pose(0,.034-.242*zoom-.195*up,0,Math.min(lerp(1.16,.731,zoom)/h,aspect*1.04),
-    .21+.069*Math.sin(PI*zoom),-.267-.083*Math.sin(PI*zoom))
+  const up=smooth((u-.759)/.87),zoom=smooth((u-.098)/.622)
+  const framing=pose(0,.034-.242*zoom-.195*up,0,Math.min(lerp(p.star?.84:1.136,p.star?.51:.73,zoom)/h,aspect*1.04),
+    .216+.074*Math.sin(PI*zoom),-.24-.095*Math.sin(PI*zoom))
   move(socket,a.source,framing,smooth(u/.55))
-  openLid(p,u)
-  // Wait until the flaps clear the mouth before lifting the real inner items out.
+  if(p.star)liftGift(p,u,a.side)
+  else openLid(p,u,a.side)
+  if(!pack||a.preparing)return
   pack.bag.position.y=h*(.49+1.073*up)
-  pack.card.position.y=h*(.42+1.17*smooth((u-1.11)/.76))
-  pack.packet.position.y=.176+h*1.19*smooth((u-1.225)/.662)
+  pack.bag.rotation.z=.049*Math.sin(PI*up)*a.side
+  pack.card.position.y=h*(.42+1.17*smooth((u-.858)/.746))
+  pack.packet.position.y=.176+h*1.19*smooth((u-1.063)/.584)
  }
  function takeOut(a){
   const {p,pack}=a
@@ -222,7 +271,7 @@ export function makeHands({play,acquire,drop,record,friend}){
    scene.attach(o);a.startParts[k]=snapshot(o)
   }
   socket.visible=false
-  status.textContent=contentsOf(a.entry).cord?'松开抽绳':'撕开内袋'
+  status.textContent='找到袋口'
   play('drawer')
  }
  function unveil(a,t){
@@ -230,7 +279,11 @@ export function makeHands({play,acquire,drop,record,friend}){
   const goals=layout(a)
   const spread=smooth((t-1.9)/.72)
   const bagScale=Math.min(.85,aspect*1.36)
-  const open=smooth((t-2.51)/.52),out=smooth((t-2.934)/.72),arrive=smooth((t-3.51)/.683)
+  const manual=a.phase==='bag',released=a.phase==='release'
+  const separation=manual?a.pull:released?1:0
+  const amount=contentsOf(a.entry).cord?.93:.755
+  const open=separation*amount+(1-amount)*smooth((t-2.62)/.239)
+  const out=smooth((t-2.858)/.734),arrive=smooth((t-3.51)/.683)
   move(p.carton,s.carton,goals.carton,spread,-.08)
   const wait=pose(goals.card.position.x*.79,-.162,-.58,goals.card.scale*.75,0,PI-.21,-.16)
   move(b.card,s.card,wait,spread,.072)
@@ -238,8 +291,12 @@ export function makeHands({play,acquire,drop,record,friend}){
   move(b.packet,s.packet,goals.packet,smooth((t-1.91)/.82),.059)
   const middle=pose(0,.046,0,bagScale,.111,-.023,.01)
   move(b.bag,s.bag,middle,spread,.048)
-  b.animate(open,arrive)
-  if(t>2.93){
+  if(manual){
+   b.bag.rotation.z-=a.side*.06*Math.sin(a.pull*PI)
+   b.bag.position.x+=a.side*.036*Math.sin(a.pull*PI)
+  }
+  b.animate(open,arrive,a.side||1,separation,smooth((t-2.62)/.271))
+  if(t>2.858){
    const lowered=pose(0,-.423,.06,bagScale*.74,.027,.015,-.07)
    move(b.bag,middle,lowered,out)
    b.cradle.position.y=-.053+out*.998
@@ -253,10 +310,6 @@ export function makeHands({play,acquire,drop,record,friend}){
     move(b.cradle,a.free,target,arrive,.105)
    }
   }
-  if(t>2.58&&!a.loose){
-   a.loose=true;play('tear')
-   status.textContent='取出挂件和角色卡'
-  }
  }
  function figurePose(a,model){
   const {height,width}=model.userData
@@ -266,16 +319,18 @@ export function makeHands({play,acquire,drop,record,friend}){
   return pose(0,narrow?.218:.044,0,scale,a.tilt,a.yaw)
  }
  function hold(a,b,found){
-  a.b=b;a.low=b.model
+  a.b=b;a.low=a.cabin?a.pack.model:b.model
   a.yaw=-.225;a.tilt=.032;a.zoom=1
   a.props=!!a.pack
   b.o.visible=false;b.shadow.visible=false
-  const obj=b.model
+  const obj=a.low
   a.focus=group(scene);a.focus.name='In hand · '+a.entry.cn
   a.focus.add(obj);obj.position.set(0,-obj.userData.middle,0)
-  if(!a.hi)rigPendant(obj)
-  if(a.hi)mountDetail(a)
-  else if(automatic&&!a.request&&!a.error)requestDetail(a)
+  if(!a.cabin){
+   if(!a.hi)rigPendant(obj)
+   if(a.hi)mountDetail(a)
+   else if(automatic&&!a.request&&!a.error)requestDetail(a)
+  }
   a.pack?.cradle.removeFromParent()
   phase(a,'held');a.activeTime=0
   revealTitle(a,found)
@@ -285,11 +340,12 @@ export function makeHands({play,acquire,drop,record,friend}){
   const {p,pack,entry}=a
   if(a.saved)return
   a.saved=true
-  const b=acquire(entry,pack.model)
+  const b=acquire(entry,pack.model,p)
   p.popOpening=null;p.reserved=null
-  const result=record(p.popSeries,entry)
+  const result=a.cabin?revealLegacy(entry,b,p):record(p.popSeries,entry)
   play(entry.type===2?'dream':'gift')
   hold(a,b,result)
+  if(entry.star&&!reduce)greeting.launch(entry.legacyId,a.focus,a.focus.position.clone().add(v(0,-.23,-.08)),Math.min(1.11,.59+aspect*.43))
  }
  function focus(a,dt){
   const obj=a.hi||a.low
@@ -314,7 +370,8 @@ export function makeHands({play,acquire,drop,record,friend}){
   }
   a.activeTime+=dt
   a.turnV*=Math.exp(-dt*7);a.nodV*=Math.exp(-dt*8)
-  if(!a.stowing)poseHeld(obj,a.activeTime,dt,a.turnV,a.nodV,reduce)
+  if(a.cabin){a.cabin.pose(a.activeTime,dt,a.turnV,a.nodV,reduce);showProgress(a)}
+  else if(!a.stowing)poseHeld(obj,a.activeTime,dt,a.turnV,a.nodV,reduce)
   const q=figurePose(a,obj)
   if(!a.manual&&!reduce)q.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.sin(a.activeTime*1.08)*.188))
   const k=dt?1-Math.exp(-dt*19):1
@@ -328,39 +385,46 @@ export function makeHands({play,acquire,drop,record,friend}){
  function step(dt){
   const a=live;if(!a||a.playing)return
   a.age+=dt
+  greeting.step(dt)
   shade.opacity=.645*smooth(a.age/.409)
   if(a.phase==='held'){focus(a,dt);return}
-  if(a.phase!=='unfold'){
-   move(socket,a.start,readyPose(a),reduce?1:smooth(a.age/.53),reduce?0:.066)
-   const auto=a.auto&&!reduce&&!pointer&&a.phase==='sealed'
-   const progress=auto?clamp((a.age-Math.max(.49,a.loaded))/2.15):0
-   main.style.setProperty('--progress',(100*progress).toFixed(2)+'%')
-   if(progress>=1)unseal(a)
+  if(a.phase==='failed'||a.phase==='sealed'||a.phase==='fetching'){
+   move(socket,a.start,readyPose(a),reduce?1:smooth(a.age/.482),reduce?0:.066)
    return
   }
-  main.style.setProperty('--progress','0%')
-  const t=a.time+=dt*(a.fast||reduce?3.81:1)
+  if(a.phase==='bag'){unveil(a,2.62);return}
+  let t=a.time+=dt*(reduce?3.62:1.27)
+  if((!a.pack||a.preparing)&&t>.156)t=a.time=.156
   if(t<=1.9)lift(a,t)
   else{
    if(!a.startParts)takeOut(a)
+   if(a.phase==='unfold'&&t>=2.62){
+    a.time=t=2.62;a.pull=0;a.side=0
+    phase(a,'bag');instruction(a)
+   }
    unveil(a,t)
    if(t>=4.2)complete(a)
   }
  }
- function inspect(b){
+ function inspect(b,detail=null){
   if(live)return false
   const a=activate(b.entry)
+  a.hi=detail
   hold(a,b)
   portrait(b.entry).then(x=>{if(live===a)a.icon=x},()=>{})
   return true
  }
- function reset(a){
+ function reset(a,transfer=false){
   if(!a)return
+  greeting.clear();a.unpin?.()
+  const carry=transfer&&a.b&&(a.hi||a.cabin)?{high:a.hi,cabin:a.cabin,time:a.activeTime,reduce}:null
   a.request?.abort()
   if(a.retryTimer)clearTimeout(a.retryTimer)
   if(a.playing)friend.leave()
-  if(a.hi){a.hi.removeFromParent();releaseRig(a.hi);disposeModel(a.hi)}
-  if(a.b){
+  if(a.hi&&!carry){a.hi.removeFromParent();releaseRig(a.hi);disposeModel(a.hi)}
+  if(a.cabin){if(!carry)a.cabin.dispose();a.focus?.removeFromParent()}
+  if(a.b&&a.cabin){a.b.o.visible=true;a.b.handBox=false}
+  if(a.b&&!a.cabin){
    const low=a.low
    low.visible=true;low.position.setScalar(0)
    if(!a.hi)rigPendant(low).pose({},0)
@@ -372,12 +436,14 @@ export function makeHands({play,acquire,drop,record,friend}){
    a.pack?.cradle.removeFromParent()
    a.pack?.dispose()
    a.p.wrap.add(a.p.carton)
-   resetPopBox(a.p)
+   if(a.p.star)restoreGift(a.p)
+   else resetPopBox(a.p)
    a.p.o.visible=a.p.shadow.visible=!a.saved
   }
   socket.visible=false;ui.hidden=true;live=null;pointer=null;fingers.clear()
   document.body.classList.remove('unboxing')
   window.dispatchEvent(new Event('noel-hand-close'))
+  return carry
  }
  function close(gentle=true){
   if(!live)return
@@ -386,7 +452,9 @@ export function makeHands({play,acquire,drop,record,friend}){
  }
  function updateAttachments(a){
   const model=a.hi||a.low
-  setAttachments(model,a);model.position.set(0,-model.userData.middle,0)
+  if(a.entry.wind)showLoop(model,a.hardware)
+  else if(!a.cabin)setAttachments(model,a)
+  model.position.set(0,-model.userData.middle,0)
   labels(a)
  }
  function putInside(a){
@@ -452,13 +520,15 @@ export function makeHands({play,acquire,drop,record,friend}){
   if(!a||a.phase!=='held'||a.stowing)return false
   if(a.playing)return true
   a.playing=true
-  a.actor=pendantActor(a.entry)
-  const model=a.hi||a.low
-  a.actor.mount(model)
+  if(!a.cabin){
+   a.actor=pendantActor(a.entry)
+   a.actor.mount(a.hi||a.low)
+  }
   pointer=null;fingers.clear()
   document.body.classList.remove('unboxing')
   ui.hidden=true
   window.dispatchEvent(new Event('noel-to-stage'))
+  if(a.entry.wind)a.b.loopVisible=a.hardware
   friend.enter(a.b,a.actor)
   return true
  }
@@ -483,10 +553,10 @@ export function makeHands({play,acquire,drop,record,friend}){
  }
  function rotate(dx,dy){
   const a=live
-  if(!a||a.phase==='unfold')return
+  if(!a||!['held','sealed'].includes(a.phase))return
   const k=5.42/Math.min(innerWidth,innerHeight,780)
   a.turnV=clamp(a.turnV+dx*k*1.7,-1,1);a.nodV=clamp(a.nodV+dy*k*2.1,-1,1)
-  a.manual=true;a.auto=false;a.yaw+=dx*k;a.tilt=clamp(a.tilt+dy*k,-1.56,1.57)
+  a.manual=true;a.yaw+=dx*k;a.tilt=clamp(a.tilt+dy*k,-1.56,1.57)
  }
  function magnify(x){
   if(live?.phase!=='held')return
@@ -495,7 +565,8 @@ export function makeHands({play,acquire,drop,record,friend}){
  function tap(x,y){
   const a=live
   if(!a)return
-  if(a.phase!=='held'){advance();return}
+  if(a.phase==='failed'){prepare(a);return}
+  if(a.phase!=='held')return
   if(a.props){
    ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera)
    if(ray.intersectObject(a.pack.card,true).length){viewCard();return}
@@ -507,6 +578,7 @@ export function makeHands({play,acquire,drop,record,friend}){
  async function viewCard(){
   const a=live
   if(a?.phase!=='held')return
+  if(a.cabin){showCard(cabinCard(a.entry,a.icon));return}
   if(!a.icon)try{a.icon=await portrait(a.entry)}catch{}
   if(live===a)showCard(cardData(a.entry,a.icon))
  }
@@ -517,7 +589,18 @@ export function makeHands({play,acquire,drop,record,friend}){
   if(e.button!==0)return
   area.setPointerCapture(e.pointerId)
   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
-  if(!pointer)pointer={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false}
+  if(!pointer)pointer={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false,phase:live?.phase}
+  if(pointer&&live&&['sealed','bag'].includes(live.phase)){
+   // The whole upper half of the package works as the grip zone, avoiding
+   // narrow hit targets on a small display. Drag lower down to rotate.
+   const p=pointer
+   const distance=live.phase==='bag'?Math.min(.851,aspect*1.36)*.87:readyPose(live).scale
+   const size=Math.min(innerWidth*.83,Math.max(116,distance*innerHeight*.5))
+   p.travel=Math.max(70,Math.min(innerWidth*.47,size*.68))
+   // Long mouse drags often begin outside the narrow projected
+   // carton on a desktop. Keep the same swipe zone across the stage.
+   p.canPull=p.y>innerHeight*.074&&p.y<innerHeight*.568
+  }
   if(fingers.size>1)pointer.moved=true
  }
  area.onpointermove=e=>{
@@ -526,19 +609,35 @@ export function makeHands({play,acquire,drop,record,friend}){
   const dx=e.clientX-f.x,dy=e.clientY-f.y,before=spread()
   f.x=e.clientX;f.y=e.clientY
   if(before>0&&fingers.size===2){magnify(spread()/before);return}
-  if(Math.hypot(e.clientX-pointer.x,e.clientY-pointer.y)>4)pointer.moved=true
-  if(pointer.moved)rotate(dx,dy)
+  const x=e.clientX-pointer.x,y=e.clientY-pointer.y
+  if(!pointer.moved&&Math.hypot(x,y)>5){
+   pointer.moved=true
+   pointer.tearing=pointer.canPull&&Math.abs(x)>Math.abs(y)*.72
+  }
+  if(!pointer.moved||pointer.phase!==live?.phase)return
+  if(pointer.tearing){
+   const side=Math.sign(x)
+   // Count net progress in one direction only. Lifting and re-gripping
+   // can continue an interrupted tear without bouncing the seal closed.
+   const amount=Math.abs(x)
+   if(amount>(pointer.max||0)){
+    const delta=amount-(pointer.max||0)
+    pointer.max=amount
+    pull(live,delta/pointer.travel,side)
+   }
+  }else rotate(dx,dy)
  }
  area.onpointercancel=area.onpointerup=e=>{
   fingers.delete(e.pointerId)
   if(e.type==='pointerup'&&!pointer?.moved&&pointer?.id===e.pointerId)tap(e.clientX,e.clientY)
-  if(!fingers.size)pointer=null
+  if(!fingers.size){pointer=null;ui.dataset.tug='false'}
  }
  area.onwheel=e=>{e.preventDefault();magnify(Math.exp(-.0016*e.deltaY))}
- main.onclick=advance;$('handClose').onclick=()=>close();$('handDrop').onclick=()=>close(false)
+ $('handClose').onclick=()=>close();$('handDrop').onclick=()=>close(false)
  $('handDetail').onclick=()=>{
   const a=live
   if(!a||a.request||a.hi)return
+  if(a.cabin){a.cabin.detail.sync();showProgress(a);return}
   if(offFile||localLibrary&&a.needFile){
    file.value='';file.click();status.textContent='选择 detail/'+a.entry.id+'.glb.gz 或同款原模 GLB'
   }else requestDetail(a)
@@ -583,7 +682,9 @@ export function makeHands({play,acquire,drop,record,friend}){
   else if(e.code==='KeyI')beginPlay()
   else if(e.code==='Enter'||e.code==='Space'){
    if(e.target?.tagName==='BUTTON')return true
-   advance()
+   if(live.phase==='failed')prepare(live)
+  }else if(['sealed','bag'].includes(live.phase)&&['ArrowLeft','ArrowRight'].includes(e.code)){
+   pull(live,.125,e.code==='ArrowRight'?1:-1)
   }else if(e.code==='ArrowLeft')rotate(-24,0)
   else if(e.code==='ArrowRight')rotate(24,0)
   else if(e.code==='ArrowUp')rotate(0,-24)
@@ -595,6 +696,6 @@ export function makeHands({play,acquire,drop,record,friend}){
  }
  return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,
    get on(){return !!live&&!live.playing},get playing(){return !!live?.playing},
-   get quality(){return !live?'':live.hi?'200 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
-   get precise(){return !!live?.hi},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:()=>{fingers.clear();reset(live)}}
+   get quality(){return !live?'':live.cabin?live.cabin.detail.ready?'250 万面':live.cabin.detail.loading?'高清载入中':'高清待重试':live.hi?'250 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
+   get precise(){return !!(live?.hi||live?.cabin?.detail.ready)},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:(transfer=false)=>{fingers.clear();return reset(live,transfer)}}
 }

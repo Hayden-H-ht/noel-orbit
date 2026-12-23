@@ -53,7 +53,7 @@ export function collectionUI(game,notify,chime){
  wind.setAttribute('aria-pressed',String(isWind))
  classic.setAttribute('aria-pressed',String(!isWind))
  grid.classList.toggle('wind',isWind)
- $('poolNote').textContent=isWind?'仅从床边柜最下层的 6 个盲盒抽取 · 隐藏款 1/72':'仅从舱内 13 个礼盒抽取 · 每盒独立，可能重复'
+ $('poolNote').textContent=isWind?'树下的 6 个风止之处盲盒 · 隐藏款 1/72':'仅从舱内 13 个礼盒抽取 · 每盒独立，可能重复'
  $('poolNote').title='每盒独立抽取，概率百分比为近似值。补充礼盒会收起散落物并补满所有盒子，保留图鉴和收集数量。'
  for(let [j,tile] of tiles.entries()){
  tile.hidden=(j>=firstWind)!==isWind
@@ -63,17 +63,17 @@ export function collectionUI(game,notify,chime){
  tile.lastChild.textContent=hiddenId(j)&&!seen.has(j)?'隐藏款':(shortLabels[j]||crew[j][0])
  const full=hiddenId(j)&&!seen.has(j)?'隐藏款':crew[j][0]
  tile.setAttribute('aria-label',full+' · '+rates[j]+'%')
- tile.title=full+(j>=firstWind?' · 最下层抽屉盲盒':' · 舱内礼盒')+' · 每盒概率 '+rates[j]+'% · 已收集 '+game.album.counts[j]+' 个'
+ tile.title=full+(j>=firstWind?' · 树下米白盲盒':' · 舱内礼盒')+' · 每盒概率 '+rates[j]+'% · 已收集 '+game.album.counts[j]+' 个'
  }
  $('progress').textContent=(game.album.remaining+game.popAlbum.remaining)?'图鉴还差 '+(game.album.remaining+game.popAlbum.remaining)+' 款':'图鉴已集齐'
  $('dollname').textContent=rare?'隐藏款':(hiddenId(i)?'隐藏 · ':'')+crew[i][0]
  $('dollname').dataset.long=String(!rare&&crew[i][0].length>11)
  $('number').textContent='NO. '+String(i+1-(isWind?firstWind:0)).padStart(2,'0')+'   /   '+rates[i]+'% · '+(owned?'已得 × '+game.album.counts[i]:'待收集')
- $('take').disabled=!owned
+ $('take').disabled=!$('rescue').hidden
  $('meet').hidden=!owned||!$('rescue').hidden
  $('bookHearts').hidden=!owned
  if(owned)drawBadges($('bookHearts'),game.friend.flags(i))
- $('take').textContent=!owned?(isWind?'拆抽屉盲盒解锁':'拆舱内礼盒解锁'):game.buddyId===i?'让它回舱休息':'带它一起探索'
+ $('take').textContent=!owned?(isWind?'找风止之处盲盒':'找星愿礼盒'):game.buddyId===i?'让它回舱休息':'带它一起探索'
  dress.hidden=(i!==15&&i!==0)||!owned
  dress.textContent=i===0?(blueFlower()?'换蝴蝶结垂耳':'换蓝花折耳'):(blueCap()?'换米帽黑衣':'换蓝帽棕衣')
  dress.title=i===0?'两种造型共用 01 号图鉴和收集数':'两种服装共用胖宝图鉴和收集数'
@@ -217,6 +217,11 @@ export function collectionUI(game,notify,chime){
  screen.onpointermove=e=>{if(start){angle=start[2]+(e.clientX-start[0])*.018;tilt=clamp(start[3]+(e.clientY-start[1])*.013,-1.1,1.1)}}
  screen.onpointerup=screen.onpointercancel=()=>{start=null;idle=performance.now()+2600}
  $('take').onclick=()=>{
+ if(!seen.has(selected)){
+  modal.close()
+  window.dispatchEvent(new CustomEvent('noel-find-package',{detail:selected>=firstWind?7:8}))
+  return
+ }
  const returning=selected===game.buddyId
  game.partner(returning?-1:selected)
  notify(returning?'伙伴已回舱':crew[selected][0]+' 正在陪你探索')
@@ -229,7 +234,7 @@ export function collectionUI(game,notify,chime){
  $('refill').onclick=()=>{
   game.refill();modal.close()
   window.dispatchEvent(new Event('noel-refill'))
-  notify('已补充 13 份礼盒、6 个抽屉盲盒和 7 个系列纸盒 · '+remainingLabel(game.album.remaining+game.popAlbum.remaining))
+  notify('已补充 13 份礼盒和 8 个系列的盲盒 · '+remainingLabel(game.album.remaining+game.popAlbum.remaining))
  }
  $('dismiss').onclick=()=>modal.close()
  return ()=>{

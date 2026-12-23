@@ -311,7 +311,7 @@ export function wishes(scene,closeup=false){
    u.focus.value.copy(s.toy.position).sub(s.root.position).divideScalar(u.focusSize.value)
   }
  }
- return {launch,step,clear:()=>pool.forEach(release),quality(q){low=q==='low'},
+ return {launch,step,warm(){if(!pool.length)release(slot())},clear:()=>pool.forEach(release),quality(q){low=q==='low'},
   get active(){return pool.filter(s=>s.live).map(s=>s.uniforms.style.value)}}
 }
 

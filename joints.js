@@ -85,6 +85,8 @@ export function rigCrew(model,id){
   if(!o.isMesh)continue
   const sk=new T.SkinnedMesh(o.geometry,o.material);sk.name=o.name
   sk.frustumCulled=false;sk.bind(skeleton,new T.Matrix4())
+  if(o.geometry.boundingSphere)sk.boundingSphere=o.geometry.boundingSphere.clone()
+  else sk.boundingSphere=new T.Sphere(new T.Vector3(0,.074,0),.194)
   paint.add(sk);o.removeFromParent()
  }
  const def=bones.map(b=>b.position.clone())

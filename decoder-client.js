@@ -1,4 +1,6 @@
+import {markInvalid} from './model-bytes.js'
 import {checkAbort} from './unpack.js'
+import {decodePortrait} from './decode-pendant.js'
 import {assemble} from './assemble.js'
 import {decoderURL} from 'noel:assets'
 
@@ -22,7 +24,7 @@ export function warmDecoder(){
 export async function threaded(bytes,entry,signal,preview=false){
  // Let a selected high-resolution file wait for any small preview
  // already being assembled. Do not move its work onto the UI thread.
- if(active&&preview)return null
+ if(active&&preview&&entry.wind==null&&entry.crew==null)return null
  while(active)await active
  checkAbort(signal)
  warmDecoder()
@@ -44,20 +46,30 @@ export async function threaded(bytes,entry,signal,preview=false){
    task.onerror=e=>{e.preventDefault();unavailable=true;fail(Error(e.message||'解码线程不可用'))}
    task.onmessageerror=()=>fail(Error('未能接收网格'))
    task.onmessage=({data})=>{
-    if(data.error){fail(Error(data.error));return}
+    if(data.error){
+     const error=Object.assign(Error(data.error),{badAsset:data.badAsset})
+     if(data.badAsset){cleanup();reject(error)}else fail(error)
+     return
+    }
     cleanup();resolve(data)
    }
    signal?.addEventListener('abort',cancel,{once:true})
-   const {index,id,cn,nominalMM}=entry
-   // Keep one compressed copy here. If worker creation is restricted or
+   const {index,id,cn,nominalMM,cabin,triangles,crew,wind}=entry
+   // Keep a reference to the source here. If worker creation is restricted or
    // memory is reclaimed, the ordinary loader can continue without another GET.
-   try{task.postMessage({bytes,preview,entry:{index,id,cn,nominalMM}})}
+   try{task.postMessage({bytes,preview,entry:{index,id,cn,nominalMM,cabin,triangles,crew,wind}})}
    catch(error){fail(error)}
   })
-  checkAbort(signal)
-  return await assemble(data)
+  try{
+   checkAbort(signal)
+   return await assemble(data)
+  }catch(error){
+   for(const map of data.bitmaps||[])map.close()
+   throw error
+  }
  }catch(error){
   checkAbort(signal)
+  if(error.badAsset)throw error
   console.warn('正在切换到通用模型解码器',error)
   return null
  }finally{
@@ -67,4 +79,27 @@ export async function threaded(bytes,entry,signal,preview=false){
    releaseTimer=setTimeout(release,12000)
   }
  }
+}
+
+// Restricted WebViews and file:// use the identical generator. Yield in
+// short batches so a missing Worker never triggers a permanent quality cap.
+export async function portraitGLTF(bytes,entry,signal,preview=false){
+ try{return await parsePortrait(bytes,entry,signal,preview)}
+ catch(error){if(!signal?.aborted)markInvalid(bytes);throw error}
+}
+async function parsePortrait(bytes,entry,signal,preview){
+ const threadedResult=await threaded(bytes,entry,signal,preview)
+ if(threadedResult)return threadedResult
+ let deadline=performance.now()+4
+ async function cooperate(){
+  checkAbort(signal)
+  if(performance.now()<deadline)return
+  if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+  else await new Promise(resolve=>setTimeout(resolve,0))
+  checkAbort(signal)
+  deadline=performance.now()+4
+ }
+ const data=await decodePortrait(bytes,entry,preview,cooperate)
+ checkAbort(signal)
+ return assemble(data)
 }

@@ -76,10 +76,11 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
  call.onclick=()=>{if(!unavailable())game.recall()}
  function refresh(){
   const active=stage.on&&!unavailable()
-  $('palReturn').hidden=!active||!stage.pendant
-  $('palDetail').hidden=!active||!stage.pendant
-  const detail=stage.fine?'200 万面':game.hands.quality
-  if(stage.pendant&&$('palDetail').textContent!==detail)$('palDetail').textContent=detail
+  $('palReturn').hidden=!active||!game.hands.playing
+  $('palDetail').hidden=!active
+  const pair=stage.guestId!=null&&stage.guestId>=0
+  const detail=stage.fine?(pair?(stage.guestFine?'250 万面 × 2':'250 万面 · 伙伴载入中'):'250 万面'):game.hands.quality||'高清载入中'
+  if($('palDetail').textContent!==detail)$('palDetail').textContent=detail
   search.hidden=!hunt.body||unavailable()
   document.body.classList.toggle('seeking',!search.hidden)
   if(!search.hidden){

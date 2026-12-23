@@ -1,5 +1,6 @@
 import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,releaseForms} from './world.js'
-import {loadBurst} from 'noel:burst'
+import {giftSparks} from './gift-sparks.js'
+import {cabinEntry} from './cabin-box.js'
 import {contactLight} from './lighting.js'
 import {buildCabin,floatAll,star,fixtures} from './cabin.js'
 import {hit,targets,presents,drawers,tree,duvet,fold,bend,mattress,closeBed,bedroom,makeTree,gifts,popmartGifts} from './holiday.js'
@@ -10,12 +11,13 @@ import {prepareStockings,stockingToy,isStocking,focusStockings} from './surprise
 import {festival} from './sparkles.js'
 import {colliders,resolve} from './contact.js'
 import {magic} from './events.js'
+import {useUploads,prepareShaders,queuePrograms,primePrograms} from './upload.js'
 import {pipeline} from './finish.js'
 import {parcelMotion,resetParcel,releaseAt,foldEnd} from './parcel.js'
 import {wishes} from './crew-effects.js'
 import {friendship} from './friendship.js'
 import {hideAndSeek} from './hide-and-seek.js'
-import {greeting} from './welcome.js'
+import {greeting,followThrow} from './welcome.js'
 import {popmartInventory,loadPopModel,clearModelCache,portrait} from './popmart.js'
 import {resetPopBox} from './carton.js'
 import {firstPendant,pendantOf} from './pop-acts.js'
@@ -52,10 +54,20 @@ function dustCloud(n,r,cols){
 }
 function disposeCloud(o){o.removeFromParent();o.geometry.dispose();o.material.dispose()}
 export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},showCard=()=>{},boarding=null){
+ useUploads(renderer)
  // Interactive visitors only fetch a figure when its gift is picked. Headless
  // rendering and export tools still prepare the full inventory synchronously.
  const models=boarding?null:Promise.all([prepareFigures(),prepareStockings()])
  const film=pipeline(renderer,1,1),space=cosmos()
+ // Start uploads for the four sky maps as soon as each image is
+ // decoded. Spread them over the existing construction passes.
+ const staged=new WeakSet()
+ function initMap(tex){
+  if(boarding&&tex?.isTexture&&!staged.has(tex)&&!renderer.getContext().isContextLost()){
+   renderer.initTexture(tex);staged.add(tex)
+  }
+ }
+ if(boarding)for(const pending of ready)pending.then(initMap).catch(()=>{})
  if(boarding)await boarding(10)
  for(const amount of buildCabin(renderer))if(boarding)await boarding(amount)
  if(boarding)await boarding(49)
@@ -68,56 +80,34 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(boarding)await boarding(66)
  for(const root of [tree,duvet,fixtures.berth,fixtures.cabinet,fixtures.bear,...drawers.map(d=>d.o),...presents.map(p=>p.o)])contactLight(root)
  let spark=null,burst=null,age=10,smallBurst=false
- const canBurst=renderer.extensions.has('EXT_color_buffer_float')
- let burstJob=null,attempt=0
- // Reserve the same seeded directions up front. Network timing must not
- // change which ornaments and props end up in the cabin.
- const seed=canBurst?Float64Array.from({length:1400*6},rand):null
+ const seed=Float64Array.from({length:1400*6},rand)
  function prepareBurst(){
-  if(!canBurst)return
-  if(!burstJob)burstJob=loadBurst(T,attempt++).then(async({SparkRenderer,SplatMesh})=>{
-   const fx=new SparkRenderer({renderer,enableLod:false})
-   let cursor=0
-   const sample=()=>seed[cursor++]
-   const points=new SplatMesh({raycastable:false,maxSplats:1400,constructSplats:packed=>{
-    for(let i=0;i<1400;i++){
-     const a=sample()*tau,z=2*sample()-1,w=Math.sqrt(1-z*z)
-     const dir=v(cos(a)*w,z,sin(a)*w),q=new T.Quaternion().setFromUnitVectors(v(0,1,0),dir)
-     const size=.002+sample()*.008
-     packed.pushSplat(dir.multiplyScalar(.08+sample()**.7),v(size,size*(1+sample()*4),size*.75),q,.92,new T.Color(golds[Math.floor(sample()*golds.length)]))
-    }
-   }})
-   await points.initialized
-   spark=fx;burst=points
-   spark.visible=burst.visible=false;scene.add(spark,burst)
-  }).catch(error=>{burstJob=null;console.warn('Using point sprites',error)})
-  return burstJob
+  if(!burst){
+   burst=spark=giftSparks(seed,golds)
+   scene.add(burst)
+  }
+  return Promise.resolve()
  }
  if(!boarding)await prepareBurst()
  let zero=false,mix=0,now=0,quilt=0,jolt=2,active=[],clouds=[],initial=[],count=0
  let popAlbum
  const album=inventory((n,id)=>update(n+(popAlbum?.remaining??53),id))
  popAlbum=popmartInventory((n)=>update(album.remaining+n))
- for(const p of presents)p.o.userData.hot.label=()=>p.pool==='pop'?(p.o.visible?'撕开 '+p.popSeriesName+' 实体盲盒':''):(demo?'拆开圣诞礼盒':'拆盒 · '+seriesNames[GIFT_POOL])
+ for(const p of presents)p.o.userData.hot.label=()=>p.pool?(p.o.visible?'撕开 '+p.popSeriesName+' 实体盲盒':''):(demo?'拆开圣诞礼盒':'拆盒 · '+seriesNames[GIFT_POOL])
  let buddy=null,buddyId=-1,held=null,demo=false,buddyJob=0,lastPendant=null
  let sequence=0,welcome=null
- function finishWelcome(b){
-  if(welcome&&(!b||b===welcome.b)){welcome.dispose();welcome=null}
+ function finishWelcome(b,reuse=false){
+  if(welcome&&(!b||b===welcome.b)){
+   const previous=welcome;welcome=null
+   return previous.dispose(reuse)
+  }
  }
  const fireworks=festival(play),wish=wishes(scene)
  const minis=[]
  for(let d of drawers)for(let item of d.items){
  if(!item.kind){item.id=minis.length;minis.push(item)}
- item.o.userData.hot={label:(item.kind===1||item.kind===2)?()=>friend.on?'喂给'+friend.name+' · '+item.name:'尝一颗 · '+item.name:(item.kind===3?'拆盲盒 · ':'取出 · ')+item.name,fn:()=>{
+ item.o.userData.hot={label:(item.kind===1||item.kind===2)?()=>friend.on?'喂给'+friend.name+' · '+item.name:'尝一颗 · '+item.name:'取出 · '+item.name,fn:()=>{
  if(!d.open||d.k<.93||!item.o.visible||item.opening||item.waiting)return
- if(item.kind===3){
- toss()
- unpack(item,DRAWER_POOL,id=>{
-  item.opening={age:0,id,launched:false,from:item.o.getWorldPosition(v())}
-  play('drawer');announce(id)
- })
- return
- }
  const p=item.o.getWorldPosition(v())
  if(item.kind&&friend.on){if(friend.feed(item))fireworks.reveal(p,0xffcd7a,true);return}
  item.o.visible=false
@@ -218,7 +208,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   o.scale.setScalar(.18)
  }
  if(type==='bell'&&!staticModels.has(type)){
- combine(o);const template=o.clone();template.position.set(0,0,0);staticModels.set(type,template)
+ combine(o,true);const template=o.clone();template.position.set(0,0,0);staticModels.set(type,template)
  }
  if(type==='toy'&&id===15)glow(o,0xb264ff,1.09,0,.067,-.074,.64)
  if(type==='ball'||type==='bell')contactLight(o)
@@ -233,17 +223,19 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  b.cool=now+1.15;vel.y=2.2
  fireworks.burst(o.position,1);play('gift')
  const gift=presents.find(p=>!p.o.visible&&!p.popOpening)
- if(gift){restoreBox(gift);if(gift.pool!=='pop')count--;notify('圣诞老人悄悄补了一份礼物')}
+ if(gift){restoreBox(gift);if(gift.star)count--;notify('圣诞老人悄悄补了一份礼物')}
  else{notify('圣诞老人送来一颗烟花球');if(active.filter(a=>a.type==='ball').length<32)spawn('ball',o.position.clone(),v(.5,2,.8))}
  }
  else if(carry){
  if(hunt.body===b){hunt.found();return}
  hunt.cancel()
  if(held===b)toss()
- else {toss();finishWelcome(b);held=b;b.age=5;b.escape=null;play(type==='popToy'?'gift':id===15?'music':'heart')
+ else {toss()
+ const detail=finishWelcome(null,type==='popToy'&&welcome?.b===b)
+ held=b;b.age=5;b.escape=null;play(type==='popToy'?'gift':id===15?'music':'heart')
  if(stocking){b.turn=null;b.tilt=0;notify(name+' · 拖动旋转，再点或按 T 抛出')}
  else if(type==='toy'){lastPendant=null;friend.enter(b);notify('')}
- else if(type==='popToy'){lastPendant=b.entry;hands.inspect(b)}
+ else if(type==='popToy'){lastPendant=b.entry;hands.inspect(b,detail)}
  else notify(name+' · 再点一次或按 T 抛出')
  }
  }
@@ -254,8 +246,10 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  function toss(gentle=false){
  if(!held)return
  const b=held;held=null
- if(b.type==='popToy'){
-  hands.clear()
+ finishWelcome()
+ if(b.type==='popToy'||b.handBox){
+  const carry=hands.clear(true)
+  if(carry)welcome=followThrow(b,carry)
   b.o.position.copy(handOrigin())
   b.o.quaternion.copy(camera.quaternion)
   b.o.scale.setScalar(1)
@@ -264,6 +258,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  if(b.stocking)b.releasePose={rot:b.o.quaternion.clone(),age:b.age,size:b.o.scale.x}
  friend.leave()
+ window.dispatchEvent(new Event('noel-drop'))
  if(gentle===true){
   b.vel.set(0,0,-.23).applyQuaternion(camera.quaternion)
   if(!zero)b.vel.y=-.19
@@ -281,7 +276,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   if(pm&&popAlbum.seen.has(pm.id)){hunt.cancel();recallPop(pm,true);return true}
   id=[hunt.body?.id,buddyId,album.last,...[...album.seen].reverse()].find(i=>album.seen.has(i))
  }
- if(!album.seen.has(id)){notify(id>=firstWind?'先拆开床边柜最下层的盲盒':'先拆开舱内礼盒');return false}
+ if(!album.seen.has(id)){notify(id>=firstWind?'先拆开树下风止之处的米白纸盒':'先拆开舱内礼盒');return false}
  hunt.cancel()
  if(held?.type==='toy'&&held.id===id){recallSerial++;return true}
  const token=++recallSerial
@@ -294,7 +289,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  let b=active.find(a=>a.type==='toy'&&a.id===id)
  if(!b){
-  if(presents.some(p=>p.opening?.id===id&&!p.opening.launched)||drawers[0].items.some(i=>i.opening?.id===id&&!i.opening.launched)){
+  if(presents.some(p=>p.opening?.id===id&&!p.opening.launched)){
    notify('等它跳出盒子就能一起玩了');return false
   }
   b=spawn('toy',v(0,-.12,-1.16).applyQuaternion(camera.quaternion).add(camera.position),v(),null,id)
@@ -328,7 +323,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  function remove(b){
  finishWelcome(b)
  if(hunt.body===b)hunt.cancel()
- if(b===held){if(b.type==='popToy')hands.clear();friend.leave();held=null}
+ if(b===held){if(b.type==='popToy'||b.handBox)hands.clear();friend.leave();held=null}
  if(b.type==='popToy')releaseRig(b.model)
  b.stocking?.dispose()
  b.o.removeFromParent();b.shadow.removeFromParent();b.shadow.material.dispose()
@@ -342,7 +337,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  notify(['金柳 · 流萤','玫瑰双心','六芒冰晶','紫夜星环','冬青 · 红绿双响'][mode])
  }
  function restoreBox(p){
- p.opening=null;p.popOpening=null;p.pool==='pop'?resetPopBox(p):resetParcel(p)
+ p.opening=null;p.popOpening=null;p.pool?resetPopBox(p):resetParcel(p)
  p.o.visible=p.shadow.visible=true
  }
  function announce(id){
@@ -356,7 +351,39 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  let recallSerial=0
  const hands=makeHands({
   play,drop:toss,record:popAlbum.record,friend,
+  reserve(p){
+   const id=p.ticket??=album.reserve(false,p.wind?DRAWER_POOL:GIFT_POOL)
+   return cabinEntry(id)
+  },
+  warmLegacy(p){
+   const id=p.reserved.legacyId
+   prepareFigure(id).then(()=>{if(figureReady(id))prepareShaders(figure(id))}).catch(()=>{})
+   prepareBurst()
+  },
+  revealLegacy(entry,b,p){
+   const id=entry.legacyId
+   p.ticket=null
+   album.collect(id);lastPendant=null
+   if(p.star)count++
+   const pos=b.o.position.clone()
+   prepareBurst()
+   if(p.wind)explode(pos)
+   else{
+    smallBurst=true;age=0;burst.position.copy(pos);burst.visible=true
+   }
+   fireworks.reveal(pos,crew[id][2],false)
+   if(id===22)fireworks.burst(pos.clone().add(v(0,.74,0)),0)
+   if(id===15||id===22)play('music')
+   const first=p.wind?16:0,last=p.wind?23:16
+   return {fresh:album.counts[id]===1,count:album.counts[id],
+    remaining:album.counts.slice(first,last).filter(c=>!c).length}
+  },
   acquire(entry,model){
+   if(entry.legacyId!=null){
+    const b=spawn('toy',handOrigin(),v(),null,entry.legacyId)
+    b.age=5;b.handBox=true;held=b
+    return b
+   }
    model.position.setScalar(0)
    const b=spawn('popToy',handOrigin(),v(),null,-1,model)
    b.entry=entry;b.pop=true;b.age=5;held=b;lastPendant=entry
@@ -421,59 +448,34 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
    :v(back?.56:1.3,1.42,back?2.38:2.76)
  }
  }
- function pocketStep(item,dt){
- const a=item.opening,t=a.age+=dt,k=smooth(t/.36)
- item.lid.position.y=.146+.13*k
- item.lid.rotation.x=-1.3*k
- item.lid.scale.setScalar(Math.max(.001,1-smooth((t-.1)/.24)))
- item.base.scale.setScalar(Math.max(.001,1-smooth((t-.19)/.22)))
- if(t>.19&&!a.launched){
-  a.launched=true
-  const p=a.from.clone().add(v(0,.305,0))
-  reveal(a.id,p,true)
- }
- if(t>.43){item.opening=null;item.o.visible=false}
- }
- // Pin one draw to the physical gift. A failed download keeps the same
- // ticket and does not update progress. Refill invalidates late completions.
- function unpack(box,pool,finish){
-  const id=box.ticket??=album.reserve(demo,pool)
-  const show=()=>{
-   box.ticket=null
-   if(!demo)album.collect(id)
-   finish(id)
-  }
-  if(figureReady(id)&&(pool===DRAWER_POOL||!canBurst||spark)){show();return}
-  const pending=box.waiting={}
-  notify(pool===GIFT_POOL?'正在拆开圣诞礼盒…':'正在拆开抽屉盲盒…')
-  Promise.all([prepareFigure(id),pool===GIFT_POOL?prepareBurst():null]).then(()=>{
-   if(box.waiting!==pending)return
-   box.waiting=null
-   show()
-  },()=>{
-   if(box.waiting!==pending)return
-   box.waiting=null;notify('礼物已保留，点盒子重试')
-  })
- }
+ // The guided fly-through is the only automatic opening. Its rehearsal
+ // never consumes a real reservation or changes the collection.
  function open(p){
  if(!p.o.visible||p.opening||p.popOpening||p.waiting||hands.on)return
  recallSerial++
  if(held)toss()
- if(p.pool==='pop'){
-  if(!demo){hunt.cancel();finishWelcome();hands.pick(p)}
+ if(!demo){
+  hunt.cancel();finishWelcome()
+  prepareBurst()
+  hands.pick(p)
+  requestAnimationFrame(()=>{
+   prepareShaders(friend.warm(),friend.scene,friend.camera)
+   if(p.star||p.wind){
+    prepareShaders(fireworks.warm(),scene,camera)
+    if(spark)prepareShaders(spark,scene,camera)
+   }
+  })
   return
  }
- unpack(p,GIFT_POOL,id=>{
-  count++
-  // Cabin presents are a quick reveal. The tear-open sequence belongs to the
-  // six wind-stop blind boxes in the bottom drawer and is handled by
-  // pocketStep().
-  const pos=p.o.localToWorld(v(0,p.s*.61,0))
-  p.o.visible=p.shadow.visible=false
-  reveal(id,pos)
-  announce(id)
+ if(!p.star)return
+ const id=album.reserve(true,GIFT_POOL),pending=p.waiting={}
+ Promise.all([prepareFigure(id),prepareBurst()]).then(()=>{
+  if(p.waiting!==pending)return
+  p.waiting=null
+  if(!demo)return
+  p.opening={age:0,id,launched:false};count++
   play('gift')
- })
+ },()=>{if(p.waiting===pending)p.waiting=null})
  }
  function unwrap(p,dt){
  const a=p.opening,t=a.age+=dt
@@ -516,7 +518,6 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  let k=smooth(mix)
  floatAll(now,k);events.step(dt,k);hands.step(dt)
  for(let p of presents){p.shadow.material.opacity=.92*(1-k);if(p.opening)unwrap(p,dt)}
- for(const item of drawers[0].items)if(item.opening)pocketStep(item,dt)
  for(let d of drawers){d.k=clamp(d.k+dt*(d.open?1.96:-1.96));d.o.position.x=-2.496+.702*smooth(d.k);d.o.tray.position.y=.132*smooth((d.k-.68)/.32);d.o.tray.visible=d.k>.04}
  tree.rotation.z=jolt<1.6?.139*sin(jolt*20)*Math.exp(-jolt*2.39):0
  let old=quilt;quilt=clamp(quilt+dt*(fold?.79:-.88));if(old!==quilt)bend(smooth(quilt))
@@ -524,8 +525,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  for(let b of active){
  let {o,r,vel,phase:a,type,shadow}=b,p=o.position
  b.age+=dt
- if(type==='popToy'&&b===held){b.vel.set(0,0,0);b.shadow.visible=false;continue}
- if(type==='popToy'&&o.visible)poseHeld(b.model,now+a,dt,0,0,false)
+ if((type==='popToy'||b.handBox)&&b===held){b.vel.set(0,0,0);b.shadow.visible=false;continue}
+ if(type==='popToy'&&o.visible&&b.model.visible)poseHeld(b.model,now+a,dt,0,0,false)
  if(hunt.body===b){hunt.step(dt);continue}
  const coming=(type==='toy'||type==='popToy')&&b.age<.61
  if(b.stocking){
@@ -591,8 +592,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  }
  }
- if(welcome&&!welcome.step())finishWelcome()
- resolve(held?.type==='popToy'?active.filter(x=>x!==held):active,held||hunt.body,dt,demo);hunt.light()
+ if(welcome&&!welcome.step(dt))finishWelcome()
+ resolve(held?.type==='popToy'||held?.handBox?active.filter(x=>x!==held):active,held||hunt.body,dt,demo);hunt.light()
  effect(dt);fireworks.step(dt);wish.step(dt,k);friend.step(dt)
  fixtures.lights.update(now,dt===0||k>0||jolt<1.65||old!==quilt||events.moving||fixtures.sleeper.userData.uncovered||
   presents.some(p=>p.opening)||drawers.some(d=>d.k>0&&d.k<1)||active.some(b=>(b.type==='bell'||b.type==='ball')&&b.vel.lengthSq()>.0002))
@@ -653,7 +654,6 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  for(let p of presents){p.waiting=p.ticket=p.reserved=null;restoreBox(p)}
  for(let d of drawers)for(let i of d.items){
  i.o.visible=true
- if(i.kind===3){i.waiting=i.ticket=i.opening=null;i.base.scale.setScalar(1);i.lid.scale.setScalar(1);i.lid.rotation.x=0;i.lid.position.y=.146}
  }
  colliders()
  count=0;album.nextRound()
@@ -684,15 +684,20 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  const images=ready.map(p=>p.then(async tex=>{
   loaded++
   await complete()
-  if(boarding&&tex?.isTexture&&!renderer.getContext().isContextLost())renderer.initTexture(tex)
+  initMap(tex)
  }))
  async function prepareGPU(){
   if(!boarding)return
   await film.warm()
+  queuePrograms();primePrograms(true)
   if(loaded<ready.length&&!renderer.getContext().isContextLost()){
    film.prime()
    fixtures.lights.dirty()
   }
+ }
+ if(boarding){
+  prepareShaders(hands.scene)
+  prepareShaders(presents.find(p=>p.pool==='pop')?.wrap)
  }
  await Promise.all([models,prepareGPU(),...images])
  if(boarding)await boarding(90)

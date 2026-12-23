@@ -3,14 +3,17 @@ import {automatic,readMesh,embedded} from './model-bytes.js'
 import high from './cabin-detail.json' with { type:'json' }
 import {blueCap,blueFlower} from './outfit.js'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {portraitGLTF,warmDecoder} from './decoder-client.js'
+import {stagePortrait} from './upload.js'
+import {portraitFaces} from './loom.js'
+import {surfaceLight} from './portrait-light.js'
+import {bindWind} from './wind-rig.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 
 // Only decode models actually being examined. A slot retains the small model while loading,
 // so fast selection changes, loss of WebGL or an older phone do not make a toy disappear.
 const maxResident=matchMedia('(pointer:coarse)').matches?1:3
-const store=new Map(),slots=new Set(),loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+const store=new Map(),slots=new Set()
 let enabled=false,tick=0
 export const hasDetail=()=>automatic||!!document.getElementById('sc-0')
 export function chooseDetail(q){
@@ -58,9 +61,12 @@ function decode(id,flower=blueFlower()){
   entry={id,refs:0,model:null,controller}
   store.set(id,entry)
   entry.ready=Promise.resolve().then(async()=>{
-   const bytes=src?embedded(src):await readMesh(asset,'crew-'+String(id).padStart(2,'0'),signal,null,'force-cache')
+   warmDecoder()
+   const bytes=src?embedded(src):await readMesh(asset,'crew-'+String(id).padStart(2,'0'),signal,f=>{entry.progress=f},'force-cache',true)
    checkAbort(signal)
-   const {scene}=await loader.parseAsync(bytes,'')
+   entry.progress=.986
+   const {scene}=await portraitGLTF(bytes,{cabin:id,triangles:high[id].triangles},signal)
+   entry.progress=.993
    if(signal.aborted){
     dispose(scene)
     return null
@@ -68,23 +74,30 @@ function decode(id,flower=blueFlower()){
    if(asset){
     let count=0
     scene.traverse(o=>{if(o.isMesh)count+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3})
-    if(count!==asset.triangles)throw Error('高清网格面数校验未通过 '+id)
+    if(count!==portraitFaces)throw Error('高清网格面数校验未通过 '+id)
    }
-   const swatches=new Map()
+   const swatches=new Map(),pile=new Map()
    scene.traverse(o=>{
     if(!o.isMesh)return
-    const m=o.material
-    if(!swatches.has(m)){
+    const m=o.material,tip=o.geometry.userData.cutPile
+    const inks=tip?pile:swatches
+    // Render opaque fabric before the dense closed tufts, so hidden
+    // fragments fail the early depth test on mobile as well as desktop.
+    if(tip)o.renderOrder=1
+    if(!inks.has(m)){
      const gold=m.metalness>.32,eye=m.name.includes('眼睛'),gloss=m.roughness<.34
-     const next=new T.MeshPhongMaterial({name:m.name,map:m.map,side:T.DoubleSide,
+     const next=new T.MeshPhongMaterial({name:m.name,map:m.map,side:tip?T.FrontSide:T.DoubleSide,
       color:m.color,specular:gold?0xdbbd91:gloss?0x554249:0x13100f,
       shininess:gold?52:gloss?92:17,emissive:m.color,emissiveMap:m.map,
       emissiveIntensity:m.name.includes('星光')?.84:gold?.08:eye?.21:.16})
      if(m.map)m.map.anisotropy=6
-     swatches.set(m,next)
+     inks.set(m,surfaceLight(next,m,false,id>=16&&id<=22?"wind":id<=24?"crew":"still"))
     }
-    o.material=swatches.get(m);o.frustumCulled=false
+    o.material=inks.get(m);o.frustumCulled=false
    })
+   try{await stagePortrait(scene,signal);checkAbort(signal)}
+   catch(e){dispose(scene);throw e}
+   entry.progress=1
    entry.model=scene;trim()
    return scene
   }).catch(e=>{
@@ -95,6 +108,15 @@ function decode(id,flower=blueFlower()){
  }
  entry.refs++;entry.recent=++tick
  return entry
+}
+// Hold the requested portrait while its small pose rig is still
+// arriving. There is only one request, shared with the live detail slot.
+export function reserveDetail(id){
+ let entry=enabled?decode(id):null
+ return ()=>{
+  if(!entry)return
+  entry.refs--;entry=null;trim()
+ }
 }
 export async function prepareDetail(id){
  if(!enabled)return
@@ -132,9 +154,20 @@ export function detailSlot(container,id,rig){
    if(token!==revision||!enabled)return
    if(!ready){release();return}
    const mesh=clone(ready)
-   const pairs=[]
+   if(rig&&id>=16&&id<=22)bindWind(mesh,id)
+   const pairs=[],shared=new Map()
    mesh.traverse(o=>{
-    if(id>=25&&o.isMesh)o.raycast=()=>{} // Use the small pick mesh, even on a fresh clone.
+    if(o.isSkinnedMesh){
+     // SkeletonUtils clones a skeleton for every material. All of these
+     // parts use the same authored inverse matrices and the same bones.
+     const id=o.userData.jointSet
+     if(!shared.has(id))shared.set(id,o.skeleton)
+     o.skeleton=shared.get(id)
+     o.frustumCulled=false
+     o.boundingSphere=o.geometry.boundingSphere.clone()
+    }
+    if(o.userData.windLoop)o.visible=container.userData.loopVisible!==false
+    if(o.isMesh)o.raycast=()=>{} // Use the small pick mesh, even on a fresh clone.
     if(!o.isBone||!rig)return
     const idx=/^SC(\d+)/.exec(o.name)?.[1]
     const bone=rig.bones[Number(idx)]
@@ -147,7 +180,7 @@ export function detailSlot(container,id,rig){
    container.add(mesh);base.visible=false;pose()
   })
  }
- const slot={pose,sync,get ready(){return !!copy},dispose(){slots.delete(slot);release()}}
+ const slot={pose,sync,get loading(){return !!entry&&!copy},get progress(){return entry?.progress||0},get ready(){return !!copy},dispose(){slots.delete(slot);release()}}
  slots.add(slot);sync()
  return slot
 }

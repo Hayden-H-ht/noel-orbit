@@ -220,6 +220,18 @@ function choreography(mode,start,delay,Q,density,reveal){
 export function festival(play){
  const active=[],queue=[],lamp=add(scene,new T.PointLight(0xffce77,0,4.3,1.57))
  const pixels={value:720}
+ let template
+ // Tiny empty emitters keep the two programs linked when the first
+ // flash is triggered. No particle buffers are created until the cue.
+ function warm(){
+  if(!template){
+   template=new T.Group()
+   const uniforms={clock:{value:0},pixels,scaleLight:{value:1}}
+   geometry(template,table(),uniforms,true,1)
+   geometry(template,table(),uniforms,false)
+  }
+  return template
+ }
  let density=1,elapsed=0,adapt=0,busy=0,thunder=0,rising=0
  function dispose(e){
   e.root.removeFromParent()
@@ -324,6 +336,6 @@ export function festival(play){
   }
   adapt+=(shade-adapt)*(1-Math.exp(-dt*5))
  }
- return {step,burst,reveal,show,resize:h=>pixels.value=h,quality:q=>density=q==='low'?.52:q==='high'?.81:1,
+ return {step,burst,reveal,show,warm,resize:h=>pixels.value=h,quality:q=>density=q==='low'?.52:q==='high'?.81:1,
  get energy(){return adapt},get playing(){return busy>0},get count(){return active.length}}
 }

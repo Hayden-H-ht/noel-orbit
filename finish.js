@@ -5,16 +5,35 @@ export function pipeline(renderer,w,h){
  // Keep the original full-resolution multisampling on the foreground.
  const target=new T.WebGLRenderTarget(w,h,{samples:hdr?Math.min(4,renderer.capabilities.maxSamples):0,depthTexture:new T.DepthTexture(w,h),type:hdr?T.HalfFloatType:T.UnsignedByteType})
  const quad=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
- const shader=new T.ShaderMaterial({uniforms:{colorTex:{value:target.texture},depthTex:{value:target.depthTexture},adapt:{value:0},nearLayer:{value:0},pixel:{value:new T.Vector2(1/w,1/h)}},
+ const shader=new T.ShaderMaterial({uniforms:{colorTex:{value:target.texture},roomMap:{value:null},depthTex:{value:target.depthTexture},adapt:{value:0},nearLayer:{value:0},pixel:{value:new T.Vector2(1/w,1/h)}},
  vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
- fragmentShader:`uniform sampler2D colorTex,depthTex;uniform float nearLayer,adapt;uniform vec2 pixel;varying vec2 u;
+ fragmentShader:`uniform sampler2D colorTex,roomMap,depthTex;uniform float nearLayer,adapt;uniform vec2 pixel;varying vec2 u;
  float depth(vec2 p){return .025/(1.-texture2D(depthTex,p).x*(1.-.025/850.));}
  float shadow(vec2 p,float d){
  float h=d-depth(p);
  return smoothstep(.008,.09,h)*(1.-smoothstep(.12,.57,h));
  }
  void main(){
+ float d=depth(u);
  vec3 c=texture2D(colorTex,u).rgb;
+ float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
+ if(d>40.&&nearLayer>1.5){
+  // A soft cabin behind sharp foreground geometry. Sample the room only
+  // so no edge, thread or card lettering is included in the defocus.
+  vec2 r=pixel*min(8.5,.008/pixel.y);
+  vec3 behind=texture2D(roomMap,u).rgb;
+  vec3 room=behind*2.;
+  for(int i=0;i<6;i++){
+   float a=float(i)*1.04719755;
+   room+=texture2D(roomMap,u+r*vec2(cos(a),sin(a))).rgb;
+  }
+  room*=.125;
+  float shade=nearLayer>2.5?.255:.53;
+  vec3 backdrop=room*shade+vec3(.008,.004,.009);
+  vec3 effects=max(vec3(0.),c-behind*(nearLayer>2.5?.355:1.));
+  c=mix(c,backdrop+effects,.92);
+ }else{
+
  // Local contrast limited by the surrounding range, avoiding halos on the lights.
  vec2 dx=vec2(pixel.x,0.),dy=vec2(0.,pixel.y);
  vec3 a=texture2D(colorTex,u-dx).rgb,b=texture2D(colorTex,u+dx).rgb;
@@ -23,9 +42,8 @@ export function pipeline(renderer,w,h){
  vec3 limit=.14*c+.002;
  c=max(vec3(0.),c+clamp(.42*diff,-limit,limit));
  vec3 bloom=vec3(0.);
- float d=depth(u),occ=0.;
+ float occ=0.;
  vec2 dir=vec2(.707);
- float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
  for(int i=0;i<16;i++){
  dir=mat2(-.737,.676,-.676,-.737)*dir;
  float f=(float(i)+noise)/16.;
@@ -37,6 +55,7 @@ export function pipeline(renderer,w,h){
  c*=1.-min(.7,occ*.064);
  c+=bloom*.021;
  if(nearLayer>.001&&d>40.)c*=.73;
+ }
  c*=mix(1.,.43+.57*smoothstep(.74,3.75,max(c.r,max(c.g,c.b))),adapt);
  c=c/(1.+.24*c);
  c=pow(c,vec3(.52,.53,.51));
@@ -51,6 +70,10 @@ export function pipeline(renderer,w,h){
  // foreground frame, depth or pose. Motion, focus changes and photos force
  // a fresh render. Both targets have the same size and linear color space.
  let cabin=null,lastTime=-1,previousLayer=null,lastGuest=-2,expires=0
+ // Keep the soft, stationary room below a quarter of the CPU time.
+ // Only the distant sky, motes and idle glow can use this cadence. A
+ // throw, camera movement or photo bypasses it. The foreground is live.
+ let roomCost=0
  const pov=new T.Matrix4(),projection=new T.Matrix4()
  function discard(){
   if(!cabin)return
@@ -58,7 +81,7 @@ export function pipeline(renderer,w,h){
   previousLayer=null
  }
  function drawRoom(layer,time,refresh){
-  if(!touch||!layer||target.width*target.height>2000000){
+  if(!layer||target.width*target.height>(touch?2400000:5500000)){
    renderer.setRenderTarget(target);renderer.render(scene,camera)
    previousLayer=null
    if(cabin&&time>expires)discard()
@@ -69,11 +92,15 @@ export function pipeline(renderer,w,h){
   }
   expires=time+2
   camera.updateMatrixWorld()
-  if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||time-lastTime>=1/24||
+  const interval=Math.max(1/(touch?24:30),Math.min(roomCost*.0038,1/(touch?12:18)))
+  if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||time-lastTime>=interval||
      !pov.equals(camera.matrixWorld)||!projection.equals(camera.projectionMatrix)){
    previousLayer=layer;lastGuest=layer.guestId;lastTime=time
    pov.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)
+   const started=performance.now()
    renderer.setRenderTarget(cabin);renderer.render(scene,camera)
+   const cost=Math.min(55,performance.now()-started)
+   roomCost=roomCost ? .76*roomCost+.24*cost : cost
   }
   // Put the cached color behind the real 3D objects in the same pass.
   // This avoids an extra fullscreen color/depth resolve on a tiled GPU.
@@ -135,7 +162,8 @@ export function pipeline(renderer,w,h){
   renderer.render(layer.scene,layer.camera)
   renderer.autoClear=clear
  }
- shader.uniforms.nearLayer.value=layer?1:0
+ shader.uniforms.nearLayer.value=combined?(layer.phase?3:2):layer?1:0
+ shader.uniforms.roomMap.value=combined?cabin.texture:null
  renderer.setRenderTarget(null);renderer.render(quad,flat)
  }}
 }

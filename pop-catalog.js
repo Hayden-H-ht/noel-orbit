@@ -16,7 +16,7 @@ export const POP_MART_SERIES=names.map((name,index)=>{
 })
 const catalogById=new Map(POP_MART_CATALOG.map(x=>[x.id,x]))
 if(catalogById.size!==53||POP_MART_SERIES.length!==7)throw Error('盲盒清单不完整')
-export const seriesOf=entry=>POP_MART_SERIES[Number(entry.id.slice(0,2))-1]
+export const seriesOf=entry=>entry.wind?{index:7}:entry.star?{index:8}:POP_MART_SERIES[Number(entry.id.slice(0,2))-1]
 // These are the two separate odds printed on the original packaging.
 export function popRate(entry){
  const series=seriesOf(entry)
@@ -33,6 +33,8 @@ export function chooseInBox(index,random=Math.random){
 const packets=new Set(['01-01','02-02','07-03','07-05'])
 const sealed=new Set(['01-04','03-06','06-04'])
 export function contentsOf(entry){
+ if(entry.wind)return {cord:false,sachet:true,pouch:'棕金封口袋',parts:'毛绒挂件',card:'异形角色卡'}
+ if(entry.star)return {cord:true,sachet:false,pouch:'星纹抽绳袋',parts:'星愿玩偶',card:'星愿收藏卡'}
  const id=entry.id,{index}=seriesOf(entry)
  const cord=!sealed.has(id)&&index!==3&&index!==4
  return {cord,sachet:packets.has(id),pouch:cord?'抽绳袋':'密封内袋',

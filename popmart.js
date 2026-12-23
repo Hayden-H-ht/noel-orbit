@@ -1,8 +1,9 @@
 import {checkAbort} from './unpack.js'
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
-import {warmDecoder,threaded} from './decoder-client.js'
+import {warmDecoder,portraitGLTF} from './decoder-client.js'
+import {stagePortrait} from './upload.js'
+import {portraitFaces} from './loom.js'
+import {surfaceLight} from './portrait-light.js'
 import {pictures,inline} from 'noel:assets'
 import {unzip,readMesh} from './model-bytes.js'
 import {seriesOf,contentsOf} from './pop-catalog.js'
@@ -28,7 +29,6 @@ export function cardData(entry,photo){
    note:contents.pouch+' · '+(contents.parts||'挂件与角色卡')+(contents.sachet?' · 防护小包':'')}
 }
 
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const cache=new Map()
 async function source(entry,high,local,signal,progress){
  const item=entry[high?'detail':'scene']
@@ -38,7 +38,7 @@ async function source(entry,high,local,signal,progress){
  if(high)warmDecoder()
  return readMesh(item,entry.id,signal,progress,'force-cache',high)
 }
-function clothOf(src){
+function clothOf(src,high){
  const metal=src.metalness>.35,eye=src.roughness<.29
  const gloss=metal?0x999085:eye?0x6d645d:0x161210
  const m=new T.MeshPhongMaterial({name:src.name,vertexColors:true,shininess:metal?58:eye?94:12,
@@ -70,7 +70,7 @@ function clothOf(src){
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
    'outgoingLight += 0.105 * diffuseColor.rgb;\n#include <opaque_fragment>')
  }
- return m
+ return surfaceLight(m,src,true,high?'pendant':'still')
 }
 function prepare(scene,entry,high){
  let triangles=0,found=false
@@ -80,11 +80,12 @@ function prepare(scene,entry,high){
   if(a.catalogIndex===entry.index&&a.variant===entry.cn)found=true
   if(!o.isMesh)return
   triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
-  if(!mats.has(o.material))mats.set(o.material,clothOf(o.material))
+  if(!mats.has(o.material))mats.set(o.material,clothOf(o.material,high))
   o.material=mats.get(o.material)
+  if(o.geometry.userData.cutPile)o.renderOrder=1
   o.castShadow=!high;o.receiveShadow=!high
  })
- if(!found||triangles!==entry[high?'detail':'scene'].triangles){
+ if(!found||triangles!==(high?portraitFaces:entry.scene.triangles)){
   disposeModel(scene);throw Error('款号或面数不匹配 '+entry.id)
  }
  const model=new T.Group()
@@ -95,7 +96,7 @@ function prepare(scene,entry,high){
  return model
 }
 function markFastHit(model){
- // Detailed strips of nap and individual fibre tips must not run two million
+ // Detailed strips of nap and individual fibre tips must not run millions of
  // CPU ray tests per mouse move. The small body proxy still follows rotation.
  model.traverse(o=>{if(o.isMesh)o.raycast=()=>{}})
  const hit=new T.Mesh(proxy,clear)
@@ -112,8 +113,10 @@ export function fitModel(model){
  const scene=model.children[0]
  scene.position.setScalar(0);scene.scale.setScalar(1);scene.updateWorldMatrix(true,true)
  const bound=new T.Box3(),box=new T.Box3(),inv=new T.Matrix4().copy(model.matrixWorld).invert()
+ // Frame the performer by the actual body once its loop is folded
+ // behind the head. Long wrist straps no longer shrink one half of a pair.
  scene.traverseVisible(o=>{
-  if(!o.isMesh)return
+  if(!o.isMesh||model.userData.playPose&&o.userData.motionRegion==='charm')return
   if(!o.geometry.boundingBox)o.geometry.computeBoundingBox()
   const mat=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)
   bound.union(box.copy(o.geometry.boundingBox).applyMatrix4(mat))
@@ -130,12 +133,17 @@ export function fitModel(model){
 }
 async function decode(entry,high,local,signal,progress,preview=false){
  const bytes=await source(entry,high,local,signal,progress)
- const result=(high||preview)&&!local?await threaded(bytes,entry,signal,preview):null
- const {scene}=result||await loader.parseAsync(high&&!local?await unzip(bytes):bytes,'')
+ const {scene}=await portraitGLTF(bytes,entry,signal,!high)
  if(signal?.aborted){disposeModel(scene);checkAbort(signal)}
- return prepare(scene,entry,high)
+ const model=prepare(scene,entry,high)
+ if(high){
+  progress?.(.993)
+  try{await stagePortrait(model,signal);checkAbort(signal)}
+  catch(e){disposeModel(model);throw e}
+ }
+ return model
 }
-function prepareScene(entry,preview=false){
+export function prepareScene(entry,preview=false){
  let job=cache.get(entry.id)
  if(!job){
   job=decode(entry,false,null,null,null,preview).catch(error=>{if(cache.get(entry.id)===job)cache.delete(entry.id);throw error})

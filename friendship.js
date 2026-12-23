@@ -4,8 +4,11 @@ import {pendantGuest} from './pop-actor.js'
 import {T,v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
 import {crew,figure,prepareFigure,figureReady} from './figures.js'
 import {firstWind} from './wind.js'
+import {bindWind,showLoop} from './wind-rig.js'
 import {rigCrew} from './joints.js'
-import {detailSlot,chooseDetail} from './closeup.js'
+import {prepareShaders} from './upload.js'
+import {prepareScene} from './popmart.js'
+import {detailSlot,chooseDetail,reserveDetail} from './closeup.js'
 import {wishes,themes} from './crew-effects.js'
 import {menus,acts,tune,pitches,duration,perform} from './duet-score.js'
 import {stageLights,starButtons,winner} from './friend-lights.js'
@@ -46,7 +49,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   camera.position.z=distance;camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
  }
  resize(1280,720)
- let main=null,guest=null,food=null,held=null,invite=0
+ let main=null,guest=null,food=null,held=null,invite=0,duetTimer=0,unpin
  let time=0,age=0,mode='idle',stars=0,note=-1,touch=0,petCount=0,petSide=1,celebrate=0
  let hint='',hintLeft=0,beat=-1,combo=0,duetHit=0,duetMark=0,songLeft=0,songNote=-1
  let angle=0,tilt=0,facing=0,tilting=0,viewX=0,viewY=0,fave=false
@@ -82,7 +85,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   let doll,rig
   if(id>=0){
    doll=figure(id)
-   if(id<firstWind)rig=rigCrew(doll,id)
+   rig=id<firstWind?rigCrew(doll,id):bindWind(doll.children[0],id)
   }else{
    doll=new T.Group()
    const host=bear.clone();host.userData={}
@@ -93,7 +96,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   root.add(doll)
   const mouth=id<0?v(0,.06,.22):id>=firstWind?v(0,.035,.183):v(...anchors[id].mouth).multiplyScalar(.000196).multiplyScalar(doll.children[0].scale.x).add(doll.children[0].position)
   const detail=id<0?null:detailSlot(doll,id,rig)
-  return {id,root,doll,rig,detail,h,mouth,dispose(){detail?.dispose();rig?.dispose();root.removeFromParent()}}
+  return {id,root,doll,rig,detail,h,get mouth(){return rig?.mouth?.()||mouth},dispose(){detail?.dispose();rig?.dispose();root.removeFromParent()}}
  }
  // Keep the held render and its floor counterpart in the same 01 outfit.
  // Each previously opened box remains independent until that toy is recalled.
@@ -127,7 +130,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  }
  function clearGuest(){guest?.dispose();guest=null}
  function leave(){
-  invite++
+  invite++;clearTimeout(duetTimer);unpin?.();unpin=null
   if(!main)return
   held.o.visible=true
   clearSnack();clearGuest();main.dispose()
@@ -139,14 +142,29 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   if(!b||(!custom&&b.type!=='toy'))return
   held=b;held.o.visible=false
   main=actor(custom?friendId(custom.entry):b.id,custom)
+  if(b.loopVisible===false)showLoop(main.doll,false)
   syncHeldMelody()
   angle=tilt=facing=tilting=viewX=viewY=touch=time=age=petCount=stars=celebrate=combo=songLeft=0
   mode='idle';note=-1
   say(custom?'摸摸头 · 拖动身体转身 · 点「'+profile()[0]+'」试试':'拖动头部摸摸 · 拖动身体转身',4)
   step(0)
+  // Only fetch the likely guest's small stage rig during free play. The
+  // other full-resolution coat is requested when the invitation is sent.
+  const net=navigator.connection
+  if(!net?.saveData&&!/2g/.test(net?.effectiveType)){
+   duetTimer=setTimeout(()=>{
+    if(!main||guest||document.hidden)return
+    const id=partnerId()
+    if(id!=null)preview(id).then(model=>{
+     if(!main||guest||document.hidden)return
+     const rig=id>=firstPendant?model:figureReady(id)?figure(id):null
+     if(rig)prepareShaders(rig,scene,camera)
+    }).catch(()=>{})
+   },280)
+  }
  }
  function reset(next){
-  invite++
+  invite++;unpin?.();unpin=null
   if(mode==='duet')clearGuest()
   clearSnack();fx.clear()
   for(const b of buttons)b.o.visible=false
@@ -216,7 +234,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   const {o,kind}=food
   const p=smooth((t-.14)/.67),q=1-smooth((t-.75)/.239),r=main.root
   const end=main.mouth.clone().multiplyScalar(r.scale.x)
-  if(main.custom)end.applyQuaternion(r.quaternion)
+  if(main.custom||main.id>=firstWind)end.applyQuaternion(r.quaternion)
   end.add(r.position)
   o.position.set((1-p)*.322+end.x*p,end.y-.225*(1-p)+.108*sin(p*PI)-.052*q,(1-p)*.36+(end.z+.017)*p)
   o.rotation.set(kind===1?.18:.54,(kind===1?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
@@ -264,21 +282,39 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    if([0,3,13,17].includes(main.id))events.flurry()
   }
  }
- function duet(){
-  if(!main)return
-  if(guest){reset('idle');play('bed');return}
+ function partnerId(){
   const others=[...popAlbum.seen].reverse().map(key=>friendId(popAlbum.byId(key)))
   const choices=[getBuddy(),...(main.custom?others:[]),album.last,...[...album.seen].reverse(),...others]
-  const id=choices.find(i=>i!==main.id&&owned(i))
-  if(id!=null&&id>=0&&id<firstPendant&&!figureReady(id)){
+  return choices.find(i=>i!==main.id&&owned(i))
+ }
+ function preview(id){
+  return id<firstPendant?prepareFigure(id):prepareScene(pendantOf(id),true)
+ }
+ function duet(){
+  if(!main)return
+  clearTimeout(duetTimer)
+  if(guest){reset('idle');play('bed');return}
+  const id=partnerId()
+  if(id!=null&&(id>=firstPendant||!figureReady(id))){
    const ticket=++invite
    say('正在邀请'+title(id)+'…')
-   prepareFigure(id).then(()=>{if(ticket===invite&&main)duet()},
-    ()=>{if(ticket===invite&&main)say('伙伴暂未载入，点合演重试')})
+   const wait=preview(id)
+   unpin?.()
+   unpin=id<firstPendant?reserveDetail(id):null
+   wait.then(()=>{if(ticket===invite&&main)startPair(id)},()=>{
+    if(ticket!==invite||!main)return
+    unpin?.();unpin=null
+    say('伙伴暂未载入，点合演重试')
+   })
    return
   }
+  startPair(id)
+ }
+ function startPair(id){
+  const ready=unpin
+  unpin=null
   reset('duet')
-  guest=actor(id??-1)
+  try{guest=actor(id??-1)}finally{ready?.()}
   guest.root.scale.setScalar(.0001)
   duetHit=duetMark=0
   play('gift')
@@ -306,6 +342,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    root.rotateZ(.69*p.lean)
    root.rotateX(.64*p.nod)
    root.rotateY(.44*p.turn)
+   if(id>=firstWind){actor.rig.pose(p);actor.detail?.pose()}
   }else{actor.rig.pose(p);actor.detail?.pose()}
  }
  function pair(t){
@@ -464,6 +501,11 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   quality:q=>{fx.quality(q);chooseDetail(q)},flags:id=>notes[id]||0,
   get fine(){return main?.custom?main.custom.ready:!!main?.detail?.ready},
   get pendant(){return main?.custom?.entry||null},get on(){return !!main},get mode(){return mode},get id(){return main?.id??-1},
+  get guestFine(){return guest?.custom?guest.custom.ready:!!guest?.detail?.ready},
+  warm(){
+   fx.warm()
+   return scene
+  },
   get guestId(){return guest?.id??null},get name(){return name()},get stars(){return stars},
   get age(){return age},get title(){return name()+(guest?' × '+title(guest.id):'')},
   get fav(){return main?profile()[1]:-1},get act(){return main?profile()[0]:''},

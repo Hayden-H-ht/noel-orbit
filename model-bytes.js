@@ -1,5 +1,5 @@
 import {localLibrary,online} from 'noel:assets'
-import {unzip,checkAbort} from './unpack.js'
+import {unzip,checkAbort,checkDigest} from './unpack.js'
 export {unzip,localLibrary,online}
 export const automatic=online||localLibrary
 
@@ -36,6 +36,36 @@ function sidecar(key,signal){
 // A failed response (including malformed bytes served with status 200)
 // must never stick in the HTTP cache across a retry of the same item.
 const refresh=new Set()
+export function markInvalid(packet){
+ if(packet?.blob)refresh.add(packet.file)
+}
+
+// A Blob is immutable and structured cloning it only passes a reference.
+// Verification and decompression can share the same stream without an
+// 8–20 MB buffer copy on the player's pointer/animation thread.
+async function packet(res,item,progress,signal){
+ let received=0,expected=item.bytes,hash=item.sha256
+ function first(byte){
+  if(item.file.endsWith('.gz')&&byte!==31){expected=item.rawBytes;hash=item.rawSHA256}
+ }
+ let body=res
+ if(progress&&res.body&&globalThis.TransformStream){
+  const counter=new TransformStream({transform(chunk,out){
+   if(!received)first(chunk[0])
+   received+=chunk.byteLength
+   if(expected&&received>expected)throw Error('模型文件大小不符')
+   progress(Math.min(.984,received/(expected||received)))
+   out.enqueue(chunk)
+  }})
+  body=new Response(res.body.pipeThrough(counter))
+ }
+ const blob=await body.blob()
+ checkAbort(signal)
+ if(!blob.size)throw Error('空模型')
+ if(!received)first(new Uint8Array(await blob.slice(0,1).arrayBuffer())[0])
+ if(expected&&blob.size!==expected)throw Error('模型文件大小不符')
+ return {blob,hash,file:item.file}
+}
 export async function readMesh(item,key,signal,progress,cache='default',packed=false){
  try{
   const data=await readChecked(item,key,signal,progress,refresh.has(item.file)?'reload':cache,packed)
@@ -53,6 +83,7 @@ async function readChecked(item,key,signal,progress,cache,packed){
  else{
   const res=await fetch(item.file+'?v='+item.sha256.slice(0,12),{signal,cache,priority:packed?'low':'auto'})
   if(!res.ok)throw Error('无法读取 '+item.file+' ('+res.status+')')
+  if(packed&&globalThis.Blob?.prototype?.arrayBuffer)return packet(res,item,progress,signal)
   if(progress&&res.body){
    // Stream directly into the final sized array whenever the stored
    // content encoding matches the manifest. No extra Blob and full copy.
@@ -83,10 +114,7 @@ async function readChecked(item,key,signal,progress,cache,packed){
  const hash=(!item.file.endsWith('.gz')||isGzip)?item.sha256:item.rawSHA256
  const size=(!item.file.endsWith('.gz')||isGzip)?item.bytes:item.rawBytes
  if(size&&data.byteLength!==size)throw Error('模型文件大小不符')
- if(hash&&globalThis.crypto?.subtle){
-  const sum=await crypto.subtle.digest('SHA-256',data)
-  if(Array.from(new Uint8Array(sum),n=>n.toString(16).padStart(2,'0')).join('')!==hash)throw Error('模型文件校验未通过')
- }
+ await checkDigest(data,hash)
  if(!packed)data=await unzip(data)
  checkAbort(signal)
  return data

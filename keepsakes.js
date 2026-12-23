@@ -93,31 +93,6 @@ const drawerPoses=[
   [-0.498,-0.395,1.04]
  ]
 ]
-// Pocket blind boxes share the tray with the three original souvenirs.
-function pocketBox(tray,x,z,yaw,i){
- const o=group(tray,x,-.102,z);o.rotation.y=yaw;o.userData.keep=true
- const hue=['#a64d39','#347579','#503f62','#38537b','#7c3d5c','#8e682b'][i]
- const art=texture(384,384,c=>{
-  c.fillStyle='#ffeacc';c.fillRect(0,0,384,384)
-  c.fillStyle=hue;c.beginPath();c.moveTo(0,245)
-  c.bezierCurveTo(140,160,180,337,384,203);c.lineTo(384,384);c.lineTo(0,384);c.fill()
-  c.font='bold 78px Georgia';c.textAlign='center';c.fillText('Hirono',192,124)
-  c.font='bold 44px Microsoft YaHei';c.fillText('风止之处',192,191)
-  c.fillStyle='#ffeacc';c.font='italic bold 85px Georgia';c.fillText('?',192,332)
- })
- const cotton=mat(0xffedcf),print=mat(0xffffff,{map:art}),wrap=mat(new T.Color(hue))
- const base=group(o),lid=group(o,0,.146,0)
- box(base,cotton,.149,.143,.149,0,.0715,0,.006)
- box(base,wrap,.151,.038,.151,0,.021,0,.004)
- box(lid,wrap,.157,.035,.157,0,0,0,.005)
- const card=mesh(lid,new T.PlaneGeometry(.15,.15),print,0,.018,0);card.rotation.x=-PI/2
- for(let s of [-1,1]){
-  const panel=mesh(base,new T.PlaneGeometry(.136,.114),print,s*.075,.073,0)
-  panel.rotation.y=s*PI/2
- }
- combine(base);combine(lid)
- return {o,base,lid,kind:3,name:'风止之处',opening:null}
-}
 export function drawerContents(drawer,j){
  const items=[],poses=drawerPoses[j]
  const tray=drawer.tray=group(drawer)
@@ -133,16 +108,8 @@ export function drawerContents(drawer,j){
  }
  o.userData.keep=true
  ;[spirit,sweet,praline][j](o,i)
- combine(o)
+ combine(o,true)
  items.push({o,name:j===0?names[i]:j===1?['莓果糖','薄荷糖','橙子糖','葡萄糖'][i%4]:['黑巧克力','榛子巧克力','白巧克力'][i%3],kind:j})
- }
- if(j===0)for(const [n,[x,z,yaw]] of [
-  [-.503,-.283,1.39],[-.515,-.019,1.67],[-.50,.345,1.32],
-  [-.16,-.358,1.71],[-.151,.042,1.46],[-.158,.315,1.76]
- ].entries()){
-  const item=pocketBox(tray,x,z,yaw,n)
-  item.o.scale.setScalar(.88)
-  items.push(item)
  }
  return items
 }

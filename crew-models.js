@@ -1,8 +1,7 @@
 import * as T from 'three'
 import {scenePool} from './model-bytes.js'
 import {jointFor,fibreFor} from './joints.js'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {portraitGLTF} from './decoder-client.js'
 import figure1 from './crew/1.glb'
 import figure2 from './crew/2.glb'
 import figure3 from './crew/3.glb'
@@ -93,7 +92,10 @@ export function makeCrewModel(scene,id){
   g.setAttribute('skinWeight',new T.BufferAttribute(weights,4,true))
   const o=new T.Mesh(g,finishMaterial(group,source));o.name=group;paint.add(o)
  }
- const size=bounds.getSize(q)
+ return shape(root,paint,id,bounds)
+}
+function shape(root,paint,id,bounds){
+ const size=bounds.getSize(new T.Vector3())
  if(!(size.y>0&&size.y<1&&Number.isFinite(size.x))||!paint.children.length)throw Error('星愿小队模型无效 '+id)
  // Preserve the centres of noses and footpads even on asymmetrical figures with a long tail.
  const scale=Math.min(.672/size.y,.577/size.x,.552/size.z)
@@ -104,10 +106,17 @@ export function makeCrewModel(scene,id){
  root.userData.height=size.y*scale
  return root
 }
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const pool=scenePool(data,async(bytes,i)=>{
- const {scene}=await loader.parseAsync(bytes,'')
- stock[i]=makeCrewModel(scene,i===17?0:Math.min(i,15))
+ const id=i===17?0:Math.min(i,15)
+ const {scene}=await portraitGLTF(bytes,{crew:id},null,true)
+ const bounds=new T.Box3(),root=new T.Group(),paint=new T.Group()
+ root.name='StarCrew '+(id+1)
+ for(const obj of [...scene.children]){
+  const name=obj.userData.finish
+  obj.name=name;obj.material=finishMaterial(name,obj.material)
+  bounds.union(obj.geometry.boundingBox);paint.add(obj)
+ }
+ stock[i]=shape(root,paint,id,bounds)
  if(i===17)stock[i].userData.flower=true
 })
 const edition=id=>id===0&&blueFlower()?17:id===15&&blueCap()?16:id

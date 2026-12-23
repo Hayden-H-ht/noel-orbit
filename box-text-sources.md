@@ -48,13 +48,19 @@
 - [Mercari 咕噜咕噜](<https://jp.mercari.com/item/m91674705169>)，摘要写有「カード・巾着袋」。该款有卡和抽绳袋的描述。
 - [Mercari 全速起航](<https://jp.mercari.com/item/m29368531302>)，摘要写有「お送りするものはぬいぐるみ、内袋、カードです。」卖家列出玩偶、内袋和卡。
 
-## 抽屉 · HIRONO 风止之处
+## 08 · HIRONO 风止之处
+
+- [官方商品页](https://www.popmart.com/en-US/products/9930/hirono-between-places-series-plush-doll-pendant)及[官方单盒图片](https://prod-global-biz.popmart.com/globalAdmin/1795766957368_3f24531e3661c29be01acff4f3df001b.jpg)用于核对外盒比例与正、顶、右三面的图案。树下的六只单盒共用这张原图。
 
 - [Rakuma 祥](<https://item.fril.jp/ff0c0d87fb414cc662ce32f92759554e>)，正文写有「ぬいぐるみ本体 内袋未開封品・カード・乾燥剤」。该款有未拆内袋、卡和干燥剂。
 - [PopHint 系列记录](<https://pophint.com/ja/series/HIRONO_Between_Places_Series/>)，正文写有「外箱・内袋・カード・乾燥剤込み」。同样明确列出盒、袋、卡与干燥剂。
 - [TOYSEZ 系列清单](<https://toysez.com/collections/hirono-between-places-plush-doll-pendant-blind-box-series>)，正文写有 “1 × The Still figure 1 × Character card”。隐藏款静候者有角色卡。
 - [TOYSEZ 实拍图说明](<https://toysez.com/blogs/designer-toys/hirono-between-places-plush-pendants-review>) 写有 “The Still secret Hirono pendant held beside its black character card”。实拍中的静候者搭配黑色角色卡，其他款的卡面配色待核实。
 - [TOYSEZ 实物评测](<https://toysez.com/blogs/designer-toys/hirono-between-places-plush-pendants-review>)，正文写有 “a separate part of the theme, not contents of this pendant set.” 主题迷你包及配饰另售，不列作随盒赠品。
+
+## 09 · 星愿小队
+
+飞船原有的节日礼盒按项目设定保留。星纹抽绳袋、收藏卡和开盒过程是游戏设计。不同角色各有对应的卡面和出场效果。
 
 ## 还不能确认的细节
 

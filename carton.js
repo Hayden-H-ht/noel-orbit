@@ -1,8 +1,12 @@
-// One unit is the width of the carton. The seven photo quadrilaterals are
-// measured on the individual boxes in pp.2–8, not the multi-box counter display.
-import {T,PI,group,box,plane,mat,texture,mesh,combine,shipTexture,smooth} from './world.js'
+// One unit is the carton width. Seven photographs are from pp.2–8.
+// The eighth is the official Between Places single-carton photograph.
+import {T,PI,group,box,plane,mat,mesh,combine,shipTexture,smooth} from './world.js'
+import {surface} from './surface.js'
 import {pictures} from 'noel:assets'
 import {POP_MART_SERIES} from './pop-catalog.js'
+import {peelStrip} from './tear-strip.js'
+import {styles} from './wind.js'
+const wind={name:'风止之处',regular:styles.slice(0,6).map(([cn,en])=>({cn,en})),denominator:72}
 
 export const packaging=[
  {h:1.545,d:.923,ink:'#325280',paper:'#f7e8cc',trim:'#eeb339',en:'DIMOO WORLD × PIXAR',
@@ -18,7 +22,10 @@ export const packaging=[
  {h:1.561,d:.822,ink:'#59352f',paper:'#b9d5d2',trim:'#edcf92',en:'THE SECRET THEATRE CLUB',
   pins:[[304,224],[750,255],[746,1023],[300,974],[448,179],[903,209],[897,905]]},
  {h:1.54,d:.996,ink:'#ab3413',paper:'#ffee61',trim:'#ee6429',en:'VACATION MODE ON',
-  pins:[[291,259],[727,286],[725,998],[291,951],[469,201],[911,226],[907,856]]}
+  pins:[[291,259],[727,286],[725,998],[291,951],[469,201],[911,226],[907,856]]},
+ {h:1.45,d:.978,ink:'#784226',paper:'#faf1e3',trim:'#598cac',en:'BETWEEN PLACES',
+  pins:[[383,361],[699,383],[699,876],[383,843],[515,324],[818,346],[818,777]]},
+ {h:.86,d:1,ink:'#faf0c6',paper:'#34517a',trim:'#e0ae62',en:'WISH UPON A STAR'}
 ]
 // Map the unmodified photograph onto planar cardboard with a projective UV grid.
 // A two-pixel bleed inside each face prevents white seams in distant mip levels.
@@ -51,41 +58,14 @@ export function boxPhoto(s){
 }
 // No photo is available for the two reverse faces. Print a game-specific
 // list of styles, visibly signed as a reconstruction, never a fake barcode.
+const backs=new Map()
 function reverse(s,contents){
- const {ink,paper,trim,en}=packaging[s],series=POP_MART_SERIES[s]
- const map=texture(512,800,c=>{
-  c.fillStyle=paper;c.fillRect(0,0,512,800)
-  c.fillStyle=trim;c.globalAlpha=.13
-  if(s===4)for(let x=0;x<512;x+=57)c.fillRect(x,0,30,800)
-  else for(let y=0;y<800;y+=58)for(let x=0;x<550;x+=58){
-   c.save();c.translate(x+((y/58)%2)*29,y);c.rotate(.7854);c.fillRect(-5,-5,10,10);c.restore()
-  }
-  c.globalAlpha=1
-  c.strokeStyle=ink;c.lineWidth=2;c.strokeRect(23,22,466,756)
-  c.fillStyle=ink;c.textAlign='center'
-  c.font='bold 24px Georgia';c.fillText('N O Ë L   O R B I T',256,76)
-  c.font='bold 37px Georgia';c.fillText(en,256,140,400)
-  c.font='bold 26px "Microsoft YaHei",sans-serif';c.fillText(series.name,256,189,395)
-  c.fillRect(69,222,374,2)
-  if(contents){
-   const n=series.regular.length
-   for(const [j,m] of series.regular.entries()){
-    const y=245+(j+.67)*356/n
-    c.textAlign='left';c.font='bold 22px "Microsoft YaHei"';c.fillText(m.cn,69,y,150)
-    c.textAlign='right';c.font='italic 21px Georgia';c.fillText(m.en,443,y,215)
-   }
-   c.textAlign='center';c.font='bold 24px Georgia'
-   c.fillText('SECRET    ✧    1 / '+series.denominator,256,652)
-  }else{
-   c.strokeStyle=ink;c.lineWidth=3
-   for(const r of [126,136]){c.beginPath();c.arc(256,411,r,0,2*PI);c.stroke()}
-   c.font='bold 132px Georgia';c.fillText('0'+(s+1),256,451)
-   c.font='bold 22px Georgia';c.fillText('✦   '+series.regular.length+'  STYLES   /   1  SECRET   ✦',256,642)
-  }
-  c.fillRect(69,695,374,2)
-  c.font='19px "Microsoft YaHei"';c.fillText('星夜号   ·   补绘面',256,742)
- })
- return mat(0xffffff,{map,specular:0x161416,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1})
+ const key=s*2+Number(contents)
+ if(backs.has(key))return backs.get(key)
+ const {ink,paper,trim,en}=packaging[s],series=s===7?wind:POP_MART_SERIES[s]
+ const map=surface('label-'+key,512,800,0,{s,contents,ink,paper,trim,en,series})
+ const m=mat(0xffffff,{map,specular:0x161416,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.1})
+ backs.set(key,m);return m
 }
 function wing(parent,sign,h,d){
  const o=group(parent,sign*.489,h-.02,0)
@@ -130,27 +110,27 @@ export function makePopBox(parent,s,size){
  box(tuck,dust,.89,.184,.009,0,-.084,0,.004)
  box(tuck,stock,.839,.048,.009,0,-.182,0,.004)
  const tabs=[wing(carton,-1,h,d),wing(carton,1,h,d)]
- const tear=group(carton,0,h,back)
+ const tear=group(carton,0,h-.037,back+.0056)
  tear.name='Peelable seal'
- box(tear,adhesive,.212,.049,.004,0,-.013,.0035,.0018)
- box(tear,adhesive,.212,.004,.114,0,.015,-.053,.0018)
- const tape=texture(256,64,c=>{
-  c.clearRect(0,0,256,64);c.strokeStyle='#795433';c.lineWidth=4;c.setLineDash([10,8])
-  c.beginPath();c.moveTo(3,29);c.lineTo(198,29);c.stroke()
-  c.setLineDash([]);c.beginPath();c.moveTo(211,11);c.lineTo(244,29);c.lineTo(211,47);c.stroke()
- })
- plane(tear,mat(0xffffff,{map:tape,transparent:true,depthWrite:false}),.197,.042,0,-.015,.007)
- return {wrap,carton,lid,tuck,tabs,tear,boxHeight:h,boxDepth:d}
+ const strip=peelStrip(tear,{width:.944,height:.066,ink:packaging[s].ink,paper:'#f9edcf'})
+ const seal=group(tear)
+ box(seal,adhesive,.207,.004,.111,0,.053,-.058,.0018)
+ box(seal,adhesive,.207,.047,.005,0,.029,-.002,.0018)
+ return {wrap,carton,lid,tuck,tabs,tear,strip,seal,boxHeight:h,boxDepth:d}
 }
-export function openLid(p,t){
- const peel=smooth(t/.5),unfold=smooth((t-.36)/.64),sides=smooth((t-.66)/.46)
- p.tear.position.set(.28*peel,p.boxHeight+.075*peel,.5*p.boxDepth+.093*peel)
- p.tear.rotation.y=peel*1.58
- p.tear.rotation.z=peel*.63
- p.tear.scale.setScalar(1-.998*peel)
- p.tear.visible=peel<1
+export function tearCarton(p,t,side=1,fall=0){
+ p.strip.set(t,side,fall)
+ p.seal.visible=t<.55
+ if(p.seal.visible){
+  p.seal.scale.x=Math.max(.03,1-smooth((t-.398)/.152))
+  p.seal.position.x=side*(1-p.seal.scale.x)*.105
+ }
+}
+export function openLid(p,t,side=1){
+ const unfold=smooth(t/.607),sides=smooth((t-.219)/.496)
+ tearCarton(p,1,side,smooth(t/.361))
  p.lid.rotation.x=-2.22*unfold
- p.tuck.rotation.x=-1.43*smooth((t-.42)/.43)
+ p.tuck.rotation.x=-1.43*smooth((t-.05)/.41)
  p.tabs[0].rotation.z=2.02*sides
  p.tabs[1].rotation.z=-2.02*sides
 }
@@ -161,5 +141,5 @@ export function resetPopBox(p){
  for(const k of [p.wrap,p.carton]){k.position.setScalar(0);k.rotation.set(0,0,0);k.visible=true}
  p.carton.scale.setScalar(1)
  p.popOpening=null
- openLid(p,0)
+ openLid(p,0);tearCarton(p,0)
 }

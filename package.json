@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node check-collection.mjs",
+    "test:portraits": "node check-portraits.mjs",
     "test:delivery": "node check-delivery.mjs",
     "build": "node build.mjs --web",
     "build:library": "node build.mjs --library ../NoelOrbit-local",

@@ -54,13 +54,13 @@ function bindRig(model){
  const mscale=.001*entry.nominalMM
  root.updateWorldMatrix(true,true)
  const inv=new T.Matrix4().makeScale(1/mscale,1/mscale,1/mscale).multiply(root.matrixWorld.clone().invert())
- const parts=[]
+ const parts=[],hook=new T.Box3(),strap=new T.Box3(),loops=[]
  for(const child of root.children){
   const name=child.userData.name||child.name
   const region=regionFor(i,name)
-  child.traverse(node=>{if(node.isMesh)parts.push([node,region])})
+  child.traverse(node=>{if(node.isMesh)parts.push([node,region,/Wrist/i.test(name)])})
  }
- for(const [obj,region] of parts){
+ for(const [obj,region,wrist] of parts){
   const skin=new T.SkinnedMesh(obj.geometry,obj.material)
   T.Object3D.prototype.copy.call(skin,obj,false)
   const bind=inv.clone().multiply(obj.matrixWorld)
@@ -71,7 +71,50 @@ function bindRig(model){
   skin.boundingSphere=obj.geometry.boundingSphere.clone()
   skin.raycast=nop;skin.frustumCulled=false
   skin.userData.motionRegion=region
+  if(region==='charm'){
+   if(!skin.geometry.boundingBox)skin.geometry.computeBoundingBox()
+   const extent=skin.geometry.boundingBox.clone().applyMatrix4(bind)
+   if(wrist){
+    strap.union(extent)
+    // A loop is hinged at its clasp, not the centre of the head.
+    // Re-express the local mesh frame and its bind in the same space,
+    // preserving every vertex and influence on either side of the joint.
+    const space=skin.matrix.clone().multiply(bind.clone().invert())
+    loops.push({skin,bind,space,local:skin.matrix.clone(),auto:skin.matrixAutoUpdate})
+   }else hook.union(extent)
+  }
   obj.parent.add(skin);obj.removeFromParent()
+ }
+ if(!hook.isEmpty()){
+  const pivot=hook.getCenter(absolutes[12])
+  pivot.y=hook.min.y+.013
+  bones[12].position.copy(pivot).sub(absolutes[2])
+  bones[0].updateMatrixWorld(true)
+  skeleton.calculateInverses()
+ }
+ const hinge=strap.getCenter(new T.Vector3())
+ if(!strap.isEmpty())hinge.y=strap.min.y+.021
+ let playing=false
+ function stage(flag){
+  if(flag===playing)return
+  playing=model.userData.playPose=flag
+  if(!loops.length)return
+  const {x,y,z}=hinge
+  const fold=new T.Matrix4().makeTranslation(x,y,z)
+   .multiply(new T.Matrix4().makeRotationX(i>=32?-1.345:-1.199))
+   .multiply(new T.Matrix4().makeTranslation(-x,-y,-z))
+  for(const {skin,bind,space,local,auto} of loops){
+   if(flag){
+    skin.matrixAutoUpdate=false
+    skin.bindMatrix.multiplyMatrices(fold,bind)
+    skin.matrix.multiplyMatrices(space,skin.bindMatrix)
+   }else{
+    skin.bindMatrix.copy(bind)
+    skin.matrix.copy(local);skin.matrixAutoUpdate=auto
+   }
+   skin.bindMatrixInverse.copy(skin.bindMatrix).invert()
+   skin.matrixWorldNeedsUpdate=true
+  }
  }
  const bounce=spring(),lag=spring(),dangling=spring(),brush=spring()
  let elapsed=0,prevTurn=0
@@ -103,13 +146,14 @@ function bindRig(model){
    bones[10+j].rotation.set(0,dir*wing*.235,dir*(fly?.14*wing:0))
   }
   bones[9].rotation.set(.07*sin(elapsed*4)*abs(tail),i===53?.38*wag:wag,i===53?.78*wag:.14*wag)
-  bones[12].rotation.set(clamp(-.34*nod,-.115,.115),.034*turn,clamp(hang,-.189,.189))
+  const rest=playing?(loops.length?-.827:-.98):0
+  bones[12].rotation.set(rest+clamp(-.34*nod,-.115,.115),.034*turn,clamp(hang,-.189,.189))
   bones[13].scale.y=1-.954*clamp(blink)
   bones[14].rotation.set(.24*hat,0,.066*drift)
   bones[14].position.y=absolutes[14].y-neck+.035*hat
   bones[0].updateMatrixWorld(true)
  }
- const active={pose,bones,skeleton,parts:parts.length,mouth(){
+ const active={pose,stage,bones,skeleton,parts:parts.length,mouth(){
   // Transform the lip anchor through the actual neck joint, keeping treats
   // attached to the moving face even when a hood changes the overall fit.
   const q=new T.Vector3(0,lip,depth+.012)

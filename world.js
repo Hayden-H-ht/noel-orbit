@@ -44,6 +44,27 @@ export function tube(p,m,points,r=.01,closed=false,n=points.length*3){
 // Build shared geometry directly into the final buffers. BufferGeometry.clone()
 // on a SphereGeometry or TubeGeometry otherwise calls its constructor again
 // before overwriting the result. Preserve every source index and attribute.
+// Static props are affine. Copy into the final typed array in one pass,
+// without running three Vector3 methods per vertex. A negative scale
+// and non-uniform normals still use the full inverse-transpose matrix.
+function bakePoints(src,dest,start,m){
+ const [a,b,c,,d,e,f,,g,h,i,,x,y,z,t]=m.elements,w=1/t
+ for(let j=0,k=start;j<src.length;j+=3){
+  const u=src[j],v=src[j+1],r=src[j+2]
+  dest[k++]=(a*u+d*v+g*r+x)*w
+  dest[k++]=(b*u+e*v+h*r+y)*w
+  dest[k++]=(c*u+f*v+i*r+z)*w
+ }
+}
+function bakeNormals(src,dest,start,m){
+ const [a,b,c,d,e,f,g,h,i]=m.elements
+ for(let j=0,k=start;j<src.length;j+=3){
+  const u=src[j],v=src[j+1],r=src[j+2]
+  const x=a*u+d*v+g*r,y=b*u+e*v+h*r,z=c*u+f*v+i*r
+  const w=1/(Math.sqrt(x*x+y*y+z*z)||1)
+  dest[k++]=x*w;dest[k++]=y*w;dest[k++]=z*w
+ }
+}
 function batchIndexed(parts,inv){
  const first=parts[0].geometry,attrs=Object.keys(first.attributes)
  if(!attrs.includes('position')||attrs.some(key=>!['position','normal','uv','color'].includes(key)))return
@@ -56,7 +77,7 @@ function batchIndexed(parts,inv){
   size+=a.position.count
   total+=g.index?.count??a.position.count
  }
- const geometry=new T.BufferGeometry(),matrix=new T.Matrix4(),norm=new T.Matrix3(),point=new T.Vector3()
+ const geometry=new T.BufferGeometry(),matrix=new T.Matrix4(),norm=new T.Matrix3()
  const index=size>=65535?new Uint32Array(total):new Uint16Array(total)
  for(const k of attrs){
   const n=first.attributes[k].itemSize
@@ -70,9 +91,9 @@ function batchIndexed(parts,inv){
   for(const k of attrs){
    const src=g.attributes[k],array=geometry.attributes[k].array
    if(k==='position'){
-    for(let i=0;i<n;i++)point.fromArray(src.array,3*i).applyMatrix4(matrix).toArray(array,3*(offset+i))
+    bakePoints(src.array,array,3*offset,matrix)
    }else if(k==='normal'){
-    for(let i=0;i<n;i++)point.fromArray(src.array,3*i).applyNormalMatrix(norm).toArray(array,3*(offset+i))
+    bakeNormals(src.array,array,3*offset,norm)
    }else array.set(src.array,offset*src.itemSize)
   }
   if(g.index){
@@ -152,13 +173,42 @@ export const ready=[]
 export function shipTexture(url){
  const tex=new T.Texture()
  tex.anisotropy=8
- const image=new T.ImageLoader()
+ // A Blob lets createImageBitmap decode large images on the browser's
+ // image threads. The HTMLImageElement overload can synchronously decode
+ // an entire 4K map on the UI thread even when it returns a promise.
+ const remote=/^https?:/.test(new URL(url,document.baseURI).protocol)
+ async function decode(target){
+  let payload
+  if(remote&&globalThis.noelSky?.src===target){
+   const pending=globalThis.noelSky.blob
+   delete globalThis.noelSky
+   payload=await pending
+  }
+  if(!payload&&remote&&globalThis.fetch){
+   const response=await fetch(target,{mode:'cors',credentials:'same-origin'})
+   if(!response.ok)throw Error('贴图请求失败 '+response.status)
+   payload=await response.blob()
+  }
+  if(payload&&globalThis.createImageBitmap&&globalThis.ImageDecoder){
+   try{
+    const bitmap=await createImageBitmap(payload,{imageOrientation:'flipY',premultiplyAlpha:'none'})
+    tex.flipY=false
+    return bitmap
+   }catch{}
+  }
+  const src=payload?URL.createObjectURL(payload):target
+  try{
+   const element=await new T.ImageLoader().loadAsync(src)
+   if(element.decode)try{await element.decode()}catch{}
+   return element
+  }finally{if(payload)URL.revokeObjectURL(src)}
+ }
  const transfer=new Promise((resolve,reject)=>{
   function fetchImage(attempt=0){
    const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:url
-   image.load(target,bitmap=>{
+   decode(target).then(bitmap=>{
     tex.image=bitmap;tex.needsUpdate=true;resolve(tex)
-   },undefined,()=>{
+   },()=>{
     if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
     else reject(Object.assign(Error('船舱图片加载失败'),{boarding:true}))
    })
@@ -175,12 +225,13 @@ export function cosmos(){
  scene.background=new T.Color(0x030713)
  const stars=group(scene)
  for(let i=0;i<3;i++){
- let a=[],b=[]
- for(let k=0;k<[12500,3100,450][i];k++){
- let dir=v().randomDirection();a.push(...dir.multiplyScalar(410).toArray())
- b.push(...new T.Color(pick([0xa8c6ff,0xffdfb6,0xffffff,0x78afff])).multiplyScalar(.34+rand()*.65).toArray())
+ const n=[12500,3100,450][i],a=new Float32Array(n*3),b=new Float32Array(n*3)
+ const dir=v(),shade=new T.Color(),colours=[0xa8c6ff,0xffdfb6,0xffffff,0x78afff].map(c=>new T.Color(c))
+ for(let k=0;k<n;k++){
+  dir.randomDirection().multiplyScalar(410).toArray(a,3*k)
+  shade.copy(pick(colours)).multiplyScalar(.34+rand()*.65).toArray(b,3*k)
  }
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('color',new T.Float32BufferAttribute(b,3))
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.BufferAttribute(b,3))
  stars.add(new T.Points(g,new T.PointsMaterial({vertexColors:true,size:[.85,1.56,2.1][i],sizeAttenuation:false,transparent:true,opacity:[.48,.78,1][i]})))
  }
  const sky=galaxy(stars,rand),ceiling=skylight(stars)

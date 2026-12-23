@@ -180,18 +180,35 @@ export function dressParcel(o,s,k,label='',sealed=false){
 }
 // One scaled copy of the exact closed geometry per cabin present. Keep the
 // original hinged assembly for every animation, including album replays.
-let pattern=null
+let pattern=null,hinges
+function prepareParcel(){
+ const form=new T.Group(),parts=dressParcel(form,1,0)
+ const order=[],inks=new Map(Object.entries(print(0)).map(([key,m])=>[m,key]))
+ form.traverse(o=>order.push(o))
+ hinges={form,inks,body:order.indexOf(parts.body),lid:order.indexOf(parts.lid),
+  walls:parts.walls.map(w=>order.indexOf(w)),bow:order.indexOf(parts.bow),inner:order.indexOf(parts.inner)}
+ // Bake the closed display copy from exactly the same folds. Keep an
+ // articulated pattern so a cold pickup never rebuilds the knot or seals.
+ const closed=form.clone(),list=[]
+ closed.traverse(o=>list.push(o))
+ list[hinges.inner].removeFromParent()
+ combine(closed,true)
+ pattern=closed.children.map(part=>({geometry:part.geometry,key:inks.get(part.material)}))
+}
+export function hingedGift(k){
+ if(!hinges)prepareParcel()
+ const carton=hinges.form.clone(),palette=print(k),parts=[]
+ carton.traverse(o=>{
+  if(o.isMesh)o.material=palette[hinges.inks.get(o.material)]
+  parts.push(o)
+ })
+ const inner=parts[hinges.inner]
+ inner.material=inner.material.clone()
+ return {carton,inner,body:parts[hinges.body],lid:parts[hinges.lid],bow:parts[hinges.bow],
+  walls:hinges.walls.map(i=>parts[i])}
+}
 export function wrappedGift(o,s,k){
- if(!pattern){
-  const form=new T.Group()
-  const {inner}=dressParcel(form,1,0,'',true)
-  inner.removeFromParent()
-  combine(form,true)
-  const inks=Object.entries(print(0))
-  pattern=form.children.map(part=>({
-   geometry:part.geometry,key:inks.find(([,m])=>m===part.material)[0]
-  }))
- }
+ if(!pattern)prepareParcel()
  const wrap=group(o)
  wrap.scale.setScalar(s)
  const ink=print(k)

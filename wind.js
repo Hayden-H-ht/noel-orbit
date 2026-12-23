@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {scenePool} from './model-bytes.js'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import {portraitGLTF} from './decoder-client.js'
 import verge from './wind/1.glb'
 import winter from './wind/2.glb'
 import auspice from './wind/3.glb'
@@ -20,10 +19,9 @@ export const styles=[
 export function hiddenId(i){return i===11||i===15||i===22}
 const bytes=[verge,winter,auspice,bird,tent,pearl,still]
 const library=[]
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const pool=scenePool(bytes,async(binary,i)=>{
-  const {scene}=await loader.parseAsync(binary,'')
-  const bb=new T.Box3().setFromObject(scene,true)
+  const {scene}=await portraitGLTF(binary,{wind:i},null,true)
+  const bb=new T.Box3().setFromObject(scene)
   const height=bb.max.y-bb.min.y
   if(!Number.isFinite(height)||height<=0)throw Error('无法读取 '+styles[i][0])
   // Ground the feet at the bottom of the flight capsule. Its pivot is below the head.

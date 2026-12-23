@@ -11,6 +11,25 @@ import {POP_MART_SERIES} from './popmart.js'
 import {makePopBox} from './carton.js'
 export const targets=[],presents=[],drawers=[],shadows=[]
 export function hit(o,label,fn){o.userData.hot={label,fn};targets.push(o);return o}
+// One oriented hit volume per parcel. The lid, printed edges, bow and
+// paper layers are visual details, never separate hit targets.
+function packageHit(p){
+ const s=p.s,half=s*(p.star?.53:.503)
+ const depth=half*p.boxDepth
+ const bounds=new T.Box3(v(-half,0,-depth),v(half,s*p.boxHeight,depth))
+ const bow=p.star?new T.Box3(v(-s*.31,.86*s,-s*.184),v(s*.31,1.132*s,s*.184)):null
+ const ray=new T.Ray(),hit=new T.Vector3(),inv=new T.Matrix4()
+ p.o.raycast=function(input,list){
+  if(p.opening||p.popOpening)return false
+  ray.copy(input.ray).applyMatrix4(inv.copy(this.matrixWorld).invert())
+  if(ray.intersectBox(bounds,hit)||bow&&ray.intersectBox(bow,hit)){
+   hit.applyMatrix4(this.matrixWorld)
+   const distance=hit.distanceTo(input.ray.origin)
+   if(distance>=input.near&&distance<=input.far)list.push({object:this,point:hit.clone(),distance})
+  }
+  return false
+ }
+}
 export const tree=group(scene,2.214,.014,-1.05)
 const spruce=texture(1024,1024,c=>{
  c.scale(2,2)
@@ -86,19 +105,24 @@ export function gifts(open){
  const o=group(scene,x,y,z);o.name='Parcel '+(presents.length+1);o.rotation.y=a;floating(o,y>.5?.96:1.12+rand()*.89)
  const parts=wrappedGift(o,s,k)
  let shadow=patch(scene,x,z,s*2.18,s*1.96,0x090308,.88,y-.004)
- let item={o,s,...parts,shadow,base:o.position.clone()};presents.push(item);shadows.push(shadow)
+ let item={o,s,...parts,shadow,base:o.position.clone(),angle:a,star:true,boxHeight:.86,boxDepth:1,popSeries:8,popSeriesName:"星愿小队"};presents.push(item);shadows.push(shadow)
+ packageHit(item)
  hit(o,'拆开圣诞礼盒',()=>open(item))
  }
 }
-// Seven physical POP MART boxes are placed beside the tree. Each box has a
+// Photograph-mapped POP MART boxes share one display area. Each box has a
 // series-specific sleeve, a sealed inner bag and a collector-card reveal.
 export function popmartGifts(open){
  const slots=[[-.67,1.18,.448,.19],[-1.28,1.42,.416,.30],[-.768,1.921,.411,.06],[.695,1.368,.437,-.26],[1.261,1.556,.458,-.23],[1.812,1.981,.42,-.46],[1.105,2.263,.391,-.236]]
- for(const [series,[x,z,s,a]] of POP_MART_SERIES.map((_,i)=>[i,slots[i]])){
-  const label=POP_MART_SERIES[series].name,y=.016,o=group(scene,x,y,z);o.name='实体盲盒 · '+label;o.rotation.y=a;floating(o,1.02+rand()*.18)
+ // Two trios flank the aisle. Leave a clear view of the boxes just behind them.
+ for(const side of [-1,1])for(let col=0;col<3;col++)
+  slots.push([side*(1.062+.482*(col===0?0:col===1?1:-1)),2.884-(col===1?.086:col===2?.024:0),.391,-side*(col===1?.225:col===2?.048:.117)])
+ for(const [i,[x,z,s,a]] of slots.entries()){
+  const series=Math.min(7,i),wind=series===7
+  const label=wind?'风止之处':POP_MART_SERIES[series].name,y=.016,o=group(scene,x,y,z);o.name='实体盲盒 · '+label;o.rotation.y=a;floating(o,1.02+rand()*.18)
   const parts=makePopBox(o,series,s),shadow=patch(scene,x,z,s*1.86,s*1.72,0x090308,.88,y-.004)
-  const item={o,s,...parts,shadow,base:o.position.clone(),pool:'pop',popSeries:series,popSeriesName:label,popOpening:null}
-  presents.push(item);shadows.push(shadow);hit(o,()=>o.visible?'撕开 '+label+' 实体盲盒':'',()=>open(item))
+  const item={o,s,...parts,shadow,base:o.position.clone(),angle:a,wind,pool:wind?'wind':'pop',popSeries:series,popSeriesName:label,popOpening:null}
+  packageHit(item);presents.push(item);shadows.push(shadow);hit(o,()=>o.visible?'撕开 '+label+' 实体盲盒':'',()=>open(item))
  }
 }
 export const duvet=group(scene,-2.48,0,-1.31)
@@ -168,7 +192,7 @@ export function bedroom(clickBed,clickDrawer,play,notify){
  let d=group(scene,-2.496,.26+j*.33,.94)
  d.name=['Blind boxes','Fruit sweets','Chocolate'][j]
  drawerParts(d,j)
- const data={o:d,open:false,k:0,items:drawerContents(d,j),label:['6 盒风止之处与风之小景','水果糖','手工巧克力'][j]}
+ const data={o:d,open:false,k:0,items:drawerContents(d,j),label:['风之小景','水果糖','手工巧克力'][j]}
  drawers.push(data);combine(d,true);hit(d,()=>data.open?'关上抽屉':'拉开抽屉 · '+data.label,()=>clickDrawer(data))
  }
  combine(cabinet,true)

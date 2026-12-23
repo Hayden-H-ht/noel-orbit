@@ -1,5 +1,5 @@
 import {Group,Vector3} from 'three'
-import {loadPopModel,loadDetail,disposeModel,setAttachments} from './popmart.js'
+import {loadPopModel,loadDetail,disposeModel,fitModel} from './popmart.js'
 import {rigPendant,releaseRig} from './pop-rig.js'
 import {automatic} from './model-bytes.js'
 
@@ -11,10 +11,11 @@ export function pendantActor(entry){
  doll.name='Partner · '+entry.cn
  function mount(model){
   const prev=asset
-  if(prev&&prev!==model)prev.removeFromParent()
+  if(prev&&prev!==model){rig.stage(false);prev.removeFromParent()}
   model.position.setScalar(0)
   model.visible=true;doll.add(model)
   asset=model;rig=rigPendant(model)
+  rig.stage(true);fitModel(model)
   rig.pose(last,0)
  }
  return {
@@ -24,7 +25,7 @@ export function pendantActor(entry){
   get mouth(){return rig?.mouth()||new Vector3(0,.065,.17)},
   get ready(){return !!asset?.userData.high},
   get asset(){return asset},
-  dispose(){asset?.removeFromParent();doll.removeFromParent();asset=null;rig=null}
+  dispose(){rig?.stage(false);asset?.removeFromParent();doll.removeFromParent();asset=null;rig=null}
  }
 }
 
@@ -37,7 +38,6 @@ export function pendantGuest(entry){
  let high
  function attach(mesh){
   rigPendant(mesh)
-  setAttachments(mesh,{hardware:false})
   actor.mount(mesh)
  }
  loadPopModel(entry).then(model=>{

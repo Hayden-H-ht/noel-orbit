@@ -1,0 +1,192 @@
+import * as T from 'three'
+import {checkAbort} from './unpack.js'
+
+// WebGLRenderer owns the VAOs, buffers and context restoration. A zero-count
+// pass uploads real geometry to those same caches. Never submit a whole
+// portrait's buffers or every texture on the frame of the reveal.
+let renderer,queue=Promise.resolve()
+const camera=new T.OrthographicCamera(-1,1,1,-1,.1,2)
+const stage=new T.Scene(),target=new T.WebGLRenderTarget(1,1,{depthBuffer:false})
+const material=new T.MeshBasicMaterial({colorWrite:false,depthTest:false,depthWrite:false})
+const phone=globalThis.matchMedia?.('(pointer:coarse)')?.matches
+const slow=phone||navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4
+const warmed=new WeakSet()
+// Read program metadata before the first real draw. Asking the driver for
+// uniforms halfway through a scene can force it to finish the previously
+// submitted meshes. Reflect already linked programs together at frame start.
+// The references below are always checked against Three's live program list,
+// including after a rapid close or a lost graphics context.
+const reflected=new WeakSet(),pending=new Set()
+let version=0
+export function queuePrograms(){
+ if(!renderer)return
+ for(const p of renderer.info.programs||[])if(!reflected.has(p))pending.add(p)
+}
+export function primePrograms(boot=false){
+ if(!renderer||!pending.size||renderer.getContext().isContextLost())return
+ const start=performance.now(),live=renderer.info.programs
+ for(const p of pending){
+  if(!p.program||!live?.includes(p)||!p.usedTimes){
+   pending.delete(p);continue
+  }
+  if(p.isReady&&!p.isReady())continue
+  pending.delete(p)
+  p.getUniforms()
+  reflected.add(p)
+  if(!boot&&performance.now()-start>(slow?2.5:1.8))break
+ }
+}
+export function useUploads(host){
+ renderer=host
+ host.domElement.addEventListener('webglcontextlost',()=>{version++;pending.clear();for(const m of prepared.values())if(!m.isShaderMaterial)m.dispose();prepared.clear();target.dispose();material.dispose()})
+}
+const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+function transfer(items){
+ const old=renderer.getRenderTarget()
+ try{
+  renderer.setRenderTarget(target)
+  for(const item of items){
+   const {geo}=item,proxy=new T.Mesh(geo,material)
+   proxy.frustumCulled=false
+   geo.setDrawRange(0,0)
+   stage.add(proxy)
+  }
+  renderer.render(stage,camera)
+ }finally{
+  renderer.setRenderTarget(old)
+  stage.clear()
+  for(const {geo,first,count} of items)geo.setDrawRange(first,count)
+ }
+}
+async function stageBuffers(model,signal){
+ if(!renderer||!model||warmed.has(model))return
+ const id=version
+ prepareShaders(model)
+ const work=[],maps=new Map(),geometries=new Set()
+ model.traverse(o=>{
+  if(!o.isMesh||o.userData.proxy)return
+  const m=o.material
+  for(const map of [m.map,m.emissiveMap,m.normalMap])if(map&&!maps.has(map.source))maps.set(map.source,map)
+  const geo=o.geometry
+  if(!geo||geometries.has(geo))return
+  geometries.add(geo)
+  const a=Object.values(geo.attributes)
+  const bytes=a.reduce((n,b)=>n+b.array.byteLength,geo.index?.array.byteLength||0)
+  work.push({geo,bytes,first:geo.drawRange.start,count:geo.drawRange.count})
+ })
+ work.sort((a,b)=>b.bytes-a.bytes)
+ const textures=[...maps.values()]
+ let at=0,limit=(slow?4:9)*1048576
+ while(at<work.length||textures.length){
+  checkAbort(signal)
+  await frame()
+  checkAbort(signal)
+  if(version!==id||renderer.getContext().isContextLost())return
+  const start=performance.now()
+  if(textures.length){
+   do{renderer.initTexture(textures.shift())}while(textures.length&&performance.now()-start<1.25)
+   if(performance.now()-start>1.5)continue
+  }
+  const from=at
+  let sum=0
+  while(at<work.length&&at-from<14&&(!sum||sum+work[at].bytes<=limit)){
+   sum+=work[at++].bytes
+  }
+  if(sum)transfer(work.slice(from,at))
+  const duration=performance.now()-start
+  if(duration>4)limit=Math.max(1.5*1048576,limit*.69)
+  else if(duration<1.35)limit=Math.min((slow?6:12)*1048576,limit*1.24)
+ }
+ warmed.add(model)
+}
+export function stagePortrait(model,signal){
+ if(!renderer)return Promise.resolve()
+ const job=queue.then(()=>stageBuffers(model,signal))
+ queue=job.catch(()=>{})
+ return job
+}
+
+let handStage
+// Own one tiny material template per program, independent of the
+// lifetime of a disposable card or a rapidly cancelled sleeve. This
+// keeps parallel links alive without retaining any portrait textures.
+const prepared=new Map()
+const neutral=new T.Texture()
+neutral.colorSpace=T.SRGBColorSpace
+function template(m){
+ if(m.isShaderMaterial)return m
+ const copy=m.clone()
+ copy.onBeforeCompile=m.onBeforeCompile
+ copy.customProgramCacheKey=m.customProgramCacheKey
+ for(const key of ['map','emissiveMap','normalMap','alphaMap','specularMap']){
+  if(copy[key])copy[key]=neutral
+ }
+ return copy
+}
+// Stage the three small printed textures individually. Never touch user
+// photos or GPU resources again after the player has returned the parcel.
+const printed=new WeakSet()
+export async function prepareWrapping(pack,alive){
+ const ink=new Map()
+ for(const root of [pack.bag,pack.card,pack.packet]){
+  prepareShaders(root)
+  if(!renderer)continue
+  root.traverseVisible(o=>{
+   if(o===pack.cradle)return
+   const tex=o.material?.map
+   if(tex&&!printed.has(tex.source)&&tex.image&&!tex.isDataTexture)ink.set(tex.source,tex)
+  })
+ }
+ if(!renderer)return
+ const epoch=version,valid=()=>alive()&&version===epoch&&!renderer.getContext().isContextLost()
+ const queued=[...pending]
+ for(const [source,tex] of ink){
+  if(!valid())return
+  await frame()
+  if(!valid())return
+  try{renderer.initTexture(tex);printed.add(source)}catch{ /* regular draw can retry */ }
+ }
+ // Browsers may link asynchronously. Keep the unopened folds interactive
+ // during this bounded wait, even on a phone without the extension.
+ for(let n=0;n<4&&valid()&&queued.some(p=>pending.has(p));n++)await frame()
+}
+export function stageLighting(layer){handStage=layer}
+export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camera){
+ if(!renderer||!root||!scene||!view||renderer.getContext().isContextLost())return
+ const group=new T.Group(),keys=[]
+ root.traverse(o=>{
+  if(!o.isMesh&&!o.isSprite&&!o.isPoints)return
+  if(o.userData.proxy)return
+  const m=o.material,g=o.geometry
+  if(!m||Array.isArray(m))return
+  const skin=!!g?.attributes?.skinWeight
+  const signature=[o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
+   m.side,m.transparent,!!m.map,!!m.emissiveMap,!!m.alphaTest,m.vertexColors,g?.attributes?.color?.itemSize,
+   skin,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
+  if(prepared.has(signature))return
+  const material=template(m)
+  prepared.set(signature,material);keys.push(signature)
+  const item=o.isSprite?new T.Sprite(material):o.isPoints?new T.Points(g,material):skin?new T.SkinnedMesh(g,material):new T.Mesh(g,material)
+  group.add(item)
+ })
+ if(!group.children.length)return
+ // Use the exact light counts and linear output of the offscreen hand and
+ // duet passes. A driver with parallel shader compilation can link while
+ // the player is still approaching the box or sliding the seal.
+ const previous=renderer.getRenderTarget()
+ const fail=()=>{
+  for(const k of keys){
+   const m=prepared.get(k)
+   if(m&&!m.isShaderMaterial)m.dispose()
+   prepared.delete(k)
+  }
+ }
+ try{
+  renderer.setRenderTarget(target)
+  // compile() starts the same parallel links as compileAsync. We
+  // never have to wait here. The latter also polls materials on a timer,
+  // which may outlive a bag if the player puts it down straight away.
+  renderer.compile(group,view,scene)
+  queuePrograms()
+ }catch{fail()}finally{renderer.setRenderTarget(previous)}
+}

@@ -124,7 +124,7 @@ function exitSign(p,fixtures){
   c.fillStyle=cool;c.font='bold 35px Consolas, monospace';c.fillText('E V A   /   0 1',373,256)
   for(let i=0;i<3;i++){c.fillStyle=i===0?'#91ffe5':'#54aeab';c.fillRect(862,88+i*50,72,26)}
  })}),1.047,.326,0,0,.078)
- combine(g)
+ combine(g,true)
 }
 export function bridge(root,fixtures){
  const h=group(root,0,2.139,-3.968);h.name='03 • Bay window'

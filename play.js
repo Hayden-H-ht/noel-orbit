@@ -1,4 +1,5 @@
 import {T,camera,v,clamp,smooth,PI,sin,cos} from './world.js'
+import {primePrograms} from './upload.js'
 import {collectionUI} from './album.js'
 import {friendUI} from './friend-ui.js'
 import {automatic} from './model-bytes.js'
@@ -106,9 +107,24 @@ async function main(){
  let ay=0,jump=0,zoom=1,softLook=false,pending=false,edgeX=0,edgeY=0
  const locked=()=>document.pointerLockElement===canvas,aiming=()=>locked()||softLook
  const dialog=()=>$('help').open||$('album').open||$('postcard').open||cardOpen()
- let pausedGuide=null
+ let pausedGuide=null,returnLook='',expectedExit=false
+ function pauseLook(){
+  if(locked()||pending||softLook)returnLook=softLook?'soft':'lock'
+  release(true)
+ }
+ function resumeLook(){
+  if(!returnLook||game.hands.on||game.friend.on||dialog()||flight||auto||document.hidden)return
+  const wanted=returnLook
+  returnLook=''
+  if(locked()&&!expectedExit)return
+  if(wanted==='soft'||expectedExit){
+   softLook=true;mode();return
+  }
+  look(true)
+ }
+ window.addEventListener('noel-drop',resumeLook)
  window.addEventListener('noel-hand-open',()=>{
-  release();clear();jump=ay=0
+  pauseLook();clear();jump=ay=0
   if(!pausedGuide)return
   trackSeries=pausedGuide.index
   if(pos.distanceTo(pausedGuide.from)<.12)zoom=pausedGuide.zoom
@@ -118,9 +134,9 @@ async function main(){
   refreshGuide()
  })
  window.addEventListener('noel-hand-close',()=>{
-  pausedGuide=null;clear();if(trackSeries>=0)refreshGuide()
+  pausedGuide=null;clear();if(trackSeries>=0)refreshGuide();resumeLook()
  })
- const pal=friendUI({game,renderer,play:chime,release(){release();clear()},aiming,unavailable:()=>!!(out||flight||auto)})
+ const pal=friendUI({game,renderer,play:chime,release(){pauseLook();clear()},aiming,unavailable:()=>!!(out||flight||auto)})
  const sensitivity=$('sensitivity'),quality=$('quality')
  // Start at the balanced 1440p profile on desktop. Ultra remains available
  // from the settings dialog for machines with extra GPU headroom.
@@ -142,9 +158,10 @@ async function main(){
  $('hover').hidden=true
  $('reticle').classList.remove('hot')
  }
- function release(){
+ function release(temporary=false){
+ if(!temporary)returnLook=''
  pending=softLook=false
- if(locked())document.exitPointerLock()
+ if(locked()){expectedExit=true;document.exitPointerLock()}
  mode()
  }
  function fallback(){
@@ -152,10 +169,11 @@ async function main(){
  pending=false;softLook=true;mode()
  notify('已开启跟随 · 移到边缘持续转向，Esc 退出')
  }
- function look(){
+ function look(restoring=false){
  if(aiming()){release();return}
  if(auto||flight||pending||dialog())return
  pending=true;clear()
+ if(restoring===true){softLook=true;mode()}
  try{
  if(!canvas.requestPointerLock){fallback();return}
  const task=canvas.requestPointerLock()
@@ -163,8 +181,10 @@ async function main(){
  }catch{fallback()}
  }
  document.addEventListener('pointerlockchange',()=>{
- if(locked()&&(auto||flight||dialog())){release();return}
- pending=softLook=false;mode();clear()
+ if(!locked()&&expectedExit){expectedExit=false;mode();clear();return}
+ if(locked()&&(auto||flight||dialog()||game.hands.on)){release(true);return}
+ if(!locked()&&pending&&softLook)return
+ expectedExit=false;pending=softLook=false;mode();clear()
  })
  document.addEventListener('pointerlockerror',fallback)
  function rotate(dx,dy){
@@ -314,7 +334,12 @@ async function main(){
  $('guide').onclick=help;$('reset').onclick=()=>{if(out||flight)return;home(true);notify('礼盒已重新装好')}
  $('tour').onclick=tour;$('auto').onclick=stop;$('exit').onclick=()=>out?motion.set(0,0,0):locate();$('gravity').onclick=toggle
  $('sound').onclick=()=>{preference=true;sound()};$('full').onclick=fullscreen
- const packages=presents.filter(g=>g.pool==='pop')
+ const families=[...Array.from({length:8},(_,i)=>presents.filter(p=>p.popSeries===i)),presents.filter(p=>p.star)]
+ const packages=families.map(f=>f[0])
+ function available(index){
+  const f=families[index]
+  return packages[index]=f.find(p=>p.o.visible)||f[0]
+ }
  let trackSeries=-1,follow=null
  function endGuide(){
   trackSeries=-1;follow=null;document.body.classList.remove('tracking')
@@ -324,21 +349,29 @@ async function main(){
   const p=packages[trackSeries]
   if(!p)return
   $('trailName').textContent='0'+(trackSeries+1)+'   '+p.popSeriesName
-  $('trailHint').textContent=p.o.visible?'点画面中的纸盒拆封':'已开盒 · 在图鉴中补充礼盒'
+  const f=families[trackSeries],left=f.filter(o=>o.o.visible).length
+  $('trailHint').textContent=p.o.visible?(p.star?'点礼盒解开丝带':'点纸盒捧起拆封')+(f.length>1?' · 余 '+left+' 盒':''):left?'再按当前系列可换一盒':'已开盒 · 在图鉴中补充礼盒'
  }
  function findBoxes(index=0){
   if(auto||flight||out||game.hands.on)return
   if(game.held)game.toss(true)
-  game.hunt.cancel();release();clear();jump=ay=0
+  game.hunt.cancel();pauseLook();clear();jump=ay=0
   if(game.zero){game.gravity(false);state();game.step(0)}
-  trackSeries=(index+7)%7
-  const p=packages[trackSeries],base=p.base
-  const yaw=[.19,.30,.06,-.26,-.23,-.46,-.236][trackSeries]
-  const to=v(base.x+Math.sin(yaw)*1.37,1.53,Math.min(3.43,base.z+Math.cos(yaw)*1.47))
-  const center=base.clone().add(v(0,p.s*p.boxHeight*.5,0))
+  trackSeries=(index+families.length)%families.length
+  const p=available(trackSeries),base=p.base
+  const yaw=p.angle
+  const to=v(clamp(base.x+Math.sin(yaw)*1.37,-3.32,3.32),1.53,Math.min(3.43,base.z+Math.cos(yaw)*1.47))
+  if(p.star&&base.z< -2&&base.x>0){
+   if(base.x>2)to.set(3.26,1.151,-3.172)
+   else to.set(.118,1.109,-2.921)
+  }
+  if(p.wind){
+   to.set(base.x+.67*Math.sin(yaw),1.063,3.462)
+  }
+  const center=base.clone().add(v(0,p.s*p.boxHeight*(p.wind?.552:.5),0))
   const end=camera.clone()
   end.position.copy(to);end.lookAt(center)
-  zoom=clamp(1.42*Math.max(1,.95/camera.aspect),1.24,2.28)
+  zoom=p.wind?clamp(Math.min(.988,camera.aspect*2.17),.704,1):clamp((p.star?1.19:1.42)*Math.max(1,.95/camera.aspect),1.12,p.star?1.53:2.28)
   follow={from:pos.clone(),rot:camera.quaternion.clone(),to,q:end.quaternion.clone(),t:0}
   document.body.classList.remove('hide')
   document.body.classList.add('tracking');$('boxTrail').hidden=false;$('toast').style.opacity='0'
@@ -346,9 +379,10 @@ async function main(){
  }
  window.addEventListener('noel-to-stage',()=>{
   pausedGuide=trackSeries<0?null:{index:trackSeries,zoom,from:pos.clone()}
-  endGuide();release();clear();zoom=1;pointer=null
+  endGuide();pauseLook();clear();zoom=1;pointer=null
  })
- $('findBoxes').onclick=()=>findBoxes(Math.max(0,packages.findIndex(x=>x.o.visible)))
+ $('findBoxes').onclick=()=>findBoxes(Math.max(0,families.findIndex(f=>f.some(x=>x.o.visible))))
+ $('trailName').onclick=$('trailHint').onclick=()=>findBoxes(trackSeries)
  $('trailPrev').onclick=()=>findBoxes(trackSeries-1)
  $('trailNext').onclick=()=>findBoxes(trackSeries+1)
  $('trailExit').onclick=()=>{endGuide();zoom=1}
@@ -509,6 +543,7 @@ async function main(){
  let fly=game.zero||out
  let dir=v(press('KeyD','ArrowRight')-press('KeyA','ArrowLeft')+joy.x,0,press('KeyS','ArrowDown')-press('KeyW','ArrowUp')+joy.z)
  if(trackSeries>=0&&(dir.lengthSq()||ay)){endGuide();zoom=1}
+ if(trackSeries>=0&&!fly){motion.setScalar(0);return}
  if(fly)jump=ay=0
  if(fly)dir.applyQuaternion(camera.quaternion);else dir.applyAxisAngle(v(0,1,0),camera.rotation.y)
  if(fly)dir.y+=press('Space')-press('KeyQ')
@@ -581,6 +616,7 @@ async function main(){
  function tick(ms){
  raf=0
  if(lost||document.hidden)return
+ primePrograms()
  if(resizeAt&&ms>=resizeAt){resizeAt=0;resize()}
  let dt=clamp((ms-last)*.001,0,.085);last=ms
  if(!dialog()){
@@ -601,7 +637,7 @@ async function main(){
  }
  resize();home()
  const requested=new URLSearchParams(location.search).get('boxes')
- if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,6)|0)
+ if(requested!==null)findBoxes(clamp((Number(requested)||1)-1,0,families.length-1)|0)
  schedule()
 }
 main().catch(e=>{

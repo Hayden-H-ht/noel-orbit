@@ -8,7 +8,7 @@
 <script>
  const link=document.getElementById('cabin')
  const selected=new URLSearchParams(location.search).get('boxes')
- const n=/^[1-7]$/.test(selected)?selected:'1'
+ const n=/^[1-9]$/.test(selected)?selected:'1'
  link.href=(location.protocol==='file:'?'https://hayden-h-ht.github.io/noel-orbit/':'../../')+'?boxes='+n
  location.replace(link.href)
 </script>

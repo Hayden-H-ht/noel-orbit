@@ -14,9 +14,12 @@ export const fixtures={socks:[],panels:[]}
 const hull=group(scene),loose=[]
 hull.name='Starry Night • NOEL ORBIT';fixtures.hull=hull
 export function floating(o,h=1.25){loose.push({o,pos:o.position.clone(),rot:o.rotation.clone(),h,phase:rand()*tau});return o}
+let drifted=false
 export function floatAll(t,k){
+ if(!k&&!drifted)return
+ drifted=!!k
  for(let {o,pos,rot,h,phase:a} of loose){
- o.position.copy(pos).addScaledVector(v(.28*sin(a+t),h+.21*sin(t*1.38+a),.23*cos(a+t*.8)),k)
+ o.position.set(pos.x+k*.28*sin(a+t),pos.y+k*(h+.21*sin(t*1.38+a)),pos.z+k*.23*cos(a+t*.8))
  o.rotation.set(rot.x+.42*k*sin(a+t),rot.y+k*sin(t*.56+a),rot.z+.64*k*cos(t*.84+a))
  }}
 export function star(p,m,r,x,y,z){
