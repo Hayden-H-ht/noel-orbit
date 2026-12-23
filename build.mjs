@@ -99,7 +99,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  // Give the bootstrap script a clear path on constrained connections.
  // As soon as it arrives, start the original maps before constructing
  // the scene. Texture decoding reuses the same CORS-mode fetches.
- const images=[...boxes,'earth4k.jpg','earth_lights_2048.png','moon2k.jpg']
+ const images=['earth4k.jpg','earth_lights_2048.png','moon2k.jpg']
  const hints=JSON.stringify(images.map(versioned))
  const preload='for(const href of '+hints+'){const link=document.createElement("link");link.rel="preload";link.as="fetch";link.crossOrigin="anonymous";link.href=href;document.head.appendChild(link)}\n'
  const code=preload+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
@@ -108,7 +108,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
  // Stream large maps immediately. A deferred <link as="fetch"> body may
  // exceed the browser's preload buffer on a slow connection and download twice.
- const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';window.noelSky={src,blob:fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null)}}</script>'
+ const cloudHint='<script>if(window.fetch){const src='+JSON.stringify(versioned('clouds4k.jpg'))+';let start=()=>fetch(src,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null);let gate=new Promise(resolve=>{let done=false,go=()=>{if(done)return;done=true;resolve(start())};addEventListener("load",go,{once:true});setTimeout(go,1400)});window.noelSky={src,blob:gate}}</script>'
  const main=shell.replace('</head>',bootHint+cloudHint+'\n</head>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.

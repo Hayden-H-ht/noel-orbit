@@ -51,7 +51,9 @@ const adhesive=mat(0xf5e6c8,{specular:0xb99861,transparent:true,opacity:.69,dept
 const shots=[]
 export function boxPhoto(s){
  return shots[s]??=(()=>{
-  const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'])
+  // Packaging textures keep their full resolution but upload after the room
+  // becomes interactive so they cannot delay the first scene.
+  const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'],{blocking:false})
   map.colorSpace=T.SRGBColorSpace
   return mat(0xffffff,{map,specular:0x151414,shininess:16,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16})
  })()

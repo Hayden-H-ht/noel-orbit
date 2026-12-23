@@ -1,4 +1,4 @@
-import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,releaseForms} from './world.js'
+import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,deferredReady,releaseForms} from './world.js'
 import {giftSparks} from './gift-sparks.js'
 import {cabinEntry} from './cabin-box.js'
 import {contactLight} from './lighting.js'
@@ -67,7 +67,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
    renderer.initTexture(tex);staged.add(tex)
   }
  }
- if(boarding)for(const pending of ready)pending.then(initMap).catch(()=>{})
+ if(boarding)for(const pending of [...ready,...deferredReady])pending.then(initMap).catch(()=>{})
  if(boarding)await boarding(10)
  for(const amount of buildCabin(renderer))if(boarding)await boarding(amount)
  if(boarding)await boarding(49)

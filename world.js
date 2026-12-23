@@ -169,8 +169,9 @@ export const shiny=color=>mat(color,{specular:0xfff8ee,shininess:90,envMap:env,c
 export const candy=shiny(0xe20824),brass=shiny(0xffab1d),teal=shiny(0x087779)
 export function point(p,c,i,d,...xyz){return add(p,new T.PointLight(c,i,d,1.65),...xyz)}
 export const ready=[]
+export const deferredReady=[]
 // Keep the very same map bound while a transient image request retries.
-export function shipTexture(url){
+export function shipTexture(url,{blocking=true}={}){
  const tex=new T.Texture()
  tex.anisotropy=8
  // A Blob lets createImageBitmap decode large images on the browser's
@@ -185,7 +186,7 @@ export function shipTexture(url){
    payload=await pending
   }
   if(!payload&&remote&&globalThis.fetch){
-   const response=await fetch(target,{mode:'cors',credentials:'same-origin'})
+   const response=await fetch(target,{mode:'cors',credentials:'same-origin',priority:url.includes('packaging/')?'low':'high'})
    if(!response.ok)throw Error('贴图请求失败 '+response.status)
    payload=await response.blob()
   }
@@ -217,7 +218,7 @@ export function shipTexture(url){
  })
  // A failed request can settle before the renderer has finished setting up.
  transfer.catch(()=>{})
- ready.push(transfer)
+ ;(blocking?ready:deferredReady).push(transfer)
  return tex
 }
 const load=shipTexture
@@ -236,7 +237,7 @@ export function cosmos(){
  }
  const sky=galaxy(stars,rand),ceiling=skylight(stars)
  for(let i=0;i<38;i++)glow(stars,0x9bccff,2+rand()*4,rand()*310-155,rand()*140-60,-150,.6)
- let earthMat=new T.ShaderMaterial({uniforms:{day:{value:load(earthURL)},night:{value:load(lightsURL)},cloud:{value:load(cloudURL)},t:{value:0}},
+ let earthMat=new T.ShaderMaterial({uniforms:{day:{value:load(earthURL)},night:{value:load(lightsURL)},cloud:{value:load(cloudURL,{blocking:false})},t:{value:0}},
  vertexShader:`varying vec3 n,e;varying vec2 u;void main(){
  vec4 p=modelMatrix*vec4(position,1.);e=cameraPosition-p.xyz;n=mat3(modelMatrix)*normal;u=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`varying vec3 n,e;varying vec2 u; uniform sampler2D day,cloud,night;uniform float t;
