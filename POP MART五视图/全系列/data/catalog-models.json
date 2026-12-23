@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-20",
-  "note": "Research meshes guided by official product photos and descriptions. Validate licensing and proportions before commercial use.",
+  "generated": "2026-12-22",
+  "note": "Non-official photo-guided reconstructions. Dimensions are nominal. Meshopt detail meshes retain all 2,000,000 triangles. Scene meshes are optimized for cabin interaction.",
   "models": [
     {
       "id": "01-01",
@@ -9,16 +9,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 538076,
-      "blend": "models\\all-53\\01-01_小米.blend",
-      "glb": "models\\all-53\\01-01_小米.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677765304_a857881d123b990410dac4b4b6608ecd.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 1,
       "source_sha256": "e216b8deeabb0f2014113e854242e80b14e29356ccc00f0f1c37186cee54c53d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "3071ca7383d4fbc5f4c0516278ee3393d6377961765af5da98363a2f0e44ae25",
-      "glb_sha256": "1d7de2d66524e814735bae7919dd89b4d707d6413c13f2b08501b993fff78f99",
-      "preview": "models/all-53/previews/01-01_小米.jpg",
-      "preview_sha256": "78b068c933a73e1e8840a54854d08f0050155315847fab66df0dc4ef4a621ef5"
+      "masterFaces": 2000000,
+      "masterSHA256": "2d46082e41b03f1a4b7635d24e7e2e0e9224731e08f671e2c030e271ad713b9d",
+      "scene": {
+        "file": "pendants/01-01.glb",
+        "triangles": 84448,
+        "bytes": 570280,
+        "sha256": "b0bb6fcacb43abdbd13fe70cd12483dd56e00bacb2f53e780b1fb2bf0425b0bb",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/01-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7695297,
+        "sha256": "4374d6a1bd08092f9b56206bf5f721a3bac84a7ced9716e8f71581203f4cd294",
+        "calls": 32
+      },
+      "preview": "prints/01-01.webp",
+      "previewSHA256": "a58f9c15eb673a8904cb23b94c057d469bf7b9d8b0f5d5014a6617a87a8848ca"
     },
     {
       "id": "01-02",
@@ -27,16 +40,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 538138,
-      "blend": "models\\all-53\\01-02_胡迪.blend",
-      "glb": "models\\all-53\\01-02_胡迪.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677732437_2efd2c49789ab68d2d637a9752e11ff3.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 175,
+      "index": 2,
       "source_sha256": "a55fd607706b84d6a457d0f826b72b011ec15f3aadf02562723dad78a380763f",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "880ebe34e6158d0a3d0439e584ecefad6cb41eddf8f1767ad32c70b139c770d6",
-      "glb_sha256": "19ea31ce91f7095677829aee038a478523603218cc7c14bc9b364937e62f9921",
-      "preview": "models/all-53/previews/01-02_胡迪.jpg",
-      "preview_sha256": "f173e0f33ac124354e327da0182b5c6a960ec28c182f8868566e800e0f06d342"
+      "masterFaces": 2000000,
+      "masterSHA256": "fbfd5cffb127358ddede7741d0eee40557cb88e124b006d7ad80a060248f3816",
+      "scene": {
+        "file": "pendants/01-02.glb",
+        "triangles": 82988,
+        "bytes": 550284,
+        "sha256": "db34b770556e13c0e678aac7b20b06ecd5de7fd59317323b7cb164ca1a189f9a",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/01-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7182482,
+        "sha256": "afc6fb55cf3e0e6252107bdda943335829737e0c3c57c80b99de60d1b9bdc8eb",
+        "calls": 35
+      },
+      "preview": "prints/01-02.webp",
+      "previewSHA256": "c2dc4a540b6aec21fc2f77c4146e3bee61250a768dee0f6fcec71982c9c5f977"
     },
     {
       "id": "01-03",
@@ -45,16 +71,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 535706,
-      "blend": "models\\all-53\\01-03_小熊猫美美.blend",
-      "glb": "models\\all-53\\01-03_小熊猫美美.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677737010_d71531e79b44e77bf17b3520ddba0e66.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 3,
       "source_sha256": "4f5c5304db4705a3c656a1617912644a2dcade3de4fc1dc7829ece48c0be5b5d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b9835894fcac9979cb3c276467379b761c3d0a88119928df4d87dcc971cf4c7f",
-      "glb_sha256": "e48f6dceedd7b70faa249073727c4ea377661cd7c2eee99aee443d0c82fbbc07",
-      "preview": "models/all-53/previews/01-03_小熊猫美美.jpg",
-      "preview_sha256": "575c2d6031cc2e68c184b3ac70218a6cfad7145cee19ad3e7667b97533702932"
+      "masterFaces": 2000000,
+      "masterSHA256": "d8ff6d490090dc765f25287879471abb9b4a1fe1701b7a547ff528a5fc58fdca",
+      "scene": {
+        "file": "pendants/01-03.glb",
+        "triangles": 84572,
+        "bytes": 541460,
+        "sha256": "d1833e1f8bc679717a058388b541855d473c80f186b4528c53a1262f7e95296c",
+        "calls": 7
+      },
+      "detail": {
+        "file": "detail/01-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7251190,
+        "sha256": "293fcec007c8ebaa87b5c5879fc581bc71344b65cca6873c8731b9066bb526b1",
+        "calls": 27
+      },
+      "preview": "prints/01-03.webp",
+      "previewSHA256": "d64331095e0033ef9ad234d603f92a1ba34c176aed617737ba57a67d3af8c02b"
     },
     {
       "id": "01-04",
@@ -63,16 +102,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 535706,
-      "blend": "models\\all-53\\01-04_草莓熊.blend",
-      "glb": "models\\all-53\\01-04_草莓熊.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677748542_c79e51a9bed49283140ef14565f2baa1.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 4,
       "source_sha256": "ec329873b88ddcbaabd54142cf5286cde7daa01afbb443610428b7c4025772f6",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "1cad12203ffa3456799fd7914064f176487fca2ba3a4bef94e8ca28e35a14e3e",
-      "glb_sha256": "f84b9d559a40a1e23005deeb34ca352e258d9e5c0b159878e05eca08b1038582",
-      "preview": "models/all-53/previews/01-04_草莓熊.jpg",
-      "preview_sha256": "b7fa583e7cfa0c149f8495d633819279605a89d078330ce1e28de08ca8b08002"
+      "masterFaces": 2000000,
+      "masterSHA256": "a77611ed6c013f139db2cd2908e0920c04ea82d3e1b835d47139765f96c0d488",
+      "scene": {
+        "file": "pendants/01-04.glb",
+        "triangles": 84564,
+        "bytes": 547932,
+        "sha256": "2cca0af7affc98fed86905575123004f651bf2d16ec21f59ec92edf87f60b628",
+        "calls": 7
+      },
+      "detail": {
+        "file": "detail/01-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7592391,
+        "sha256": "878e53e586421071d674493de0c9c1b11a9c2c8ef64a04e3dca3259cdfee97b3",
+        "calls": 22
+      },
+      "preview": "prints/01-04.webp",
+      "previewSHA256": "050e2cd563179ffe213b70c306a24e4284e7e84de5f636373502f8a556bf55a8"
     },
     {
       "id": "01-05",
@@ -81,16 +133,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 535706,
-      "blend": "models\\all-53\\01-05_苏利文.blend",
-      "glb": "models\\all-53\\01-05_苏利文.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677771312_7686341c958212b7c36bb74e509b4d0a.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 5,
       "source_sha256": "747a5b9cf8125c2df01248fb5092b67d9cd91a9ff0959ca220a14d99e5cccbf0",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "60f76aee13287ea123e61803f4e15faca814af37f8c0444a41656c7c0b4f4415",
-      "glb_sha256": "7971f46299700ceaa403804fa152f3e8e151740524713cbfb91226efe0fa2008",
-      "preview": "models/all-53/previews/01-05_苏利文.jpg",
-      "preview_sha256": "493f513edef74b2bebc937d3d2284f1318d31f0e780f7f739b8e84c9e768b222"
+      "masterFaces": 2000000,
+      "masterSHA256": "468b3bd201232bd87ca35778c9046fdb8d13104cf3145c533eb14d6ba2dbe6ef",
+      "scene": {
+        "file": "pendants/01-05.glb",
+        "triangles": 84368,
+        "bytes": 584996,
+        "sha256": "17fc7672c5c0df0ca3f888d393564f9b4abbb73da75309b7b7ab820b0118c4c8",
+        "calls": 14
+      },
+      "detail": {
+        "file": "detail/01-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7694975,
+        "sha256": "6b7ef8dfd1d2414f636bff8cd7cc8614418d81d10b9e089d695ec30ae3f9281a",
+        "calls": 23
+      },
+      "preview": "prints/01-05.webp",
+      "previewSHA256": "896b0a03c8d8a4b828b552a39b9194bd6d94b2f3bb38fc4b531bc15ca36a0a6f"
     },
     {
       "id": "01-06",
@@ -99,16 +164,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\01-06_巴小飞.blend",
-      "glb": "models\\all-53\\01-06_巴小飞.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677784162_ae51c6c50561731dc19fdebdc63ce1cd.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 6,
       "source_sha256": "173a26c9b6df8c3c01688a583dc2dbbf567bb13a236e97b8b05f9223c7309041",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "2c6ec4afe947931616ec57150c87d293cfb3b7c172ba935cf895b03170e2d7ea",
-      "glb_sha256": "523ba090f8deea229032fb6be659dddbc3b0bee77dc725063b8f556a9a0663e0",
-      "preview": "models/all-53/previews/01-06_巴小飞.jpg",
-      "preview_sha256": "1eba431bb1e6de4c302fdb8d684349c414c682bd6ee25892ed1461e7256bddb0"
+      "masterFaces": 2000000,
+      "masterSHA256": "b7997c973d8b8a5ee9de6fd8c925e29120a53905cf4132cfe560dbb6202add84",
+      "scene": {
+        "file": "pendants/01-06.glb",
+        "triangles": 84596,
+        "bytes": 541012,
+        "sha256": "bc0dd374089d6158d5a0c6ff80268340ae937fafbb9864d17809306f42668450",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/01-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7310842,
+        "sha256": "2fbd9addf2d369c85cbbeb538ad80a9d89675c40aedea024682d87b5455edb8e",
+        "calls": 26
+      },
+      "preview": "prints/01-06.webp",
+      "previewSHA256": "4053b4c49af0a8718c7ae400e7247a14ce4a88a15c52164ba965d8305d921033"
     },
     {
       "id": "01-07",
@@ -117,16 +195,29 @@
       "series": "DIMOO × 皮克斯",
       "pid": "8135",
       "type": 2,
-      "faces": 535718,
-      "blend": "models\\all-53\\01-07_巴斯光年.blend",
-      "glb": "models\\all-53\\01-07_巴斯光年.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783677793093_4f530a8d39fdcc049258f56825633b87.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1262",
+      "nominalMM": 140,
+      "index": 7,
       "source_sha256": "68d37a1a5d768a806649daafd396dc46f625b06ef93aff4bf1579896838a2602",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "87c6054cce2cb80bd8b4b4115ab13cd123496097285fc0e69e8efb30843a6a5a",
-      "glb_sha256": "6bcbdb4d6bff91bceca1bda9c8af611673970e23fd1fabc17df48ace9428ec29",
-      "preview": "models/all-53/previews/01-07_巴斯光年.jpg",
-      "preview_sha256": "ace5c29e123bb9feec627250783f521cbf3722f0b7672abebbc357d1425a04ea"
+      "masterFaces": 2000000,
+      "masterSHA256": "be36cccf69c9b9dc3c12076db2c57b99530d1d26eb527fa5a1cd7007a95036e4",
+      "scene": {
+        "file": "pendants/01-07.glb",
+        "triangles": 84652,
+        "bytes": 584024,
+        "sha256": "f1683d114dfb57232e8e7df185648f454d0f387ba917e9c5859129c18aa3f5d3",
+        "calls": 18
+      },
+      "detail": {
+        "file": "detail/01-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7270053,
+        "sha256": "e3a7c43bf014f91dcd91730f02a251c9540fce4355cb7073b97cabe9a4be2266",
+        "calls": 32
+      },
+      "preview": "prints/01-07.webp",
+      "previewSHA256": "acae4b688e19342ba072cf7421e4ec5016cd71c7a8d78bdd9ec6aa01be7254a8"
     },
     {
       "id": "02-01",
@@ -135,16 +226,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 547538,
-      "blend": "models\\all-53\\02-01_欢乐铃铛.blend",
-      "glb": "models\\all-53\\02-01_欢乐铃铛.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956016551_70e2f94a34f64b521b246e45cc61ccb3.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 168,
+      "index": 8,
       "source_sha256": "5f0101dced6b3dfe5e127d2b0280413c9c5df05d55cb38ec6babf334c07f7153",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "fb9e6b3710b04b38dc1996ab632bcf96c71f113b8a4f338569a666ff1ee08b04",
-      "glb_sha256": "9b5cb216ad205777fab134e8f8123ea04a07aa7355760b8ef47d65692736247b",
-      "preview": "models/all-53/previews/02-01_欢乐铃铛.jpg",
-      "preview_sha256": "0bae4d72d93f45fdf7f20e57fd1adae58518e542826a6078b653ba1cc694decf"
+      "masterFaces": 2000000,
+      "masterSHA256": "70ae13d276114ed80eb32f6eb905dda6ea76e30c7103ffa2c86d62246a926863",
+      "scene": {
+        "file": "pendants/02-01.glb",
+        "triangles": 84596,
+        "bytes": 578548,
+        "sha256": "14ed71ed8babfdded0b05a288fa3d016b93a4739fdde7b4042b242544122ed1b",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/02-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7838384,
+        "sha256": "5fe3945b0ab8e008d00e58ce42b8133cdfa88ef4f5152c0565d855d0c91d5b6a",
+        "calls": 30
+      },
+      "preview": "prints/02-01.webp",
+      "previewSHA256": "c1a595bdb52e439e94704363a5dec8f466dc90f99cf57fabc834db6357ea9d71"
     },
     {
       "id": "02-02",
@@ -153,16 +257,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 537988,
-      "blend": "models\\all-53\\02-02_疯子小鹿.blend",
-      "glb": "models\\all-53\\02-02_疯子小鹿.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956019812_a8b5643bcdab3c0b4faae8191587f129.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 153,
+      "index": 9,
       "source_sha256": "a122f4aa4abf2e4db057a42ba34a35c1bce236fbe768c91a5eb0f7fad3b494f4",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "dc0047696d91f7f572d13d9a09e36115c059307bee827d1be4ebe7d2f1e01520",
-      "glb_sha256": "9f6f18541859c764979e1d843f2a79d57c1d079e17cf698a140ea2224da563af",
-      "preview": "models/all-53/previews/02-02_疯子小鹿.jpg",
-      "preview_sha256": "d0519635d5a6526c9112dc17bc72436c067cc8ce52211fd1e9956e8cdd4968bd"
+      "masterFaces": 2000000,
+      "masterSHA256": "766d3703786d5141e25af3ffeef8ba23d99bd18470777a41d49ad75ebccb669d",
+      "scene": {
+        "file": "pendants/02-02.glb",
+        "triangles": 84516,
+        "bytes": 548880,
+        "sha256": "e2772fd37e158e5d3b78292d0bc26aca6392ba3ac97e9891e79d0cb9ae8b7841",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/02-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7106385,
+        "sha256": "6c1b1a978dcae7084aa10b70202aa6358eb80a67b129e381524ca1de5a5ce5e6",
+        "calls": 23
+      },
+      "preview": "prints/02-02.webp",
+      "previewSHA256": "77f78579d872d86330fd99a3ff95778aa3db79d3a9a968fa6d713d9ea8a632cb"
     },
     {
       "id": "02-03",
@@ -171,16 +288,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 549934,
-      "blend": "models\\all-53\\02-03_姜饼熊宝.blend",
-      "glb": "models\\all-53\\02-03_姜饼熊宝.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956024735_d158ec34af42bfd71971418dcccbf181.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 157,
+      "index": 10,
       "source_sha256": "e80f2b75489d3a51ff421a0698082968534799aa3ab26c1e9a28b9544b882c78",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "1d1496b8d57f20ae471dcd5ae0f180644196949d45691d17742d667e21475416",
-      "glb_sha256": "ee70b2072adf8caeac35bf664828eb25d071e08f7331103c353db711f0429f3b",
-      "preview": "models/all-53/previews/02-03_姜饼熊宝.jpg",
-      "preview_sha256": "baca7feb148f77dc64a765bf3bd6cd8a525d2c90f9cd25a6bbe6795a6b518e76"
+      "masterFaces": 2000000,
+      "masterSHA256": "1ab14a5c96285dcb8ff26ce0b267cb278651845ca5c5f5e5bc3fdc9a681f007b",
+      "scene": {
+        "file": "pendants/02-03.glb",
+        "triangles": 84460,
+        "bytes": 572524,
+        "sha256": "dc21bda1cda72dbc895daa792f0a462bde12a400046215f3c16ff80a20f4e899",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7981529,
+        "sha256": "b42ce9672ab8db55d19c508bed3648b8d4743e8e788d5ade67bfd811f27dd7c9",
+        "calls": 25
+      },
+      "preview": "prints/02-03.webp",
+      "previewSHA256": "8872264cc2b1cc807cee577f42661f244ac5a8658b7d8e58aabac500c24de9ad"
     },
     {
       "id": "02-04",
@@ -189,16 +319,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 537988,
-      "blend": "models\\all-53\\02-04_好运精灵.blend",
-      "glb": "models\\all-53\\02-04_好运精灵.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956029116_c218f5abb5d9d6a6875509d21747e41a.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 210,
+      "index": 11,
       "source_sha256": "ac3585092e139e3934d94ab7b5c4a6253a3391b19fa3a34d07aa9340ac9c39e8",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "7d86c770e4fda811b7ddfc84489ce061da949b234199615037723d7f1c51ae7b",
-      "glb_sha256": "45b8ff3c21a18a90b3f880d1d93d191c8848a4d1d84573dbd1bfab92d648b6c1",
-      "preview": "models/all-53/previews/02-04_好运精灵.jpg",
-      "preview_sha256": "261e6d3df97eadec89d9543affc2c4970159dd7eeb6bfb0124d6a7c4c4297975"
+      "masterFaces": 2000000,
+      "masterSHA256": "3dfe42dcf247770c9ccacd226e280bb1af70816e6df4e80a840d0ab177f37392",
+      "scene": {
+        "file": "pendants/02-04.glb",
+        "triangles": 84408,
+        "bytes": 557228,
+        "sha256": "cf2d0a2fdcfb1d2406792702789dbe3cf07c4e5ae4132329a95cf73246eb0782",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7908101,
+        "sha256": "b8cfcf311b9ccb4b74d4a027426ff70bd6e18adcf87b007bc264fdc7f67e5977",
+        "calls": 23
+      },
+      "preview": "prints/02-04.webp",
+      "previewSHA256": "7242628da0e3d43440bcdc55e690a54960b8851121d323946af954e54d5b3ccc"
     },
     {
       "id": "02-05",
@@ -207,16 +350,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 538138,
-      "blend": "models\\all-53\\02-05_甜筒雪人.blend",
-      "glb": "models\\all-53\\02-05_甜筒雪人.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956032831_4f33b8780d181c05905d6d1bf06dce45.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 178,
+      "index": 12,
       "source_sha256": "507a1efb7a71f39ca90bbbe844d6458f7d6fec767471d6cadd0832a88ae00bf6",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "993c9e542570067ed65ac4e4f693a17d1b75040d03fb14ce1d9188814bd39713",
-      "glb_sha256": "5607dc2fa8ab2b5da199e50d081ca267c6c0d4eea408b9d04f10c07820a35e19",
-      "preview": "models/all-53/previews/02-05_甜筒雪人.jpg",
-      "preview_sha256": "87d5e2146afb79c6cf07d47aab6d7ca4dea4dc1c35ff96b6fefffc580c4060e1"
+      "masterFaces": 2000000,
+      "masterSHA256": "75f61efb4b5fe1d8f0848a0c976e93fa85b024e79824e4c82a14a7ee826a6b6e",
+      "scene": {
+        "file": "pendants/02-05.glb",
+        "triangles": 84288,
+        "bytes": 583780,
+        "sha256": "8343966a5f6635d7aab5f192d80e1a36b9ffe5fe59c26110725917ed914cd6c5",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7997802,
+        "sha256": "13975858c477204d8bbeb7b17a5e75c01a1e51aa192806a2e9d039f8968af5e2",
+        "calls": 24
+      },
+      "preview": "prints/02-05.webp",
+      "previewSHA256": "9093588c1b86ada53946cad4b8aebf41294b853a3f3dd99f07b3518a06da5a81"
     },
     {
       "id": "02-06",
@@ -225,16 +381,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 537988,
-      "blend": "models\\all-53\\02-06_长帽圣诞.blend",
-      "glb": "models\\all-53\\02-06_长帽圣诞.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956037290_cd0ffcc38a429d06c2bc8646d15cb2ba.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 185,
+      "index": 13,
       "source_sha256": "66c5b5712f224883f1181285beb4bbe71c25175ecee1fb1e793ebe74b7562ca1",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "4999df14c9b892fbf3c7ff9880a1bfe01cdf705858d4d20bd3b4a3188e959555",
-      "glb_sha256": "17a4530838bd1f2abe14556e8f7cfd2aa5d988af78ac7efea02ea4cfe03e0bfe",
-      "preview": "models/all-53/previews/02-06_长帽圣诞.jpg",
-      "preview_sha256": "22c0fc7bbd57329c678491ef237bd406e4003b5e85ed0717d377a2c0bbe190fd"
+      "masterFaces": 2000000,
+      "masterSHA256": "f700616ae71aa65e27f17bd1fc8cb6e3fa8ac794c9b84c49d4367d315c9e3f3e",
+      "scene": {
+        "file": "pendants/02-06.glb",
+        "triangles": 84552,
+        "bytes": 566980,
+        "sha256": "f75c933e258fb7d4a1ade8270da558096999caff0fdf02604058ef35eee2ac81",
+        "calls": 11
+      },
+      "detail": {
+        "file": "detail/02-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7836063,
+        "sha256": "fb4b8ed60e1fae26ef429917e65e4e4f4e7fb38839d242df694651ba60198145",
+        "calls": 25
+      },
+      "preview": "prints/02-06.webp",
+      "previewSHA256": "264b35cc85aa5a1addfec7d5b0356c7c9a047469345f8c1b07843bda91b80dbf"
     },
     {
       "id": "02-07",
@@ -243,16 +412,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 547526,
-      "blend": "models\\all-53\\02-07_缤纷红酒.blend",
-      "glb": "models\\all-53\\02-07_缤纷红酒.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956043781_a40ca49027d567f86883089a2fef276d.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 158,
+      "index": 14,
       "source_sha256": "f30acf5b211c44f2e86cfe48607346b9f2b7a44352862fae06e85dcce480ab80",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "1d80e09a5129b9c17962dabe703791df1c3e759259fe1315f2336abd09cfb49d",
-      "glb_sha256": "b6e8265820a061f62f02d374a3df801ba73dbdcdedfc2aeb1984a43aa54898b4",
-      "preview": "models/all-53/previews/02-07_缤纷红酒.jpg",
-      "preview_sha256": "2f9953925b1cd086e0c4950e0e44093151a7549f964bf058bb33e532bcf3b499"
+      "masterFaces": 2000000,
+      "masterSHA256": "dc6a1cc89722ce832f2eda4eb62507fb312dc90b95e61e3a7069a5898ffcf910",
+      "scene": {
+        "file": "pendants/02-07.glb",
+        "triangles": 84548,
+        "bytes": 532600,
+        "sha256": "bc667ba21d8b3e7cd07cb3b855c6e2f54327a3aadec744661d12c9d00c88bd93",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7022910,
+        "sha256": "17534c9ccfe963a2e209ca290051a6edb9966c4f07802fee4d272d0585ca05c6",
+        "calls": 25
+      },
+      "preview": "prints/02-07.webp",
+      "previewSHA256": "cf0bcef17bc8fe835616820c0f612f0b92d2d65a3259fdbedb812e97f7def7f6"
     },
     {
       "id": "02-08",
@@ -261,16 +443,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 535706,
-      "blend": "models\\all-53\\02-08_松软小狗.blend",
-      "glb": "models\\all-53\\02-08_松软小狗.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956047037_693e179eb334cedb41722986f6313333.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 164,
+      "index": 15,
       "source_sha256": "b8f9af7a0c542269567a951cf41755083593fda4dfee215b1170fd9829b3affe",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "689ed825de7944371237270ed848cc80e7c9197c6c6e640591ad7b2aa4a48da6",
-      "glb_sha256": "b17b6c21cb488ff31a551f22811e25dcad6dfc4fbb6f4d6eae57dabac00bd322",
-      "preview": "models/all-53/previews/02-08_松软小狗.jpg",
-      "preview_sha256": "f985c271ae5dd2ae8b3ce8bd614d39c8e38151ee7a3d3c6eb5d9812fceb62b83"
+      "masterFaces": 2000000,
+      "masterSHA256": "c6a5185e00a9e29be59e6a99752475354ab6acc36e0f79027f7f2eb578ac5294",
+      "scene": {
+        "file": "pendants/02-08.glb",
+        "triangles": 83076,
+        "bytes": 564168,
+        "sha256": "4bfbfb7252d76b036496ea3359de7cc2cb1ad22c10bc257380f78a1a5b27760b",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-08.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7610042,
+        "sha256": "885f74cf4dec8b57dc458398f4b4006ee8800b7ace6e897169bfdb07b332ee62",
+        "calls": 30
+      },
+      "preview": "prints/02-08.webp",
+      "previewSHA256": "efbd2fbda53cdfc326023d6d6155a3a906df0c5e22377fd240de565514d257e0"
     },
     {
       "id": "02-09",
@@ -279,16 +474,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 535768,
-      "blend": "models\\all-53\\02-09_神秘礼物.blend",
-      "glb": "models\\all-53\\02-09_神秘礼物.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956050951_f0b8b275ef5a985ce560c17c4029de67.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 164,
+      "index": 16,
       "source_sha256": "794504f50813d63bf2ec107509cceeaa96fd26d55c161f56d9b49719164f7468",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "3338d313b49eafbbb6386c8c674b26ddc36439e462d5cdd527e390489645ddad",
-      "glb_sha256": "5e4c3888d3fd6e5a4c111c02a3f48ea1d848aa7c75695753c2a97883f442f2ed",
-      "preview": "models/all-53/previews/02-09_神秘礼物.jpg",
-      "preview_sha256": "70dde8bb7995797b0e30facba0ed3caed214beb0cde194a6a451db6f7d853cec"
+      "masterFaces": 2000000,
+      "masterSHA256": "9c6c9d10244ad83419a609006a1c416edc98ee49f70f6212c4cb03af1a23d559",
+      "scene": {
+        "file": "pendants/02-09.glb",
+        "triangles": 84456,
+        "bytes": 550280,
+        "sha256": "dc23f49272958fc8b41103e6b71c0477b7a7a5932231a274633f62246334b0f3",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/02-09.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7052963,
+        "sha256": "f4fce5b44ec232d463b79b1b8db9ea25fe6628b616566e22f86f2a1cfbc7f45b",
+        "calls": 30
+      },
+      "preview": "prints/02-09.webp",
+      "previewSHA256": "efaad8a7eb9e3c4c87cd4afceffbffcc1bd47583a12b60ccc3702428f08bcde0"
     },
     {
       "id": "02-10",
@@ -297,16 +505,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 1,
-      "faces": 549896,
-      "blend": "models\\all-53\\02-10_许愿小队.blend",
-      "glb": "models\\all-53\\02-10_许愿小队.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956090904_0fde99348d3d9591162de9ed06f64abb.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 158,
+      "index": 17,
       "source_sha256": "70c8fb1b3dc524dd13e9c06339c4e721ec6327dfe9c47e15ff0fbd94a08a0da8",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b80ac98125fd9fdbf50c6245a2787eafdb006e2d27e86e3dfacde8b0612431ec",
-      "glb_sha256": "17e51ec42d56d8d391cb650dad8914e9014defde70a2e4c99b0751ef5106e4b7",
-      "preview": "models/all-53/previews/02-10_许愿小队.jpg",
-      "preview_sha256": "7368d5b98bfed071c9a2c3f217ee966601f7b5ac867d2a5fc895dd0515a53185"
+      "masterFaces": 2000000,
+      "masterSHA256": "03f11794a2961dc061bf3f2dd42f4cb22d111ec8fb2c58f5be4de5236b437d62",
+      "scene": {
+        "file": "pendants/02-10.glb",
+        "triangles": 84224,
+        "bytes": 594108,
+        "sha256": "81f142648569034a6f4f13e0103993325ec4459e890e1552667cd6eb55ce6adc",
+        "calls": 18
+      },
+      "detail": {
+        "file": "detail/02-10.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7637641,
+        "sha256": "e58b316bd40232c7742fee5f1f718d014753acebf2294a00156ae0454d11dabd",
+        "calls": 33
+      },
+      "preview": "prints/02-10.webp",
+      "previewSHA256": "fbe1f2f545cbaf5eef8c34b9de19cad0562ff2630ada9a9d81c00f44bcafd9f0"
     },
     {
       "id": "02-11",
@@ -315,16 +536,29 @@
       "series": "心愿达成",
       "pid": "9672",
       "type": 2,
-      "faces": 535718,
-      "blend": "models\\all-53\\02-11_Polar在松树里.blend",
-      "glb": "models\\all-53\\02-11_Polar在松树里.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1793956097585_990434ae601da29c9b025dd3931bdbab.jpg",
+      "product": "https://www.popmart.com/en-US/products/9672",
+      "nominalMM": 180,
+      "index": 18,
       "source_sha256": "664a2751f1c5a2ece7ad3c3516470c033732b40b86e9bc1bdc75ec01ba9dbe96",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "7f752387c532cbf3b784894af180ab0191f3f2508956cd819f5e44f7e5206c61",
-      "glb_sha256": "1be36db43ecd9e7f2b011ef2c8bb1f8285842a6e7fbbad2c64f6edacb96b3e9b",
-      "preview": "models/all-53/previews/02-11_Polar在松树里.jpg",
-      "preview_sha256": "7f3b06780681a2fec4263d7ab71270c86fcc68001db4ffeb51cc6dd73852dd54"
+      "masterFaces": 2000000,
+      "masterSHA256": "ca42ea9264ba2fc0aaf595104026c3b08248c45b09eaf2cdfbac68440b1f61f0",
+      "scene": {
+        "file": "pendants/02-11.glb",
+        "triangles": 84408,
+        "bytes": 558188,
+        "sha256": "ff186ef2754a0e60af7edb0e63024f96ee4d2737cbc8e0bb48af899b43c2704e",
+        "calls": 14
+      },
+      "detail": {
+        "file": "detail/02-11.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7067915,
+        "sha256": "b608d51b035c9ddc35a7227fbf0d068b4ef1e28f664d14416b6cf88bc778698e",
+        "calls": 24
+      },
+      "preview": "prints/02-11.webp",
+      "previewSHA256": "0db159126e644756b0294e2c851ae65112447e5cf376b4dfeea9b47138541acc"
     },
     {
       "id": "03-01",
@@ -333,16 +567,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 537988,
-      "blend": "models\\all-53\\03-01_相信小狗.blend",
-      "glb": "models\\all-53\\03-01_相信小狗.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701577135_0b0b8082630a04c15961711a2f767e6b.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 152,
+      "index": 19,
       "source_sha256": "7733592171e7918ae5ddd523948a587585db3d865e9a3648bea86dc01347f71f",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "d93fb928f88fc8d7130f38923a633001e5fd94d16175f422a614da59f37c67b3",
-      "glb_sha256": "732fbb721dee12e05c4526b0c1f9a13ba1759da04652541e4b4eda5ff8fb68a3",
-      "preview": "models/all-53/previews/03-01_相信小狗.jpg",
-      "preview_sha256": "fb22d9139d34c75ed1890ad8b8ca14ba799f433d2eb8d349bb786221c1f60fd8"
+      "masterFaces": 2000000,
+      "masterSHA256": "e7f41b237e39cecaa0ec1470dae175ab96cb896bd471e7ffc0ae6acb9ea9f443",
+      "scene": {
+        "file": "pendants/03-01.glb",
+        "triangles": 84472,
+        "bytes": 579816,
+        "sha256": "db25bdcd6b158c0e7542ab74a30f69eff8221c9dfd97cd69c7446425f1ea70ab",
+        "calls": 11
+      },
+      "detail": {
+        "file": "detail/03-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7933020,
+        "sha256": "a07a59ce7e40a9833b1c8ee0d275b356e37071219313cfc77b96791a0e0e5414",
+        "calls": 27
+      },
+      "preview": "prints/03-01.webp",
+      "previewSHA256": "76bcdf8645a4d35e381905a06d1c529252ea6a94650ce27063eebf7df342596b"
     },
     {
       "id": "03-02",
@@ -351,16 +598,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 537988,
-      "blend": "models\\all-53\\03-02_天真小猪.blend",
-      "glb": "models\\all-53\\03-02_天真小猪.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701579857_eb4eabd6db9a5ebb2b6d2498d7b08bc6.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 180,
+      "index": 20,
       "source_sha256": "20f05f7ab25a71a7d7fe5c6b206736fb1667edca691fb37fdef4ccc2a72d9b44",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "5af69d86480d91c017371cd2c0414a35f35f0aa7f675f16905fe828a9ae302ce",
-      "glb_sha256": "c455701a2234400ce670340f24e5b7d12ac2107e8ef6013d7db13268b4979a62",
-      "preview": "models/all-53/previews/03-02_天真小猪.jpg",
-      "preview_sha256": "68b25c028211e6e770e643adb622abe7475b2c9be5e4a4610bfe80239ce323be"
+      "masterFaces": 2000000,
+      "masterSHA256": "802c8121f322f7a44ed3cdd40b2a5f4e00c9172b7512e950e79ffc46f6daa319",
+      "scene": {
+        "file": "pendants/03-02.glb",
+        "triangles": 84442,
+        "bytes": 581056,
+        "sha256": "26fd62a7dbd5adbfd1dd47b626865686c359bc600441c6e76d7d4ed847e34cde",
+        "calls": 11
+      },
+      "detail": {
+        "file": "detail/03-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7829104,
+        "sha256": "e0cc4b9a85983bd4628d5ae358ce83d0990ef92af6268f6d201a8f626b8fe765",
+        "calls": 27
+      },
+      "preview": "prints/03-02.webp",
+      "previewSHA256": "7b90b6df2a2385fcc9822ac0bf04c678a9dee93699bd0e70c0f95c85b594d8fa"
     },
     {
       "id": "03-03",
@@ -369,16 +629,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 549884,
-      "blend": "models\\all-53\\03-03_温暖小羊.blend",
-      "glb": "models\\all-53\\03-03_温暖小羊.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701589637_7bca8c0ea2f47da345f16dc027914e58.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 130,
+      "index": 21,
       "source_sha256": "15e80346f3bd350d73dba02e0a2b1aaf67280454fe87f63ff4e7ebc5e5408391",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "bce1621049c9543aa011dca76e818db4f140290b13a1252ff9a4a714b353f293",
-      "glb_sha256": "2febad8748821c46444a341112280b58192e11e3a4bf2bb461fef3b1431332ec",
-      "preview": "models/all-53/previews/03-03_温暖小羊.jpg",
-      "preview_sha256": "377a23478edf0df8e540bdc658b6c24a56fd76243165e0e6816aa5e24f1e6ed0"
+      "masterFaces": 2000000,
+      "masterSHA256": "ccb9bf524d5c837ace143915f39eee55945c8212a5f57f5ed52a119479d642dd",
+      "scene": {
+        "file": "pendants/03-03.glb",
+        "triangles": 83334,
+        "bytes": 591484,
+        "sha256": "37ec6dd4d51f1d2120e79897df96250a6b0eb7c5bb4fd9c374776a5c27aa6a0b",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/03-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 8076103,
+        "sha256": "4cff25cbff361b81f7e1f9ec7d5efba507a66dca3ae62c19eb4ee109cd1a4ac0",
+        "calls": 27
+      },
+      "preview": "prints/03-03.webp",
+      "previewSHA256": "ff70e6c88fbc8e9ecbf741763a08af515fbb2c857b5557e190754d2e7695cc7d"
     },
     {
       "id": "03-04",
@@ -387,16 +660,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 549784,
-      "blend": "models\\all-53\\03-04_忠诚灰狼.blend",
-      "glb": "models\\all-53\\03-04_忠诚灰狼.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701609295_679f4a9ce87a25a7f773ef2ba60eafe9.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 156,
+      "index": 22,
       "source_sha256": "ba517abc72dc36ae5e2252ca2ce117165cb74cec832439e57e94c76eb2e19b37",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "0a9690e13a8a3cb58b715534104fc5f87392e38115e864309f1bd63981f3a254",
-      "glb_sha256": "8276a7197987ac9e2d025ae8185eafc75f6bd7f59ac3bd841a0ac1f1eb18781b",
-      "preview": "models/all-53/previews/03-04_忠诚灰狼.jpg",
-      "preview_sha256": "b47856ab310ee8fecd77d44fc73b2d9a378853f611fb89bf7880dc5f7229c6dd"
+      "masterFaces": 2000000,
+      "masterSHA256": "47336cc15d3398f438c76718315e7434da30eb63e102ff9597d677dac8decaef",
+      "scene": {
+        "file": "pendants/03-04.glb",
+        "triangles": 84532,
+        "bytes": 573592,
+        "sha256": "345c273510d45072771b8acf2d70d4541fded94f7f3742068c886a6b59a884f5",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/03-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7626963,
+        "sha256": "3a1c9d975381311de799b117ffdf1ff29391827f408cc94579b50d8b0eac08ed",
+        "calls": 24
+      },
+      "preview": "prints/03-04.webp",
+      "previewSHA256": "2dbcf36483cb2ca6d489581a10626e08adf19dda6740d485e6896ccd1090ec9c"
     },
     {
       "id": "03-05",
@@ -405,16 +691,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\03-05_勇敢甜心.blend",
-      "glb": "models\\all-53\\03-05_勇敢甜心.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701612506_2f5f992203673dbdba307c9ab215635f.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 160,
+      "index": 23,
       "source_sha256": "5b38a9e9ed860128b73ad9ccc0b69f17a64f44cfac21f2aeeb49c4c6effbeb2e",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "f6514782b5a593e4a074226dabda7cdca43a2bc21d77981315e74d459719c23c",
-      "glb_sha256": "8963b25bdabf180e2106c9e165ab2378f95c2f94cc25f3c92790bb5e9393a623",
-      "preview": "models/all-53/previews/03-05_勇敢甜心.jpg",
-      "preview_sha256": "a1b4092e81b155c512b30879967536c3040f6567ba4fd2ce382c3ed0d6e67585"
+      "masterFaces": 2000000,
+      "masterSHA256": "52473465c8abc5f1a54ccf356f116a3ed070eef6cca1bf79e6aaa38351faadb0",
+      "scene": {
+        "file": "pendants/03-05.glb",
+        "triangles": 84498,
+        "bytes": 577496,
+        "sha256": "6cddf104407aea625f98c08d59df8090c4f9fa82c9094f0d2275d52de507b291",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/03-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7774956,
+        "sha256": "ec5f3d1c5af92b922bfe7fa7c94f4483009a2575b7b4d65fd20b8f8b43d2fb24",
+        "calls": 29
+      },
+      "preview": "prints/03-05.webp",
+      "previewSHA256": "471158cb1a0b331ddf9a4ca16d940bf33ffaab5790ba0e4bc426db94d12362ab"
     },
     {
       "id": "03-06",
@@ -423,16 +722,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 1,
-      "faces": 538088,
-      "blend": "models\\all-53\\03-06_倔强牛仔.blend",
-      "glb": "models\\all-53\\03-06_倔强牛仔.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701615944_ae0acd92541cd35777bd1d8a5775433b.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 157,
+      "index": 24,
       "source_sha256": "46200efa773fa23fdef5da50349418f998bba09d3b83a42236afae323775d256",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "f1712ab7abe8373b96643880e566fe4090828497938e794bafdda5946e978490",
-      "glb_sha256": "1bbbbf1d12b46d90cd7a508e4e7bf0f1c6c834457aac2e18e1dba977f0490b8b",
-      "preview": "models/all-53/previews/03-06_倔强牛仔.jpg",
-      "preview_sha256": "b2e4e918b5c2c746256b4213aacfcf50428e8909a0f92f2c2b40bf55c599bf59"
+      "masterFaces": 2000000,
+      "masterSHA256": "10bb73ea21bcc3bcfc7cb709f96ac75d9476df26d73c0e3dbe2374366d291864",
+      "scene": {
+        "file": "pendants/03-06.glb",
+        "triangles": 84496,
+        "bytes": 550832,
+        "sha256": "74a4d15d40257bca54415591c8a6830ccc9769b269373658669687c9b951f1ed",
+        "calls": 12
+      },
+      "detail": {
+        "file": "detail/03-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7166085,
+        "sha256": "1fc2cef1ea69f7c5d7f571c84c70f2a013cab258a704319fdb62328a7d183ffc",
+        "calls": 26
+      },
+      "preview": "prints/03-06.webp",
+      "previewSHA256": "7d113997be2497ec8cc2cf1b163f01447715461c3d7463ab5d2e42dc072cc470"
     },
     {
       "id": "03-07",
@@ -441,16 +753,29 @@
       "series": "星星人农场",
       "pid": "8601",
       "type": 2,
-      "faces": 547414,
-      "blend": "models\\all-53\\03-07_不丑小鸭.blend",
-      "glb": "models\\all-53\\03-07_不丑小鸭.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1786701718602_76dd709ade375c134c02f5e123dfac6b.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/1353",
+      "nominalMM": 146,
+      "index": 25,
       "source_sha256": "97e252572e07af0b752ea01e309d98ed35a960e39bb316528f6dd3847b4f8eda",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b011c076d8173040a14871a067eb0c8563a496ca9ad1ff39515c961cbe15d248",
-      "glb_sha256": "4359f3a7e2cd94215ec8cd5a2a4756c637be15c3e49a156992c51f825be0cec6",
-      "preview": "models/all-53/previews/03-07_不丑小鸭.jpg",
-      "preview_sha256": "5f30a34afa32ecf407d0448730f37a93bea56ff4ddf73e49c877513c43ccc646"
+      "masterFaces": 2000000,
+      "masterSHA256": "ad408006013d263b42c4ca10c1918206369514202eb4b4086ed3f34f1a14b2a9",
+      "scene": {
+        "file": "pendants/03-07.glb",
+        "triangles": 84424,
+        "bytes": 552544,
+        "sha256": "61956b673451080a27b6343a9442b8f408a623c7b12c71856bd8a39556273ef7",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/03-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7865790,
+        "sha256": "80d14a60de85f48003cde15a6ff72f03f0ba6e83dee82fe240fe7e6581abf200",
+        "calls": 27
+      },
+      "preview": "prints/03-07.webp",
+      "previewSHA256": "535bf9a5d6e3122b1e3e09592bea5dd777955b7896ab1c2dda9187fa77c24681"
     },
     {
       "id": "04-01",
@@ -459,16 +784,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538126,
-      "blend": "models\\all-53\\04-01_害羞.blend",
-      "glb": "models\\all-53\\04-01_害羞.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500731992_1679091c5a880faf6fb5e6087eb1b2dc.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 26,
       "source_sha256": "05b9831077d7eef1824bbfdae98e55b47ea073d7cad1749361fb0120ff631bab",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "3336ae56db542025d7a4b86115d051bf6721aad5c25ac612ae50c17a0c54c84a",
-      "glb_sha256": "8abfa3d5474b6e33d9ec94d63ebddb66e67b90e2b8e13dc4d56ee419b0bc5b63",
-      "preview": "models/all-53/previews/04-01_害羞.jpg",
-      "preview_sha256": "d2e8229d97004a1c94e831da01637fe1f26fe01081b8f28dd236a0838f36d4da"
+      "masterFaces": 2000000,
+      "masterSHA256": "ddbce836040383eb166a893a04ca62dab43e438a7758b3bf5d67e4977709f3a6",
+      "scene": {
+        "file": "pendants/04-01.glb",
+        "triangles": 84160,
+        "bytes": 576232,
+        "sha256": "7af6a50baad824767b23ad831eef5afb71a4ac8f5fc04d3472537ff60b5e2e3c",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7732589,
+        "sha256": "dd4bd37b206d91c003309b1ae95b9701989e0b307c9af528178c1b7c4589c0e7",
+        "calls": 28
+      },
+      "preview": "prints/04-01.webp",
+      "previewSHA256": "ba8f5ff8484d7d232b71577e3131ddb388daca526cf6a524ec5f196b8569877f"
     },
     {
       "id": "04-02",
@@ -477,16 +815,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538226,
-      "blend": "models\\all-53\\04-02_直率.blend",
-      "glb": "models\\all-53\\04-02_直率.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500735647_109b3c1291dec5379119f9cbaaf1cf9c.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 27,
       "source_sha256": "fb225210bc3b4cb03b7753e6b86264bfe31b80b3a9e10fad394987af7525892d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "9c5eeb517d5f17246f1e0443207c82cb17ccd1ec66e58b30eaf3b6e308ba0506",
-      "glb_sha256": "75640f76697aaca4ae3857e9c472f0f1c77c71a4e943fe7928d77c8743b0d2c7",
-      "preview": "models/all-53/previews/04-02_直率.jpg",
-      "preview_sha256": "e9314e0bef8090b8af4d2b7d38dceeed0db898fa7dabe13d2e4405e534150bbe"
+      "masterFaces": 2000000,
+      "masterSHA256": "5a2838f319e7914dc39ec33a315f77ab960b2cc5f6a0537384b07d70250b47cd",
+      "scene": {
+        "file": "pendants/04-02.glb",
+        "triangles": 84104,
+        "bytes": 570916,
+        "sha256": "834c944b9f81e20d244147a434343cbfced05f22a0564c66969bbec6716310fa",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7551084,
+        "sha256": "b476bba7502a052b2940cd4390f4c7efbc5338be9bcf45ad6ba2d5abbe2ac534",
+        "calls": 28
+      },
+      "preview": "prints/04-02.webp",
+      "previewSHA256": "3ad6af580052ea1844616fce61424dd39e9995b90e258318c72a0e6991653ece"
     },
     {
       "id": "04-03",
@@ -495,16 +846,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538226,
-      "blend": "models\\all-53\\04-03_不羁.blend",
-      "glb": "models\\all-53\\04-03_不羁.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500759066_153e21514e1be605fa13fe567b9a9df3.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 28,
       "source_sha256": "fd45260820a58b1a4aaa35d37c06b8a7ad06ae98f71c3b5f8bbefd062c006a14",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "28cb95f7cf897ce710698aabf6255b09e4ecdaaf866b373d68f5e00671465ea8",
-      "glb_sha256": "d6ebfed9c2ebfa1df4864a72a2f03ac92e50ab01d4c7a63875bbb5c4f2db44c1",
-      "preview": "models/all-53/previews/04-03_不羁.jpg",
-      "preview_sha256": "f304666b678da6bef8b891c7cd91849b11a268e364476e6844dfb1f2ef228d01"
+      "masterFaces": 2000000,
+      "masterSHA256": "32b03d5044be181b877285556267cc5b76ff0955f789036f3ddeb856b92c1611",
+      "scene": {
+        "file": "pendants/04-03.glb",
+        "triangles": 83488,
+        "bytes": 567088,
+        "sha256": "2e7d0d971366c08ef8cf17fa869525f3c018c95884b5ffc808ac6e2d4d269acb",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7442177,
+        "sha256": "5d5d01cd69ed7100d32c967ea36a60530b57cfe3b51d031d2e1f2b19b117015f",
+        "calls": 28
+      },
+      "preview": "prints/04-03.webp",
+      "previewSHA256": "3c5237c3252d749d2d3eb5e97b16a5d19149f5ad1c9801ed0813155415fd7464"
     },
     {
       "id": "04-04",
@@ -513,16 +877,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538238,
-      "blend": "models\\all-53\\04-04_神秘.blend",
-      "glb": "models\\all-53\\04-04_神秘.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500756260_b7eb7967ca3097f3940a1d4ca0bec246.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 29,
       "source_sha256": "228841e4ac61faf1e82f27104e1d4c35e0ab73c1bdd0863999953f56a29f2c26",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "c88b534d84f3fba062c2f4204413880b0fb8e9f7941e412abac8b7866af587ee",
-      "glb_sha256": "f5e4d4bf469fea70da546a11e8b4819f42478f71d28e84f8a8258900552d1b4e",
-      "preview": "models/all-53/previews/04-04_神秘.jpg",
-      "preview_sha256": "4eb6660372c15abf11549cc8739fd8753a9406a4bd2de0b9ebc9f83bae72613f"
+      "masterFaces": 2000000,
+      "masterSHA256": "d897b3ca562a9b93ab52b6ebe6f76a7d8edb43648ee954922546a14d152c8d9a",
+      "scene": {
+        "file": "pendants/04-04.glb",
+        "triangles": 84256,
+        "bytes": 575372,
+        "sha256": "5e5b9f5d46457c96b95908c3f5d9ac1937b5ffc4673e352494ff12395b67ef36",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 8046669,
+        "sha256": "7b78d0225e94e876ee10508485f9be6955c6b1241e75767b7eaba1beb66e0317",
+        "calls": 28
+      },
+      "preview": "prints/04-04.webp",
+      "previewSHA256": "2515aa73f1accc6b771dd72f7f1682c54152fa67b3565038005d427f824dd24c"
     },
     {
       "id": "04-05",
@@ -531,16 +908,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538238,
-      "blend": "models\\all-53\\04-05_真诚.blend",
-      "glb": "models\\all-53\\04-05_真诚.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500751772_6b49443370d289f475e248e031821a03.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 30,
       "source_sha256": "993816d5419f1a8916f391df926ba5ea792060c64a2bbda66278759119b4d2bc",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "76b0c79733bc5aafd0132871b7a5a4069a493e13d5e74d45e731eb21f8500c73",
-      "glb_sha256": "179740407457d16e341e8f8568a7d2f89aa4a94f49ffdde803003dad333397ab",
-      "preview": "models/all-53/previews/04-05_真诚.jpg",
-      "preview_sha256": "9a107dd7f644b0cc601319310e98d2063899ce5a703d798b3520c87770b8da1c"
+      "masterFaces": 2000000,
+      "masterSHA256": "59db469d064bc16a89d517dece219dfc119a78ced2986b5a1106b3bc2c3770cd",
+      "scene": {
+        "file": "pendants/04-05.glb",
+        "triangles": 84100,
+        "bytes": 582396,
+        "sha256": "a7682a3585acfa38d7aac35161ebd81860de2722650dd9001c96865e9189c27e",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7692861,
+        "sha256": "ea7b0a4892f9768c8b486e3f129ad52f9d61845a4534616b537968cbd5c1c66c",
+        "calls": 28
+      },
+      "preview": "prints/04-05.webp",
+      "previewSHA256": "141a3450b9eef0e5c86ff17809c06d3a17b0cecdf9a7efd8c92ec20b08677439"
     },
     {
       "id": "04-06",
@@ -549,16 +939,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 1,
-      "faces": 538226,
-      "blend": "models\\all-53\\04-06_任性.blend",
-      "glb": "models\\all-53\\04-06_任性.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500749130_ec356291211695a0f3e6569f89ef3aef.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 31,
       "source_sha256": "235321238dbf18019973786945b7e0e97e831da1bd93152ef74f13fa3746d61d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "6879febf23b325bae6040684c961b9a377388e47d042bca318ddbd96cf5e4a6a",
-      "glb_sha256": "3b1a5d487ee9d6381334dcbe347dbae6644836e0f893b700590e59ab1305c057",
-      "preview": "models/all-53/previews/04-06_任性.jpg",
-      "preview_sha256": "6eeabf97d7701b132f4bc6148dcfb6fd1aa566cbf0235abfe87ce079b67aed92"
+      "masterFaces": 2000000,
+      "masterSHA256": "86f9680eb1f78e4b0f8fc52205a31709aecfdb9a277af07617d672605c6ce18a",
+      "scene": {
+        "file": "pendants/04-06.glb",
+        "triangles": 84160,
+        "bytes": 576304,
+        "sha256": "b43b2bab363d39458bfafca1d0b1b5ecef965fc56004af7d36584f34fb9ebd77",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7607732,
+        "sha256": "7bcc602f7f042c7a252637579c696954f4baf5aecdb7c76bd49253ff00b20084",
+        "calls": 28
+      },
+      "preview": "prints/04-06.webp",
+      "previewSHA256": "592b2b359b2873167ca68131fea0e42328fe815a6e440e2a5808ce681ed01622"
     },
     {
       "id": "04-07",
@@ -567,16 +970,29 @@
       "series": "ZSIGA · I’m Zsiga",
       "pid": "6479",
       "type": 2,
-      "faces": 537976,
-      "blend": "models\\all-53\\04-07_无畏.blend",
-      "glb": "models\\all-53\\04-07_无畏.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1783500745163_b18f3a60e458d3e3ccf1dc05517a3cad.jpg",
+      "product": "https://www.popmart.com/us/products/6479",
+      "nominalMM": 165,
+      "index": 32,
       "source_sha256": "7e224812ccaf35ef751bf1e98ece3af6417a5c90f19ffad018fd81e30aabc08b",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "2846681f15eef18b30bc467cfb47f4b2714c543b0f8730c40efa82e6d6826078",
-      "glb_sha256": "9eaaa2fd0593d25db3eac0d0f02b27e7bc7a42746f114dc846a3d23f1c5a19fe",
-      "preview": "models/all-53/previews/04-07_无畏.jpg",
-      "preview_sha256": "ec7033a6e972682199ce0f4cc8071c82b62a5789fffd1875629cc74f1c19b7a8"
+      "masterFaces": 2000000,
+      "masterSHA256": "d451fa6fff5c476ccf2234106286468738aaa05dcd344a81a5ed2192e3c02463",
+      "scene": {
+        "file": "pendants/04-07.glb",
+        "triangles": 84552,
+        "bytes": 546360,
+        "sha256": "3775b4c6864cea9214bbb1cb591457786f62f9804e0709a8dc57b0eaaad24750",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/04-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7179144,
+        "sha256": "418636f40660997502448fb5477764bbe1ba87a2e01e6de46df8d1b462ac6a15",
+        "calls": 28
+      },
+      "preview": "prints/04-07.webp",
+      "previewSHA256": "2b71348fb95a4fe2802625f08f056e53d45653edbd3f4d14fc4fdce579c7f963"
     },
     {
       "id": "05-01",
@@ -585,16 +1001,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 2,
-      "faces": 535606,
-      "blend": "models\\all-53\\05-01_心意浓缩.blend",
-      "glb": "models\\all-53\\05-01_心意浓缩.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042664039____secret_heartfelt-espresso____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 39,
       "source_sha256": "41880a307be38403f0ce26ee2d445809b0d585f38138168aa93a2f882838d8cb",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "c58e24a8050bf23911476e6925f42c52d57a6ff32b5a24a5201fb8ee95294716",
-      "glb_sha256": "a6ee1015c1a6e959f2d8006b81c2955f0288ac43819dc4d47ebff0028343827e",
-      "preview": "models/all-53/previews/05-01_心意浓缩.jpg",
-      "preview_sha256": "1745c81da35ec37c5a9ec8852ee340926d023489f1ffe0069ae941fc198fb7f6"
+      "masterFaces": 2000000,
+      "masterSHA256": "f4ec70a825d41782996f870c941cce22ac8d305af87d6f12e4fdb332e7a3fe46",
+      "scene": {
+        "file": "pendants/05-01.glb",
+        "triangles": 84488,
+        "bytes": 521224,
+        "sha256": "d57b921e48f1ce5794ed91ad7a513ec9ddbe44f742f0c6fd0be85238e6152e72",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7237995,
+        "sha256": "711919123ce98e3256f4b8b933584357d7aa46f84a400a44e406694fd5c452be",
+        "calls": 29
+      },
+      "preview": "prints/05-01.webp",
+      "previewSHA256": "1bb430d1438225cadcccdc6b1a569696e8fa63e6cc6f83b0d6ce1d68cc87fca8"
     },
     {
       "id": "05-02",
@@ -603,16 +1032,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\05-02_西柚美式.blend",
-      "glb": "models\\all-53\\05-02_西柚美式.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042649545____grapefruit-americano____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 33,
       "source_sha256": "877955dc6646ebabff32e295934c3469a4792d2a74445881b1435ebaf9676c40",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "a60903f14a3b8f471a4706900be67fd8a09d2e82a10a66a54102f27eaffd1803",
-      "glb_sha256": "e5d9a7d934a713d2601cfab0d54e263d58f1ba3ce7c162ef61b10380c469d393",
-      "preview": "models/all-53/previews/05-02_西柚美式.jpg",
-      "preview_sha256": "868d000992fbc550d8fb2271e32976aff828ffafba80ebb23815b79fdabea4e5"
+      "masterFaces": 2000000,
+      "masterSHA256": "a89f348112f83782506b7f299da7700577d3f0d73c299edf43aa7c1815890185",
+      "scene": {
+        "file": "pendants/05-02.glb",
+        "triangles": 84544,
+        "bytes": 583416,
+        "sha256": "b79a95c2cc7e9ce6187969e66243cab1071e9a65baec51c5d79922fa7862b3b4",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7813884,
+        "sha256": "327524e3e8f4eb144e848106ba7e9f4fb104704285216cb435f183a6322f0787",
+        "calls": 27
+      },
+      "preview": "prints/05-02.webp",
+      "previewSHA256": "85bb2e01667d1df3a8270a8b9b718ec7119c4e234b358d7eb1e3ae4880790665"
     },
     {
       "id": "05-03",
@@ -621,16 +1063,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\05-03_红茶冷萃.blend",
-      "glb": "models\\all-53\\05-03_红茶冷萃.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042655006____cold-brew-black-tea____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 34,
       "source_sha256": "6bd10924a5da6065c511f8fcc17391c3505aa0edd251959902fb8d04e9742ab7",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "2bb97c8bd823a4908a745f977417c92b09dd6f8c908b18aa1b00674e8adda1e2",
-      "glb_sha256": "3b7c23b4e2d440835b1707ddaf78d50670c4aeb1abc5a06159e1fded76a9df07",
-      "preview": "models/all-53/previews/05-03_红茶冷萃.jpg",
-      "preview_sha256": "6b6c6b39127f260a136d77c97d3bea93bc49dfccaea700b38cc323a85a54d8f1"
+      "masterFaces": 2000000,
+      "masterSHA256": "6bf18606eebfd12f0e3ef9ef89fcd1bb884b2029571ad2180b823358be6e4d2f",
+      "scene": {
+        "file": "pendants/05-03.glb",
+        "triangles": 84544,
+        "bytes": 553676,
+        "sha256": "cd14e3a6e46c7597eaad699fb08bf6a8b0fd9888f973e9a9fae000029653954d",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7486588,
+        "sha256": "4524e839b73375104b7f0f063534528dcad44a2abe6d328b22fcf332c1160fa7",
+        "calls": 27
+      },
+      "preview": "prints/05-03.webp",
+      "previewSHA256": "ec500ec0df40a207c9b9846612dc44fc0f8b9cc5c5232845c66c7a79a1f199b0"
     },
     {
       "id": "05-04",
@@ -639,16 +1094,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\05-04_馥郁摩卡.blend",
-      "glb": "models\\all-53\\05-04_馥郁摩卡.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042637519____aromatic-mocha____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 35,
       "source_sha256": "897dee18d2cd716e34568528b88276e10bfabead8eb70887441c5e4caa2bbaa8",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "7b952f38e8203fc1226627004d9d8598cbd31f08849f890ec9dbd82772226e61",
-      "glb_sha256": "9b866b3bee787a19a38cf7e875068a1968e09a3b721125337540a01d17047ae9",
-      "preview": "models/all-53/previews/05-04_馥郁摩卡.jpg",
-      "preview_sha256": "e75bd13e7317514a5d0724ad42b86a071184f07f4d71674815a58ef862960b78"
+      "masterFaces": 2000000,
+      "masterSHA256": "38fa23f52634fa2e727794d8f497728159b4cac0788ea52c24bd9629d6a2cb17",
+      "scene": {
+        "file": "pendants/05-04.glb",
+        "triangles": 84544,
+        "bytes": 573232,
+        "sha256": "2d466d0e0a3c1d039694fe286057d286d950dcca517d7c30845a18a09a7779c9",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7622090,
+        "sha256": "518b3ce6e1b2b84c61f93b4ec23a067fddcdd84d9a0882f1b7fd2caab257c9b0",
+        "calls": 27
+      },
+      "preview": "prints/05-04.webp",
+      "previewSHA256": "f9213e0712fce30c59006ff063bd0d46b3fda3c800b8790303ab3292252dfe68"
     },
     {
       "id": "05-05",
@@ -657,16 +1125,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\05-05_焦糖奶咖.blend",
-      "glb": "models\\all-53\\05-05_焦糖奶咖.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042643989____caramel-coffee____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 36,
       "source_sha256": "a94f38ac24f49fe6121143cd33515d5553005504b5b60d5b1bbaaac2d9bf740d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "3157d50bc0506639b542ba5981a2fac57853a023773e6b5d2f2658452bb9174b",
-      "glb_sha256": "6c134b1b4bffd5d8d46be21dfc798797dc43103ef9734b0e548c6e7131ba6834",
-      "preview": "models/all-53/previews/05-05_焦糖奶咖.jpg",
-      "preview_sha256": "7d2bbbc3f4514247b36eca9d24ccdf453e047d6cd427d159c46e7cecac880e73"
+      "masterFaces": 2000000,
+      "masterSHA256": "8f306ed10cedfbf33fd65162c004d5e274dadbe75f682474ade9c367b23fc9de",
+      "scene": {
+        "file": "pendants/05-05.glb",
+        "triangles": 84544,
+        "bytes": 578840,
+        "sha256": "69102698ba50cd9fedbb96abdcfa8ff037ce6001b133f73df87cfcbe858c0313",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7712098,
+        "sha256": "67dfe6d5a435603ca65d540d3774eff632f5098c5ad0ee1798fda95a640fda5a",
+        "calls": 27
+      },
+      "preview": "prints/05-05.webp",
+      "previewSHA256": "e314b1cd852611e47c4861402495597aa3927eeb8286f9e96035df2e00f0ebc6"
     },
     {
       "id": "05-06",
@@ -675,16 +1156,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535756,
-      "blend": "models\\all-53\\05-06_海盐厚乳.blend",
-      "glb": "models\\all-53\\05-06_海盐厚乳.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042609773____sea-salt-cream-milk____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 37,
       "source_sha256": "b836a22620d11d70c6f82de2feabe9ecd721f81187cf3aa605009b1f34529431",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "ed744baee09bbadda58acd91da00964518fcb448f5df375d3ae4a1da61029c36",
-      "glb_sha256": "1046d46d702f3ae9d59691f74b3c12ef25e2bbfebc4a5e382e424d5e4bab89a6",
-      "preview": "models/all-53/previews/05-06_海盐厚乳.jpg",
-      "preview_sha256": "868d000992fbc550d8fb2271e32976aff828ffafba80ebb23815b79fdabea4e5"
+      "masterFaces": 2000000,
+      "masterSHA256": "6d8511a0d0a8c53e135c8c8c1b9b741a8baeb47e4d8d6146382ca335612405af",
+      "scene": {
+        "file": "pendants/05-06.glb",
+        "triangles": 84544,
+        "bytes": 578340,
+        "sha256": "d046460527379fcac0e7fb32214a13d827835d078557aa6ea19f478ff9b171ac",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7758894,
+        "sha256": "827ee1f2481c940ef6167ebe1e5372460fd9faf3804c5c65c3621303df4bf8d1",
+        "calls": 27
+      },
+      "preview": "prints/05-06.webp",
+      "previewSHA256": "3805e3ad214a7638f704e920eb36177dc99e1eb46da17cb49f36b0a127f558f3"
     },
     {
       "id": "05-07",
@@ -693,16 +1187,29 @@
       "series": "DIMOO 心动特调",
       "pid": "3153",
       "type": 1,
-      "faces": 535768,
-      "blend": "models\\all-53\\05-07_生椰拿铁.blend",
-      "glb": "models\\all-53\\05-07_生椰拿铁.glb",
       "source": "https://global-static.popmart.com/globalAdmin/1754042631738____coconut-latte____.png",
+      "product": "https://www.popmart.com/en-US/products/3153/dimoo-crush-on-coffee-series-soft-faced-plush-keychain-blind-box",
+      "nominalMM": 120,
+      "index": 38,
       "source_sha256": "a749be6e589c6cf82160b230174530cf88bee69de1a172fabd37af3e02c542f6",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b9d75f1f0b9951e4c66a55198c5f409b41f4d49cddea130419b6ee5600d835c1",
-      "glb_sha256": "1b327e7ed0a7038990e45699807ef7f905e481ef1279a2269f8fa7745068a5a5",
-      "preview": "models/all-53/previews/05-07_生椰拿铁.jpg",
-      "preview_sha256": "f951fb5f2b850db1065db69efe756d7e743187914c04bbb741400d4afad80b14"
+      "masterFaces": 2000000,
+      "masterSHA256": "6e73938ab254d2e179063227ec5c43db6d007be90a4550a602c11655ddb0972a",
+      "scene": {
+        "file": "pendants/05-07.glb",
+        "triangles": 84544,
+        "bytes": 573648,
+        "sha256": "77d6e72a97df6549c9bc2ef09e982dc55fff0e3e50243093cf68489358c55ad2",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/05-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7645245,
+        "sha256": "539e1059ab7ebf7ea1ae034ffadcb8968967acebcc15f3b2284e47f44151f61d",
+        "calls": 27
+      },
+      "preview": "prints/05-07.webp",
+      "previewSHA256": "277f342ff7a233273b9054da5e93e71291b41072ab89d149559aad77c1328d81"
     },
     {
       "id": "06-01",
@@ -711,16 +1218,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 538126,
-      "blend": "models\\all-53\\06-01_胆小狮.blend",
-      "glb": "models\\all-53\\06-01_胆小狮.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069772451_04f34a6bd9023456c4992a14198e0146.jpg",
-      "source_sha256": "0c3b6d0c8a87af314b98380e6075787e9df299daac9a293b535112cdb8cd47ae",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "440389d860ad917b1b6ee6be91c7f756d5245cbaff9e037747dce35471129519",
-      "glb_sha256": "7b9d45911ae94e370ef73647e1acdd9eb365e356dc911047bc92ccd670698f70",
-      "preview": "models/all-53/previews/06-01_胆小狮.jpg",
-      "preview_sha256": "8421d8078eb0f887d5bcdfec78e85d32d2196fa4363cfa80ca4e9b6913a9edfe"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_4354c53b21562caf16052fbdd6d0b99e.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 40,
+      "source_sha256": "8502fcaa34fcb7d441e7c3cc4f2c8c6b11c17248eecaeb66e36c6b3206d13228",
+      "masterFaces": 2000000,
+      "masterSHA256": "e5befed6d1bc08885b9e6bbe20f9ef1cb8937f32c3041c737c5bd278b49d0d14",
+      "scene": {
+        "file": "pendants/06-01.glb",
+        "triangles": 84576,
+        "bytes": 543292,
+        "sha256": "2290a044960d0d5b721f177fbcd1eefa297b1a585453a661656267497301bcb8",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/06-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7117930,
+        "sha256": "7e162aa4420d7d7c306dabc030e2f349fe05453fb63a933a68aa735139271e15",
+        "calls": 31
+      },
+      "preview": "prints/06-01.webp",
+      "previewSHA256": "1c33fcd1c59d63411d1d9e9c5d6e4172fee2a7db1180a83da5ee39114ee1b837"
     },
     {
       "id": "06-02",
@@ -729,16 +1249,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 535706,
-      "blend": "models\\all-53\\06-02_迷宫兔.blend",
-      "glb": "models\\all-53\\06-02_迷宫兔.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069777666_4152c212bab5a0d91f41e6e2c9157ef4.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 41,
       "source_sha256": "6c72e5d98847a62a6a630f3687d3dc9650dc6c65c566a7f5ac0e9228a0fcc449",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "e305a22043212256ef7a7e37e5d0ebe44b41a71563fe8807ebff59a73639f21e",
-      "glb_sha256": "f7ace123968102d3f7476872a19e2573ca7aaf0a72eb06ea4278e56187252672",
-      "preview": "models/all-53/previews/06-02_迷宫兔.jpg",
-      "preview_sha256": "a79cb589efb85e0af96a96c34eabd69cd78e740c8b8c8d79de2708fdd69e890f"
+      "masterFaces": 2000000,
+      "masterSHA256": "db8054590f3076c2926cd8f59521322a5d2c448beca830d11b9093f27289c1dc",
+      "scene": {
+        "file": "pendants/06-02.glb",
+        "triangles": 84532,
+        "bytes": 588660,
+        "sha256": "33734cc2253210aaa908ca73c556bc6d10c3dbd265fc63c91f941ee9ceb19944",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/06-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 8221654,
+        "sha256": "846d8fae6a83c7f6b86bd4abd2ef2243a1b65e697b65a6810b2cc788a7159da2",
+        "calls": 27
+      },
+      "preview": "prints/06-02.webp",
+      "previewSHA256": "f417b4129b3968e01a0a7df5b843d67e70ae6ad8595e173a5d6c291e45ea933e"
     },
     {
       "id": "06-03",
@@ -747,16 +1280,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 550034,
-      "blend": "models\\all-53\\06-03_狼外婆.blend",
-      "glb": "models\\all-53\\06-03_狼外婆.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069782771_81ef2f0b399ccc8854cf0ca035b3e13d.jpg",
-      "source_sha256": "05dc027daff3ee6c2798f397d11322d651051c8cac944ca56a3c13f7c664881a",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "7a563238a0be30ba274378c802a9d25884196324d57a6c4a20a85b877f51b671",
-      "glb_sha256": "152dcbf58e52cc8480a5ff2eda1c9aa8f10581053179c747443b5fbc47feffc6",
-      "preview": "models/all-53/previews/06-03_狼外婆.jpg",
-      "preview_sha256": "639d9fa815b747a629b33a3b857bcb0de62f1f7c6d19f76e50a8bbbd2bde78bc"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_3fc4a8f46b8a03ce4730750409885162.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 42,
+      "source_sha256": "b4ef5a8663b58f8f560b69576bf5cd1eee815676b4cffb3266e470828c040d9b",
+      "masterFaces": 2000000,
+      "masterSHA256": "c885401149e089fa5eddf5c0711250d9d47bc042838027ae5330115bb07b41a9",
+      "scene": {
+        "file": "pendants/06-03.glb",
+        "triangles": 84600,
+        "bytes": 573980,
+        "sha256": "136d10bfb3159a7f10778327a72d46de88a4563f25b2b16cf92c78a25eb51efe",
+        "calls": 7
+      },
+      "detail": {
+        "file": "detail/06-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7818196,
+        "sha256": "a3f80ff8bcb7d2637e9c92ef5c1b6c38ca460cc8ba88e7c83e94ba8b4a0907ab",
+        "calls": 25
+      },
+      "preview": "prints/06-03.webp",
+      "previewSHA256": "4720402547c64efc474eaf1c3d0a8017be0d8e7fb12b930a54d93f093b48d3bb"
     },
     {
       "id": "06-04",
@@ -765,16 +1311,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 537976,
-      "blend": "models\\all-53\\06-04_墩墩企鹅.blend",
-      "glb": "models\\all-53\\06-04_墩墩企鹅.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069788208_594c3ab6d7f1fe754bfecd042ebbbcbf.jpg",
-      "source_sha256": "c36291bddbe056cf9380897b3952bd0b6bf0b857534ee029d03a1adfc0fec768",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "7da60ddf8d98c904a775ac233f09994d7e7bd3be795e784560e6af55d6c01e16",
-      "glb_sha256": "c720557415256b3c3ad179ae9efaa72b92770661137dce4548a976f67f1a0622",
-      "preview": "models/all-53/previews/06-04_墩墩企鹅.jpg",
-      "preview_sha256": "103c608a24e881cac5dfd568efcf15b266c582601871e4bad8b73d0913ad0020"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_c2e68350ee448af953ec39564bee1bda.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 43,
+      "source_sha256": "77550fab25b021b545f84827d2bd05c60371cdb911100ea910dba0cc0f703c5f",
+      "masterFaces": 2000000,
+      "masterSHA256": "11164c01ef56de4deac4cf644994c6410c0ab0339973347bd2b859c5f6cf6cb8",
+      "scene": {
+        "file": "pendants/06-04.glb",
+        "triangles": 84572,
+        "bytes": 532260,
+        "sha256": "e24e9fc4a8bdc79c283ce36e44cada132313ec185b0bf76db990de2063a02e8a",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/06-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7287501,
+        "sha256": "6782021afc100ce18412e5522274ba2fad6eb247ddc45026bf85e4cd9f9f340e",
+        "calls": 24
+      },
+      "preview": "prints/06-04.webp",
+      "previewSHA256": "366dc1fabb1fc940e4251abeafe26dd1caca24afa94190e1f1807b6588e589a4"
     },
     {
       "id": "06-05",
@@ -783,16 +1342,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 538226,
-      "blend": "models\\all-53\\06-05_软软绵羊.blend",
-      "glb": "models\\all-53\\06-05_软软绵羊.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069793146_a365144942c74b86433a0af1c63446cb.jpg",
-      "source_sha256": "eb45943c02f845c61a83e7d92217009fbb1da16ed435f351de009c19f7be51da",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "943553dd5df20bd6a17d5054fd6b2a2917f02de4237c89de0057981524b9a85a",
-      "glb_sha256": "f6c3fd9a2b0ba6ab758c49272fe7b3c218e74e6601385398bbfa07f87812e592",
-      "preview": "models/all-53/previews/06-05_软软绵羊.jpg",
-      "preview_sha256": "c4efdca0dba71bd4223e489cfc88b6a4b25a1a0a082752d49946301929fc3024"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_9885e871e895bd651687c713fd499bc0.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 44,
+      "source_sha256": "997f36f8c98446b42d796ec72b43729973588fd3c9bf313222e4ecce8e2fb416",
+      "masterFaces": 2000000,
+      "masterSHA256": "6107d586bebe2ef3abce2b1b3cabd42729d3f859a599085524eeb9dc2a5094af",
+      "scene": {
+        "file": "pendants/06-05.glb",
+        "triangles": 84492,
+        "bytes": 594612,
+        "sha256": "38ea4e666c3414840cca8aa5e3cf687dfb01575be3199934884fd2c2a58db2cc",
+        "calls": 7
+      },
+      "detail": {
+        "file": "detail/06-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7788170,
+        "sha256": "e7cbb603511648dba0d893ff356a5a8d1219548a9d939e5c7604dce1ba79fdf9",
+        "calls": 26
+      },
+      "preview": "prints/06-05.webp",
+      "previewSHA256": "247176248cf449cedb5eb0eb81a33ed1fb3285594546f64e36c385c8bbb2d0d6"
     },
     {
       "id": "06-06",
@@ -801,16 +1373,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 1,
-      "faces": 537976,
-      "blend": "models\\all-53\\06-06_刺猬果.blend",
-      "glb": "models\\all-53\\06-06_刺猬果.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069797736_1a0eda5984f8ae4a208f1d7087bee3ff.jpg",
-      "source_sha256": "7a155c528d56d73db782d2398b226ce3525cbe4ffc0835a3d9dec39b0312e715",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "5b2d64ad09107d888e2ac8c932812394f85543956d13d811b1a49726dfa3f65f",
-      "glb_sha256": "cc0526951a47089f12ec4ae0aa5062af8442138ffd06111ab14780aad2896381",
-      "preview": "models/all-53/previews/06-06_刺猬果.jpg",
-      "preview_sha256": "c7a263eff8e5afffea6e4647f4903245eb700fe4ed1f0467c0658916b8524f03"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_edb9c7c28b664909d4aee85e29337004.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 45,
+      "source_sha256": "7acd3593c7c5830e141c840780c34caa4339bea1e4c49a15691675634ac018e5",
+      "masterFaces": 2000000,
+      "masterSHA256": "9580f23831ecf6049608e9d1d0bfb27c9889f35e91aff68d9ea8e4c6859fbeac",
+      "scene": {
+        "file": "pendants/06-06.glb",
+        "triangles": 84564,
+        "bytes": 562996,
+        "sha256": "b73ee6bddfd1011ee9d7fdf85dd091e8c6c24befb178fb49a244fdd7ba697000",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/06-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7748432,
+        "sha256": "5eb9525cf294d66a1cd74f82a493f5b368e1e49984fcc8bd4c561327a436c425",
+        "calls": 23
+      },
+      "preview": "prints/06-06.webp",
+      "previewSHA256": "50563c76815948f849a21f861e8f347440ef8e39a269557484fb78cca57a743c"
     },
     {
       "id": "06-07",
@@ -819,16 +1404,29 @@
       "series": "DIMOO 秘密话剧社",
       "pid": "6093",
       "type": 2,
-      "faces": 537988,
-      "blend": "models\\all-53\\06-07_芭蕾熊.blend",
-      "glb": "models\\all-53\\06-07_芭蕾熊.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1790069804926_8af33fad1a09f39c2e818bf2403c66d0.jpg",
-      "source_sha256": "b2be42e29ad7e89addb363c0b49675d7c10b0d28ba3728e82555f55ba76d0336",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "5c761e5237107cd36c31b4c7ed3541fb11b44a237015737f474d595970fa0c4c",
-      "glb_sha256": "9068fe861214af489b2ea9656c01d361b3b10ab804f21f75961d549fc46d0909",
-      "preview": "models/all-53/previews/06-07_芭蕾熊.jpg",
-      "preview_sha256": "0d8762039571f986acf4cb48ad189a7d45f86e89e3ae2b5f466242dec51461ff"
+      "source": "https://prod-global-biz.popmart.com/globalAdmin/1781235508096_ea87ff7e858c703b320efc932b26a0c7.jpg",
+      "product": "https://www.popmart.com/us/pop-now/set/490",
+      "nominalMM": 140,
+      "index": 46,
+      "source_sha256": "ed568c132b71d6a9ba1a9c488267f616fe4af4fb166de473e19daa4b4e921591",
+      "masterFaces": 2000000,
+      "masterSHA256": "fd40ee0cf6379d315ed884f63646f5ce095138809ace39646e9488cb651baabe",
+      "scene": {
+        "file": "pendants/06-07.glb",
+        "triangles": 84410,
+        "bytes": 530016,
+        "sha256": "2b81175bf59565d8cf91d4aac2e20316a68c39b622a1e915545a93008b04ab05",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/06-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 6860654,
+        "sha256": "c5769257a187135090736e3a2777267864bd7e936fff3a320a4910006a6a8736",
+        "calls": 27
+      },
+      "preview": "prints/06-07.webp",
+      "previewSHA256": "23e41207b89e961f11069bbcdd9d58795341919cb5ce67db35842fe66a41b060"
     },
     {
       "id": "07-01",
@@ -837,16 +1435,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 2,
-      "faces": 538072,
-      "blend": "models\\all-53\\07-01_美人鱼的眼泪.blend",
-      "glb": "models\\all-53\\07-01_美人鱼的眼泪.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649173676_8af33fad1a09f39c2e818bf2403c66d0.jpg",
-      "source_sha256": "3b8c35d2209352a9ec93ccc83bb290bffae8812793f83f7f55f9ae041b687112",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "d97fc511e60e29684db2c355217c26ba67205b5fa3210fa27ac3b72749fce994",
-      "glb_sha256": "af0905a9cb1adbb00dddb327bd9a9905e6c94de94d1fdd1155e6fe45edfb5617",
-      "preview": "models/all-53/previews/07-01_美人鱼的眼泪.jpg",
-      "preview_sha256": "fab46f6779218e361f2c24718a6dfa355e3b8d134583f48e1458cf837f88197b"
+      "source": "https://prod-america-res.popmart.com/default/ff3876460d81ead8943a69017b080a58_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 180,
+      "index": 53,
+      "source_sha256": "e8d9bc7d233db89fcc562947f74a70afd46cc7c1ba6d3e05742b63bf5db2add0",
+      "masterFaces": 2000000,
+      "masterSHA256": "5ef95afc657e5aa61480acdf870bbeec39641aae7c2f41e02372956ec5813c64",
+      "scene": {
+        "file": "pendants/07-01.glb",
+        "triangles": 84314,
+        "bytes": 571840,
+        "sha256": "e140819177cff5e525e5dd6e08ec6156dab8a161ed46c965cca103a397389ba8",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/07-01.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7708825,
+        "sha256": "8236d7fade366b0b30fdc2a56c75a9d472a296399299bcf1c400271d449ce440",
+        "calls": 36
+      },
+      "preview": "prints/07-01.webp",
+      "previewSHA256": "e4889d8ce1921fafb14d2bcc0da73613a9692fc1e8581f3edf03d0a49191011c"
     },
     {
       "id": "07-02",
@@ -855,16 +1466,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 538060,
-      "blend": "models\\all-53\\07-02_咕噜咕噜.blend",
-      "glb": "models\\all-53\\07-02_咕噜咕噜.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649179625_1a0eda5984f8ae4a208f1d7087bee3ff.jpg",
-      "source_sha256": "038c4523f0184040e816887c50f0458d5c19851c8c2726e5f82415987722713d",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "0477c406cc8eae644b1dcad9c63aa86775231d1ab0baa8f67f74a891a25ae1df",
-      "glb_sha256": "a46820377a86e34791a947c7c19b5cfd67e3a27308f9ad4c97bc4c94ad45533f",
-      "preview": "models/all-53/previews/07-02_咕噜咕噜.jpg",
-      "preview_sha256": "915775339ace5a53d64d619cd7e8d49bb0ddc776ad2bc918b2824315d609614f"
+      "source": "https://prod-america-res.popmart.com/default/3561198e5c70d1a8f1df99c52cb151bb_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 172,
+      "index": 47,
+      "source_sha256": "457f665888ef8aa398245498e933a23e1d54079ee2d84ad753356dc2271da2d0",
+      "masterFaces": 2000000,
+      "masterSHA256": "44d427d38fa455cbb9a2b24016901f9b940ddf10c8cd0e27d22ec490ebd19165",
+      "scene": {
+        "file": "pendants/07-02.glb",
+        "triangles": 84580,
+        "bytes": 552504,
+        "sha256": "a62132a551cd44e8faf03c290da7ae64d147df655241918d594888a53b938d80",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/07-02.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7569333,
+        "sha256": "ec620281fa6e0dce12442deca27375858b877c0f73b623b76dbb2f3429961ba7",
+        "calls": 24
+      },
+      "preview": "prints/07-02.webp",
+      "previewSHA256": "19e6014abb3614275ce5efb67f0c5d253eba91f1268ba8cada6d238e6cb9a78a"
     },
     {
       "id": "07-03",
@@ -873,16 +1497,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 549868,
-      "blend": "models\\all-53\\07-03_沙滩小憩.blend",
-      "glb": "models\\all-53\\07-03_沙滩小憩.glb",
       "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649190246_04f34a6bd9023456c4992a14198e0146.jpg",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 152,
+      "index": 48,
       "source_sha256": "47292157b07499d91e7d3d8f9d5010f06f334b5de4dd17b48d08897643960a65",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b33c05b1ed1115676b5a45e6b1eecf6185b2aedf49e3c9994d51986756f8b479",
-      "glb_sha256": "a55c9a340eb1f875b15c54df9480611001ecc84275a77358c6e3f0d8a3c51789",
-      "preview": "models/all-53/previews/07-03_沙滩小憩.jpg",
-      "preview_sha256": "0666823c17e5a48d76876179e328a875a0b477b50efd02b15478b46e0697a856"
+      "masterFaces": 2000000,
+      "masterSHA256": "7cb430db8e08437b857e67ee1c5bff181ba3514f8ca044e535818e189d0a21f2",
+      "scene": {
+        "file": "pendants/07-03.glb",
+        "triangles": 84540,
+        "bytes": 570004,
+        "sha256": "b1c2d3ba4e88ae9d91bf338501578a7c395bbfce2b2cb8ae516b0b2aded8aead",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/07-03.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7760345,
+        "sha256": "e3053f9cc27922258bf7300690089b3f448d73ee346a5e99e9997defd4d18097",
+        "calls": 26
+      },
+      "preview": "prints/07-03.webp",
+      "previewSHA256": "1326b6eeece42fc96329cd321652e0dd3b224999a0f40dc7b4c099b9814fcbe3"
     },
     {
       "id": "07-04",
@@ -891,16 +1528,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 538060,
-      "blend": "models\\all-53\\07-04_一起冲浪.blend",
-      "glb": "models\\all-53\\07-04_一起冲浪.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649194145_4152c212bab5a0d91f41e6e2c9157ef4.jpg",
-      "source_sha256": "75ccfc25cc9b0cc4870407fb9540ec43f529fb77ce87f3bb79996e5516017044",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "5106e5c63844e2e4c3b3bc435eb5e20d8a897a22be35edc2f001552f8551c5d9",
-      "glb_sha256": "4693f25fc87fbb660811d3372f7b6c07c891f60ccb97bed7a3deb566997cfffc",
-      "preview": "models/all-53/previews/07-04_一起冲浪.jpg",
-      "preview_sha256": "01b45d1572f49fdcbf2663d9e94b859f6f0626d0b85126fca57abf23637070db"
+      "source": "https://prod-america-res.popmart.com/default/1a10111dfd645c8492c997e35abe3431_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 150,
+      "index": 49,
+      "source_sha256": "a5a847ca4b5915f829c0023a1d116cc4c7f08f9103605c3808241f43660e4031",
+      "masterFaces": 2000000,
+      "masterSHA256": "a01fef929e452c4d14a17dcf76021657a59da89d32ab0cd511f841cecb3475c2",
+      "scene": {
+        "file": "pendants/07-04.glb",
+        "triangles": 84588,
+        "bytes": 581888,
+        "sha256": "87bfebcba451cda663f747624c9a69ed68bd097c73c2e5fe60aa4508e0dbc497",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/07-04.glb.gz",
+        "triangles": 2000000,
+        "bytes": 8038779,
+        "sha256": "402e4675003afd4bb96459d75f800c1399cd4c517255c052f7633ae7b1cac50e",
+        "calls": 30
+      },
+      "preview": "prints/07-04.webp",
+      "previewSHA256": "8a56e705db7d6cad56cc21b9246f8360ab177266ba91422da48d287b8beee105"
     },
     {
       "id": "07-05",
@@ -909,16 +1559,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 538210,
-      "blend": "models\\all-53\\07-05_日光沐浴.blend",
-      "glb": "models\\all-53\\07-05_日光沐浴.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649197865_594c3ab6d7f1fe754bfecd042ebbbcbf.jpg",
-      "source_sha256": "f8c0607fc3e77bc998a0fbb78d311e0fdd454e44a3d746937faa6f2474ae20bc",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "b54649db618d2f34e57aa762203b3e2a08bdb94abb0aa674c397bec32b76990e",
-      "glb_sha256": "2a99c7c8c571a09db584b6d058c20767a079942a5f17596d57871504c6987747",
-      "preview": "models/all-53/previews/07-05_日光沐浴.jpg",
-      "preview_sha256": "07622f5b99cd12fe8c97b0bbf4849c1ad38f0325fed51c47a3d4f99b98897553"
+      "source": "https://prod-america-res.popmart.com/default/48c5ea75882afcf0e2c413438ac18d8a_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 144,
+      "index": 50,
+      "source_sha256": "a80b976069ff650939c331dbeccb181adf5fb8dbc7056f1679014d845b8255ab",
+      "masterFaces": 2000000,
+      "masterSHA256": "93e7e39579ab0a9eafa1423904f9543930b28c13c481b119051f466bd1c54c4e",
+      "scene": {
+        "file": "pendants/07-05.glb",
+        "triangles": 84518,
+        "bytes": 583048,
+        "sha256": "4b1dd17a13dc83c5b5a0c1b79969773defe1b19b7b88df72e81b402b7b2f1996",
+        "calls": 9
+      },
+      "detail": {
+        "file": "detail/07-05.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7953683,
+        "sha256": "31278ceeb6031159eb2e9f3660c2eb33edc47151ce5c1251fcf522164a824516",
+        "calls": 30
+      },
+      "preview": "prints/07-05.webp",
+      "previewSHA256": "cd75bd55fd4ccfe7b719a623aff98876e274a7d4d3b45276e1d352dd022e4a5b"
     },
     {
       "id": "07-06",
@@ -927,16 +1590,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 540530,
-      "blend": "models\\all-53\\07-06_全速起航.blend",
-      "glb": "models\\all-53\\07-06_全速起航.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649201475_a365144942c74b86433a0af1c63446cb.jpg",
-      "source_sha256": "51a890a5418dd386f1f76ba4d9c300d28c080601d0e9e8acf827b6f9d3cd4c7f",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "10a536dea7d7adc2fd4e5cc6e316dfb147cf55284c3ab36f68b4c3eff48e2f39",
-      "glb_sha256": "41c8e7f599d84a02490fab7d0c30c5b00df40d1bc8784176f7e65b1560564501",
-      "preview": "models/all-53/previews/07-06_全速起航.jpg",
-      "preview_sha256": "58ead00ee107462a0e24cd3eb4ea0ac3043cfac2700c9950c527ca1417f994ba"
+      "source": "https://prod-america-res.popmart.com/default/03541c90083ca6817fa70acafd86a233_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 185,
+      "index": 51,
+      "source_sha256": "910e7cb27e8ff3826f17d195930777056cb8a0e16384d995ef59b8e51db02e59",
+      "masterFaces": 2000000,
+      "masterSHA256": "5fe017364e1b5437a37be6fbb0f5ff60a74572b6df29aebf8af12f9f84d94f07",
+      "scene": {
+        "file": "pendants/07-06.glb",
+        "triangles": 84572,
+        "bytes": 582836,
+        "sha256": "039d9fb80b08f87de241136ce5839b60a0563ba18c18f702e0d74057ef6f6dd2",
+        "calls": 8
+      },
+      "detail": {
+        "file": "detail/07-06.glb.gz",
+        "triangles": 2000000,
+        "bytes": 8189947,
+        "sha256": "8e1512c9a7e84a8818d5b09879c57f7d08dd282325e74ed63087eca0be274561",
+        "calls": 33
+      },
+      "preview": "prints/07-06.webp",
+      "previewSHA256": "bd268836f0d2641ecba7a02ab7d415ae4f075d5ee2fc05673f8d31a8e0799e98"
     },
     {
       "id": "07-07",
@@ -945,16 +1621,29 @@
       "series": "CRYBABY · Vacation Mode On",
       "pid": "4071",
       "type": 1,
-      "faces": 549868,
-      "blend": "models\\all-53\\07-07_恋夏一族.blend",
-      "glb": "models\\all-53\\07-07_恋夏一族.glb",
-      "source": "https://prod-global-biz.popmart.com/globalAdmin/1787649205274_81ef2f0b399ccc8854cf0ca035b3e13d.jpg",
-      "source_sha256": "981968187bf83aa19dadd2506579f1238cb3180f3f9a1e1aecc032273b827313",
-      "status": "procedural high-density research mesh",
-      "blend_sha256": "1de1e055407aa47ce33ec7a535a55a0f6226cfdc372af5e038e81fee21af14a6",
-      "glb_sha256": "77e3ead30394a07497ea283b87d422aa07440afdad7c982b728b6daec9380ec3",
-      "preview": "models/all-53/previews/07-07_恋夏一族.jpg",
-      "preview_sha256": "0666823c17e5a48d76876179e328a875a0b477b50efd02b15478b46e0697a856"
+      "source": "https://prod-america-res.popmart.com/default/4520b763347bf427800e842695db02b5_____1200x1200.JPG",
+      "product": "https://www.popmart.com/ca/pop-now/set/916",
+      "nominalMM": 155,
+      "index": 52,
+      "source_sha256": "608f64c63211180209100c22de07048db70740f191c9b550867ee0fe4143007e",
+      "masterFaces": 2000000,
+      "masterSHA256": "5338db93e3a6a27635cc1628642d9e1e7afa7b381ace1edeba4d1291fdc476b1",
+      "scene": {
+        "file": "pendants/07-07.glb",
+        "triangles": 84562,
+        "bytes": 528204,
+        "sha256": "dcc4e0d0db6e95e2eeb91a967b56fbe44678e9575061c08976591a20c097bb7a",
+        "calls": 10
+      },
+      "detail": {
+        "file": "detail/07-07.glb.gz",
+        "triangles": 2000000,
+        "bytes": 7181693,
+        "sha256": "7bb16cce3dcac3455538b1c922e51fddacfe87764983327a7a37047e6307170f",
+        "calls": 32
+      },
+      "preview": "prints/07-07.webp",
+      "previewSHA256": "8e8dfcfbef98f722cdfd3dc60227b92901394350ac5df9b4acc5474dae968b05"
     }
   ]
 }
