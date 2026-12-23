@@ -1,5 +1,5 @@
 import {T,PI,clamp,smooth,v,mesh,plane,lit,group,camera as cabin} from './world.js'
-import {chooseInBox,contentsOf,warmScene,loadPopModel,loadDetail,disposeModel,cardData,portrait,setAttachments} from './popmart.js'
+import {contentsOf,warmScene,loadPopModel,loadDetail,disposeModel,cardData,portrait,setAttachments} from './popmart.js'
 import {automatic,localLibrary,online} from './model-bytes.js'
 import {rigPendant,poseHeld,releaseRig} from './pop-rig.js'
 import {pendantActor} from './pop-actor.js'
@@ -9,7 +9,7 @@ import {cabinCard,cabinModel,starPhoto,setGift,restoreGift,giftRibbon,liftGift} 
 import {openLid,resetPopBox,tearCarton} from './carton.js'
 import {stageLighting,stagePortrait,prepareShaders,prepareWrapping} from './upload.js'
 import {showLoop} from './wind-rig.js'
-import {wishes} from './crew-effects.js'
+import {openingLight} from './opening-light.js'
 import {packContents,preparePouch} from './pouch.js'
 
 const $=id=>document.getElementById(id)
@@ -47,7 +47,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  shadePlane.renderOrder=-100
  stageLighting({scene,camera})
  const ui=$('inHand'),main=$('ripGuide'),file=$('meshFile'),status=$('handStatus')
- const socket=group(scene),ray=new T.Raycaster(),greeting=wishes(scene,true)
+ const socket=group(scene),ray=new T.Raycaster(),greeting=openingLight(scene)
  let live=null,aspect=1,pointer=null
  function resize(w,h){
   aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix()
@@ -180,6 +180,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  function placeWrapping(a,pack){
   const {p}=a
   a.pack=pack
+  pack.bag.visible=pack.card.visible=pack.packet.visible=false
   p.wrap.add(pack.bag,pack.card,pack.packet)
   pack.bag.position.set(0,p.boxHeight*.49,.025)
   pack.bag.scale.setScalar(a.entry.star?.559:1)
@@ -197,8 +198,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    a.pull=0;a.side=0;a.time=0;a.yaw=-.24;a.tilt=.055
    phase(a,'sealed');instruction(a)
    if(entry.star){
-    giftRibbon(p,0,1);greeting.warm()
-    prepareShaders(scene)
+    giftRibbon(p,0,1)
    }else{openLid(p,0);tearCarton(p,0)}
    const kit=a.kit=packagingFor(entry)
    staged=null
@@ -246,10 +246,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const type=star?'star':'wind'
   if(live||folded.has(type)||staged&&pouchType(staged.entry)===type)return
   const entry={[type]:true}
-  if(star){
-   greeting.warm()
-   prepareShaders(scene)
-  }
+  if(star&&!reduce)prepareShaders(greeting.warm())
   preparePouch(entry).then(folds=>{
    if(live||folded.has(type)||staged&&pouchType(staged.entry)===type)return
    // Keep only one blank wrapper of each kind. The individual back and
@@ -263,7 +260,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const net=navigator.connection
   if(!online||live||document.hidden||navigator.onLine===false||net?.saveData||/2g/.test(net?.effectiveType))return
   if(!p.o.visible||p.popOpening)return
-  p.reserved??=p.pool==='pop'?chooseInBox(p.popSeries):reserve(p)
+  p.reserved??=reserve(p)
   packagingFor(p.reserved)
   if(p.star&&!p.gift)setGift(p)
   prepareShaders(p.wrap)
@@ -273,7 +270,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  }
  function pick(p){
   if(live||!p.o.visible||p.popOpening)return
-  p.reserved??=p.pool==='pop'?chooseInBox(p.popSeries):reserve(p)
+  p.reserved??=reserve(p)
   if(p.star)setGift(p)
   const a=activate(p.reserved,p)
   p.popOpening=a
@@ -288,7 +285,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   socket.visible=true
   step(0)
   play('drawer');prepare(a)
-  if(!p.star)prepareShaders(p.wrap)
+  prepareShaders(p.wrap)
+  if(!reduce)prepareShaders(greeting.warm())
   prepareShaders(shadePlane)
  }
  function pull(a,delta,side){
@@ -340,6 +338,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   if(p.star)liftGift(p,u,a.side)
   else openLid(p,u,a.side)
   if(!pack)return
+  pack.bag.visible=pack.card.visible=u>0
+  pack.packet.visible=u>0&&!!contentsOf(a.entry).sachet
   pack.bag.position.y=h*(.49+1.073*up)
   pack.bag.rotation.z=.049*Math.sin(PI*up)*a.side
   pack.card.position.y=h*(.42+1.17*smooth((u-.858)/.746))
@@ -368,9 +368,22 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const open=separation*amount+(1-amount)*smooth((t-2.62)/.239)
   const out=smooth((t-2.858)/.734),arrive=smooth((t-3.51)/.683)
   move(p.carton,s.carton,goals.carton,spread,-.08)
-  const wait=pose(goals.card.position.x*.79,-.162,-.58,goals.card.scale*.75,0,PI-.21,-.16)
-  move(b.card,s.card,wait,spread,.072)
-  if(t>2.72)move(b.card,wait,goals.card,smooth((t-2.72)/1.079),.101)
+  // The printed back comes out of the carton first. Slide the card free
+  // of the wrapper, turn it edge-on and present the face beside the toy.
+  const narrow=aspect<1.08
+  const wait=pose(goals.card.position.x*.78,-.14,-.58,goals.card.scale*.84,.08,PI-.21,-.154)
+  move(b.card,s.card,wait,spread,.116)
+  if(t>2.63){
+   const fly=smooth((t-2.63)/.902),show=smooth((t-3.477)/.721)
+   const front=pose(goals.card.position.x*(narrow?.874:.91),narrow?-.222:.057,.086,
+    goals.card.scale*(narrow?1.186:1.28),.062,-.077,.04)
+   move(b.card,wait,front,fly,narrow?.157:.279)
+   if(!reduce){
+    b.card.position.z+=.152*Math.sin(PI*fly)
+    b.card.rotation.z+=.102*Math.sin(2*PI*fly)
+   }
+   if(show)move(b.card,front,goals.card,show,.019)
+  }
   move(b.packet,s.packet,goals.packet,smooth((t-1.91)/.82),.059)
   const middle=pose(0,.046,0,bagScale,.111,-.023,.01)
   move(b.bag,s.bag,middle,spread,.048)
@@ -382,7 +395,14 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   if(t>2.858){
    const lowered=pose(0,-.423,.06,bagScale*.74,.027,.015,-.07)
    move(b.bag,middle,lowered,out)
-   b.cradle.position.y=-.053+out*.998
+   if(!a.free)b.cradle.position.y=-.053+out*.998
+   if(!reduce&&!a.free){
+    b.cradle.rotation.y=-.286*out
+    b.cradle.rotation.z=-a.side*.117*Math.sin(PI*out)
+    if(!a.sparkled&&out>.69){
+     a.sparkled=true;greeting.launch(a.entry,aspect)
+    }
+   }
    if(t>3.51){
     if(!a.free){
      // Transfer the pendant only after its centre has passed the bag rim.
@@ -428,7 +448,6 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const result=a.cabin?revealLegacy(entry,b,p):record(p.popSeries,entry)
   play(entry.type===2?'dream':'gift')
   hold(a,b,result)
-  if(entry.star&&!reduce)greeting.launch(entry.legacyId,a.focus,a.focus.position.clone().add(v(0,-.23,-.08)),Math.min(1.11,.59+aspect*.43))
  }
  function focus(a,dt){
   const obj=a.hi||a.low
@@ -456,7 +475,16 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   if(a.cabin){a.cabin.pose(a.activeTime,dt,a.turnV,a.nodV,reduce);showProgress(a)}
   else if(!a.stowing)poseHeld(obj,a.activeTime,dt,a.turnV,a.nodV,reduce)
   const q=figurePose(a,obj)
-  if(!a.manual&&!reduce)q.quaternion.multiply(new T.Quaternion().setFromAxisAngle(v(0,1,0),Math.sin(a.activeTime*1.08)*.188))
+  if(!a.manual&&!reduce&&!a.stowing){
+   const t=a.activeTime,idx=a.entry.index??a.entry.legacyId??1
+   const clock=t*(1+(idx%5)*.073),pace=clock+idx*.5
+   const hop=clock<1.472?Math.max(0,Math.sin(clock*7.12))*Math.exp(-clock*1.32):0
+   const nod=Math.sin(clock*5.25)*Math.exp(-clock*1.095)
+   const look=Math.sin(pace*1.082)*.153+.041*Math.sin(2.75*pace)
+   q.position.y+=hop*.096+.012*Math.sin(pace*2.45)
+   q.position.x+=.019*nod
+   q.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(.032*Math.cos(pace*1.94)+.087*nod,look+.21*nod,.034*Math.sin(pace*1.54)+.108*nod)))
+  }
   const k=dt?1-Math.exp(-dt*19):1
   move(a.focus,snapshot(a.focus),q,k)
   if(a.props){
@@ -618,7 +646,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   const a=live
   if(!a||a.phase!=='held'||a.stowing)return false
   if(a.playing)return true
-  a.playing=true
+  a.playing=true;greeting.clear()
   if(!a.cabin){
    a.actor=pendantActor(a.entry)
    a.actor.mount(a.hi||a.low)
@@ -674,6 +702,22 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    if(beginPlay())friend.pet(x>innerWidth*.5?1:-1)
   }else a.manual=!a.manual
  }
+ // Apply a newly imported photo to this physical card as well as to
+ // future openings. Ignore a stale decode if the player left or re-edited.
+ const cardRevision={front:0,back:0}
+ window.addEventListener('noel-card-change',async e=>{
+  const a=live,{key,side}=e.detail
+  if(!a?.pack||a.phase!=='held')return
+  const desc=a.cabin?cabinCard(a.entry,a.icon):cardData(a.entry,a.icon)
+  if(desc.key!==key)return
+  const version=++cardRevision[side]
+  try{
+   const art=await cardArt(desc,side)
+   if(live!==a||cardRevision[side]!==version)return
+   if(side==='back')a.pack.back(a.entry.id,art)
+   else a.pack.front(art)
+  }catch{}
+ })
  async function viewCard(){
   const a=live
   if(a?.phase!=='held')return

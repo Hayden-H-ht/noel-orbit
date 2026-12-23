@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f9f5ef">
+<title>紫晶乐器室 · 星夜号</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f9f5ef;--plum:#492047;--rule:#583a591f;--muted:#71596b;font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;color:#321e30;background:var(--paper)}
+body{margin:0}a{color:var(--plum);text-underline-offset:5px;text-decoration-color:#49204759}button{font:inherit;cursor:pointer;color:inherit;background:none;border:0;white-space:nowrap}
+a:hover,button:hover{color:#954e84}a:focus-visible,button:focus-visible{outline:3px solid #ab6a93;outline-offset:4px}
+.frame{width:min(1376px,92vw);margin:auto}
+header,nav,.toggle,.links,.provenance,.pair,.stageFooter,.angles{display:flex;align-items:center}
+header{min-height:78px;border-bottom:1px solid var(--rule);justify-content:space-between}
+.brand{display:inline-flex;align-items:center;gap:10px;font:18px Georgia,serif;letter-spacing:.15em;color:var(--plum);text-decoration:none}
+.brand svg{width:37px;fill:none;stroke:currentColor;stroke-width:1.2;overflow:visible}
+nav{gap:22px;font-size:14px}
+nav a{text-decoration:none}
+.cta{background:var(--plum);color:white;border-radius:5px;padding:11px 18px;display:inline-flex;gap:17px;align-items:center}
+.cta:hover{background:#693566;color:#fff}
+.pair{padding-top:clamp(24px,4vh,56px);gap:clamp(34px,5vw,86px);align-items:stretch}
+aside{flex:1;max-width:377px;display:flex;justify-content:center;flex-direction:column;padding:18px 0}
+.toggle{gap:28px;border-bottom:1px solid var(--rule);margin-bottom:clamp(32px,6.4vh,72px)}
+.toggle button{position:relative;font-size:15px;letter-spacing:.06em;padding:6px 0 11px;color:var(--muted)}
+.toggle [aria-pressed=true]{color:var(--plum);font-weight:700}
+.toggle [aria-pressed=true]::after{content:'';height:3px;background:var(--plum);position:absolute;bottom:-1px;left:0;right:0}
+small{color:#865376;font:15px/1.3 Georgia,serif;letter-spacing:.22em}
+h1,h2{font-family:'Songti SC',SimSun,serif;line-height:1.25;font-weight:600;letter-spacing:.055em;color:var(--plum)}
+h1{margin:13px 0 15px;font-size:clamp(37px,3.4vw,54px)}
+h2{font-size:28px;margin:6px 0}
+p{color:var(--muted);margin:8px 0 22px;line-height:1.9}
+dl{margin:0}
+dl div{display:flex;border-top:1px solid var(--rule);justify-content:space-between;padding:13px 0;font-size:14px}
+dd{margin:0;font-variant-numeric:tabular-nums;font-weight:500}
+dt{color:var(--muted)}
+.links{gap:16px 23px;flex-wrap:wrap;padding:28px 0 0;font-size:14px}
+.links a{white-space:nowrap}
+section#stage{min-width:0;flex:2.5;position:relative;border:1px solid var(--rule);display:flex;flex-direction:column;background:radial-gradient(ellipse at 58% 44%,#fffdfa 20%,#f1e7e8 73%,#ecdfdf 100%);overflow:hidden}
+#room{display:block;height:clamp(464px,62vh,750px);flex:auto;position:relative;touch-action:none;cursor:grab}
+#room:active{cursor:grabbing}
+#room canvas{width:100%;height:100%;position:absolute;inset:0}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#583057;font-size:14px;pointer-events:none}
+#wait:empty{display:none}
+#folio,#caption{font:12px Georgia,serif;letter-spacing:.185em;position:absolute;left:22px;color:var(--muted);pointer-events:none}
+#folio{top:21px}
+#caption{bottom:20px}
+.stageFooter{padding:9px 15px;min-height:61px;background:#fffcf8af;justify-content:space-between;border-top:1px solid var(--rule);gap:10px}
+.stageFooter button{padding:7px clamp(7px,1vw,18px);font-size:14px;border-radius:4px}
+.angles button[aria-pressed=true]{background:#e6d3e0;color:#52214d}
+#spin{border:1px solid #633f634d;display:inline-flex;align-items:center;gap:8px}
+#spin:before{content:'↻';font-size:19px;line-height:1}
+#spin[aria-pressed=true]{background:var(--plum);color:white}
+.notch{position:absolute;pointer-events:none;width:16px;height:16px;right:19px;bottom:19px;background:linear-gradient(#93688a 0 0) center/100% 1px no-repeat,linear-gradient(#93688a 0 0) center/1px 100% no-repeat}
+.provenance{gap:14px;justify-content:space-between;align-items:baseline;margin:3.5vh 0 22px;padding-top:27px;border-top:1px solid var(--rule)}
+.provenance a{white-space:nowrap}
+#sheet{display:block;width:100%;height:auto;box-shadow:0 5px 24px #6744620c}
+footer{font-size:13px;max-width:854px;padding:29px 0 45px}
+footer p{margin:6px 0}
+@media(max-width:945px){
+ .pair{gap:24px}aside{max-width:260px;flex:1 0 245px}
+ .stageFooter{padding:10px 6px}.stageFooter button{padding:7px 8px;font-size:13px}
+ .links{gap:14px}
+}
+@media(max-width:740px){
+ .brand{font-size:14px;gap:6px}.brand svg{width:30px}nav{gap:12px;font-size:12px}
+ .cta{gap:7px;padding:9px 11px}header{min-height:60px}
+ .pair{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding-top:10px}
+ aside{display:contents}.toggle{order:0;margin:0 0 18px;gap:24px}.toggle button{font-size:14px}
+ aside small{order:1;font-size:12px}
+ h1{order:2;font-size:30px;margin:4px 0 14px}
+ #stage{order:3}#room{height:clamp(270px,49svh,514px)}
+ .stageFooter{gap:2px;min-height:43px;padding:5px 6px}
+ .stageFooter button{padding:8px 7px;font-size:12px}
+ #spin{gap:3px}#spin:before{font-size:15px}
+ #folio,#caption{font-size:10px;left:12px;letter-spacing:.11em}
+ #folio{top:13px}#caption{bottom:14px}.notch{right:12px;bottom:14px;width:12px;height:12px}
+ aside p{order:4;margin:18px 0 14px;font-size:14px}dl{order:5}dl div{padding:10px 0}
+ .links{order:6;padding-top:15px}
+ .provenance{padding-top:18px;margin-bottom:10px}h2{font-size:24px}
+}
+@media(max-width:365px){.stageFooter button{font-size:11px;padding:8px 5px}.brand{letter-spacing:.05em;font-size:12px}nav{gap:7px}.cta{padding:8px}#spin:before{display:none}}
+</style>
+</head>
+<body>
+<div class="frame">
+<header><a class="brand" href="../"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="13"/><ellipse cx="19" cy="19" rx="21" ry="6.1" transform="rotate(-33 19 19)"/><path d="M22 10q1 6 6 6-5 0-6 6-1-6-6-6 5 0 6-6Z"/></svg>NOËL ORBIT</a>
+<nav><a href="../">回到飞船</a><a class="cta" href="../?place=concert">胖宝音乐会 <span aria-hidden="true">↗</span></a></nav></header>
+<main>
+<div class="pair">
+<aside>
+<div class="toggle" aria-label="乐器"><button id="grand" aria-pressed="true">三角钢琴</button><button id="voice" aria-pressed="false">手持话筒</button></div>
+<small id="edition">AMETHYST　/　02</small>
+<h1 id="name">紫晶三角钢琴</h1>
+<p id="about">金色弦列从琴槌下方延伸到弧形琴尾。转到侧面，看抬起的琴盖和一圈三角切面怎样折出彩色的光。</p>
+<dl><div><dt id="sizing">琴身长 × 宽</dt><dd id="measure">211 × 148 cm</dd></div>
+<div><dt id="feature">键盘</dt><dd id="detail">52 白键，36 黑键</dd></div>
+<div><dt>含重复部件的三角面</dt><dd>2,500,000</dd></div></dl>
+<div class="links"><a id="model" href="amethyst-piano.glb" download>下载 GLB 模型 ↓</a><a href="#plans">查看五视图 ↓</a></div></aside>
+<section id="stage" aria-label="三维乐器预览">
+<div id="room"><div id="wait" role="status">正在准备钢琴…</div><span id="folio">NOËL　✦　STUDIO</span><span id="caption">拖动旋转　·　双指或滚轮缩放</span><i class="notch"></i></div>
+<div class="stageFooter"><div class="angles" role="group" aria-label="观察角度">
+<button aria-pressed="true">斜视</button><button>正面</button><button>背面</button><button>左侧</button><button>右侧</button><button>俯视</button></div>
+<button id="spin" aria-pressed="false">自动旋转</button></div>
+</section></div>
+<section id="plans"><div class="provenance"><h2>建模五视图</h2><a id="plate" download href="Amethyst-02.svg">下载 SVG ↓</a></div>
+<a id="fullPlan" href="Amethyst-02.svg" target="_blank" rel="noopener"><img id="sheet" src="Amethyst-02.svg" alt="钢琴的俯视、正面、背面和左右侧视图" width="1580" height="1030"></a></section>
+</main>
+<footer>
+<p>按提供的紫色乐器五视图设计，结合舞台实景与乐器尺寸绘制。尺寸为模型设定。演奏动作随音频强弱和音域变化，乐器可以在演出中途切换。</p>
+<p>参考了 <a href="https://www.livevizlife.com/jjlin-jj20/">JJ20 舞台记录</a>、<a href="https://www.steinway.com/pianos/steinway/grand/model-b/">Steinway B 型钢琴比例</a> 和 <a href="https://www.neumann.com/en-us/products/microphones/kk-205?variant=008653">Neumann KK 205 网头尺寸</a>。</p>
+<p>GLB 使用 EXT_mesh_gpu_instancing 共享重复部件的几何数据。使用支持该扩展的查看器可以看到完整的琴弦和金属编织网。</p>
+</footer>
+</div>
+<script src="studio.js?v=c77cc8a7d857"></script>
+</body>
+</html>
+
+<!--
+three
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+@sparkjsdev/spark
+The MIT License
+
+Copyright © 2025 WORLD LABS TECHNOLOGIES, INC.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+fflate 0.8.2 (Three.js add-ons)
+MIT License
+
+Copyright (c) 2023 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Meshoptimizer decoder
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+City lights from https://threejs.org/examples/textures/planets/
+Moon 2K, Earth day & clouds adapted from Solar System Scope https://www.solarsystemscope.com/textures/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/) Earth textures downsampled to 4K.
+-->

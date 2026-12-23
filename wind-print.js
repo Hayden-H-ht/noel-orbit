@@ -111,7 +111,7 @@ function sign(c,id){
 export function windCard(desc,back){
  const card=typeof document==='undefined'?new OffscreenCanvas(720,1000):document.createElement('canvas')
  if(card.width!==720||card.height!==1000){card.width=720;card.height=1000}
- const c=card.getContext('2d'),dark=desc.rare
+ const c=card.getContext('2d',{willReadFrequently:true}),dark=desc.rare
  const ink=dark?'#fcf6eb':'#793f27'
  c.fillStyle=dark?'#252124':'#cd9e61'
  border(c,1);c.fill();c.strokeStyle=ink;c.lineWidth=7

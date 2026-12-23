@@ -94,6 +94,7 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
   piano.append(b);return b
  })
  call.onclick=()=>{if(!unavailable())game.recall()}
+ let panelState='',palState=''
  function refresh(){
   const active=stage.on&&!unavailable()
   $('palReturn').hidden=!active||!game.hands.playing
@@ -112,6 +113,13 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
   }
   call.hidden=!!hunt.body||active||unavailable()||!!game.held||(!game.album.seen.size&&!game.popAlbum.seen.size)
   rail.hidden=!active
+  const hidden=!active||stage.id!==15||menu||stage.guestId!=null||stage.taste.active
+  if(panelState!==hidden){$('concertPanel').hidden=hidden;panelState=hidden}
+  const invited=!!game.held?.invited
+  if(palState!==invited){
+   controls[6].hidden=invited
+   $('palActions').classList.toggle('invited',invited);palState=invited
+  }
   document.body.classList.toggle('playing',active)
   document.body.classList.toggle('holding',!!game.held)
   if(!active){if(menu)menuOpen(false);was=-1;pending=false;return}
@@ -138,7 +146,8 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
    controls[3].querySelector('span').textContent=mode==='duet'?'单人':'合演'
    lastMode=mode
   }
-  piano.hidden=id!==15||!playing||menu
+  const dim=id!==15||!playing||menu||stage.band.mode==='mic'
+  if(piano.hidden!==dim)piano.hidden=dim
   if(!piano.hidden&&lastNote!==stage.key){
    lastNote=stage.key
    keys.forEach((k,i)=>k.classList.toggle('pressed',lastNote===i))

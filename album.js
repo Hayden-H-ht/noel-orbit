@@ -1,6 +1,6 @@
 import {referenceBook} from './reference-book.js'
 import {blueCap,blueFlower,changeOutfit} from './outfit.js'
-import {stage,rates,GIFT_POOL,DRAWER_POOL,remainingLabel} from './collection.js'
+import {stage,GIFT_POOL,DRAWER_POOL,remainingLabel} from './collection.js'
 import {drawBadges} from './friend-ui.js'
 import {firstPendant,friendId,pendantAct} from './pop-acts.js'
 import {hiddenId,firstWind} from './wind.js'
@@ -36,7 +36,7 @@ export function collectionUI(game,notify,chime){
  const tiles=crew.map(([name],i)=>{
  let tile=document.createElement('button'),icon=document.createElement('i'),label=document.createElement('span')
  icon.style.backgroundImage='url('+sheet+')';icon.style.backgroundPosition=(i%4*100/3)+'% '+Math.floor(i/4)*100/5+'%'
- const odds=document.createElement('small');odds.textContent=rates[i]+'%';tile.append(icon,odds,label);tile.onclick=()=>select(i);grid.append(tile);return tile
+ const odds=document.createElement('small');odds.textContent=hiddenId(i)?'✦':'·';tile.append(icon,odds,label);tile.onclick=()=>select(i);grid.append(tile);return tile
  })
  function select(i){
  const seq=++selection
@@ -53,8 +53,8 @@ export function collectionUI(game,notify,chime){
  wind.setAttribute('aria-pressed',String(isWind))
  classic.setAttribute('aria-pressed',String(!isWind))
  grid.classList.toggle('wind',isWind)
- $('poolNote').textContent=isWind?'树下的 6 个风止之处盲盒 · 隐藏款 1/72':'仅从舱内 13 个礼盒抽取 · 每盒独立，可能重复'
- $('poolNote').title='每盒独立抽取，概率百分比为近似值。补充礼盒会收起散落物并补满所有盒子，保留图鉴和收集数量。'
+ $('poolNote').textContent='优先未收集款 · 常规和隐藏都有新款时，隐藏合计 1/8'
+ $('poolNote').title='每个系列先补齐图鉴，集齐后优先数量最少的款。补货保留收集记录。'
  for(let [j,tile] of tiles.entries()){
  tile.hidden=(j>=firstWind)!==isWind
  tile.classList.toggle('selected',i===j)
@@ -62,13 +62,13 @@ export function collectionUI(game,notify,chime){
  tile.classList.toggle('secret',hiddenId(j)&&!seen.has(j))
  tile.lastChild.textContent=hiddenId(j)&&!seen.has(j)?'隐藏款':(shortLabels[j]||crew[j][0])
  const full=hiddenId(j)&&!seen.has(j)?'隐藏款':crew[j][0]
- tile.setAttribute('aria-label',full+' · '+rates[j]+'%')
- tile.title=full+(j>=firstWind?' · 树下米白盲盒':' · 舱内礼盒')+' · 每盒概率 '+rates[j]+'% · 已收集 '+game.album.counts[j]+' 个'
+ tile.setAttribute('aria-label',full+' · '+(seen.has(j)?'已得 '+game.album.counts[j]:'未收集'))
+ tile.title=full+(j>=firstWind?' · 树下米白盲盒':' · 舱内礼盒')+' · 已收集 '+game.album.counts[j]+' 个'
  }
  $('progress').textContent=(game.album.remaining+game.popAlbum.remaining)?'图鉴还差 '+(game.album.remaining+game.popAlbum.remaining)+' 款':'图鉴已集齐'
  $('dollname').textContent=rare?'隐藏款':(hiddenId(i)?'隐藏 · ':'')+crew[i][0]
  $('dollname').dataset.long=String(!rare&&crew[i][0].length>11)
- $('number').textContent='NO. '+String(i+1-(isWind?firstWind:0)).padStart(2,'0')+'   /   '+rates[i]+'% · '+(owned?'已得 × '+game.album.counts[i]:'待收集')
+ $('number').textContent='NO. '+String(i+1-(isWind?firstWind:0)).padStart(2,'0')+'  ·  '+(owned?'已得 × '+game.album.counts[i]:'待收集')
  $('take').disabled=!$('rescue').hidden
  $('meet').hidden=!owned||!$('rescue').hidden
  $('bookHearts').hidden=!owned
@@ -131,7 +131,7 @@ export function collectionUI(game,notify,chime){
   const collected=entry&&popSeen.has(entry.id)
   selectedPendant=entry
   const qty=collected?game.popAlbum.counts[POP_MART_CATALOG.indexOf(entry)]:0
-  $('poolNote').textContent='本系列 '+have.length+' / '+items.length+' 款 · 先判定隐藏款 1/'+s.denominator+'，其余在 '+s.regular.length+' 款中等概率抽取。'
+  $('poolNote').textContent='本系列 '+have.length+' / '+items.length+' 款 · 优先新款 · 常规和隐藏都有新款时，隐藏 1/8'
   $('poolNote').title='每次仅开当前纸盒。卡片为星夜号重绘，可导入自己的原卡照片。'
   $('progress').textContent=remainingLabel(game.album.remaining+game.popAlbum.remaining)
   grid.querySelectorAll('.popTile').forEach(x=>x.remove())
@@ -143,7 +143,7 @@ export function collectionUI(game,notify,chime){
    if(secret)i.textContent='?'
    else i.style.backgroundImage='url("'+thumbnail(x)+'")'
    label.textContent=secret?'隐藏款':x.cn
-   small.textContent=rare?'✦ '+popRate(x):owned?'× '+game.popAlbum.counts[POP_MART_CATALOG.indexOf(x)]:x.id
+   small.textContent=rare?'✦ 隐藏':owned?'× '+game.popAlbum.counts[POP_MART_CATALOG.indexOf(x)]:x.id
    t.append(i,label,small)
    t.title=s.name+' · 包装标注 '+popRate(x)+' · '+(owned?'已得 × '+game.popAlbum.counts[POP_MART_CATALOG.indexOf(x)]:'待收集')
    t.onclick=()=>selectPop(index,x);grid.append(t)

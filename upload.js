@@ -171,14 +171,14 @@ export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camer
   // The wind portrait receives its authored skeleton on the live
   // copy. Its shared source already has the final joint attributes.
   const skin=!!o.isSkinnedMesh||!!g?.attributes?.skinWeight
-  const signature=[o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
+  const signature=[o.isInstancedMesh?'instances':o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
    m.side,m.transparent,!!m.map,!!m.emissiveMap,!!m.alphaTest,m.vertexColors,g?.attributes?.color?.itemSize,
    m.envMap?.mapping,m.combine,!!m.bumpMap,!!m.normalMap,!!m.alphaMap,!!m.specularMap,
    scene.id,skin,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
   if(prepared.has(signature))return
   const material=template(m)
   prepared.set(signature,material);keys.push(signature)
-  const item=o.isSprite?new T.Sprite(material):o.isPoints?new T.Points(g,material):skin?new T.SkinnedMesh(g,material):new T.Mesh(g,material)
+  const item=o.isSprite?new T.Sprite(material):o.isPoints?new T.Points(g,material):o.isInstancedMesh?new T.InstancedMesh(g,material,0):skin?new T.SkinnedMesh(g,material):new T.Mesh(g,material)
   group.add(item)
  })
  if(!group.children.length)return

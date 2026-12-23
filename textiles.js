@@ -1,4 +1,5 @@
 // Pure drawing routines shared by the OffscreenCanvas worker and fallback.
+import {giftPaper} from './gift-paper.js'
 const {sin,cos,PI}=Math,tau=PI*2
 export function dice(seed=161225){
  let n=seed>>>0
@@ -132,6 +133,7 @@ function paintRibbon(c,w,h,rng){
  c.putImageData(d,0,0)
 }
 export function paintSurface(ctx,key,seed){
+ if(key.startsWith('wrapping-'))return giftPaper(ctx,seed)
  const rng=dice(seed),w=ctx.canvas.width,h=ctx.canvas.height
  if(key==='rug')paintRug(ctx,w,h,rng)
  else if(key==='ribbon')paintRibbon(ctx,w,h,rng)

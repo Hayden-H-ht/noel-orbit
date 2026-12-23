@@ -11,6 +11,14 @@ function block(x,z,w,d,lo,hi,yaw=0,list=solids){
 block(-3.052,.94,1.19,1.354,0,1.207,0,fixed)
 block(-3.052,.995,.548,.548,1.19,1.966,0,fixed)
 block(-2.48,-1.31,2.10,2.94,0,.657,0,fixed)
+const bed=fixed[fixed.length-1]
+// Approach the mattress from the aisle or the foot. Its top supports
+// a walking player. Keep all side contacts for toys and zero gravity.
+export function bedHeight(p){
+ const dx=bed.w-Math.abs(p.x-bed.x),dz=bed.d-Math.abs(p.z-bed.z)
+ if(dx<-.24||dz<-.24)return 0
+ return smooth((Math.min(dx,dz)+.24)/.52)*clamp(mattress(p,.157),.695,1.06)
+}
 block(-2.48,-2.759,2.187,.313,.66,1.408,0,fixed)
 block(0,-1.222,1.807,1.032,2.736,4.47,0,fixed)
 block(0,-3.45,7.14,1.021,0,1.262,0,fixed)
@@ -88,7 +96,7 @@ export function colliders(k=0){
  block(bear.x,bear.z+.053,.49,.432,bear.y,bear.y+.71)
 }
 const normal=v()
-function project(p,r,bottom,top,vel,character=false,bounce=.41){
+function project(p,r,bottom,top,vel,character=false,bounce=.41,walk=false){
  const lo=p.y-bottom,hi=p.y+top
  let ground=.014
  function correct(nx,ny,nz,depth){
@@ -98,6 +106,7 @@ function project(p,r,bottom,top,vel,character=false,bounce=.41){
  if(speed<0)vel.addScaledVector(normal,-speed*(character||speed>-.48?1:1+bounce))
  }
  for(const b of solids){
+ if(walk&&b===bed)continue
  const dx=p.x-b.x,dz=p.z-b.z
  if(abs(dx)>b.bound+r||abs(dz)>b.bound+r||hi<b.lo-.01)continue
  const x=dx*b.c-dz*b.s,z=dx*b.s+dz*b.c
@@ -136,7 +145,7 @@ export function movePlayer(p,motion,dt,fly){
  const n=Math.max(1,Math.ceil(dt*motion.length()/.07))
  for(let i=0;i<n;i++){
  p.addScaledVector(motion,dt/n)
- for(let pass=0;pass<3;pass++)project(p,.225,fly?.5:1.52,.16,motion,true)
+ for(let pass=0;pass<3;pass++)project(p,.225,fly?.5:1.52,.16,motion,true,.41,!fly)
  }
 }
 function separate(a,b){

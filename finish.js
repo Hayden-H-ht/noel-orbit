@@ -83,31 +83,78 @@ export function pipeline(renderer,w,h){
  // camera is still, reuse its color for a few frames. This never reuses a
  // foreground frame, depth or pose. Motion, focus changes and photos force
  // a fresh render. Both targets have the same size and linear color space.
- let cabin=null,lastTime=-1,previousLayer=null,lastGuest=-2,expires=0
+ let cabin=null,lastTime=-1,previousLayer=null,lastGuest=-2,expires=0,fullAt=-1
+ const canCache=()=>target.width*target.height<=(touch?2400000:5500000)
+ function backingStore(){
+  if(!cabin){
+   cabin=new T.WebGLRenderTarget(target.width,target.height,{type:target.texture.type})
+   renderer.initRenderTarget(cabin)
+  }
+  return cabin
+ }
+ const snapshot=new T.Scene()
+ snapshot.background=target.texture
+ let surfaceReady=false
+ // Prime the actual background shader in a 1-pixel pass on an idle frame.
+ // A full-resolution cabin buffer is allocated only when a close-up starts.
+ function prepareBackdrop(){
+  if(surfaceReady||renderer.getContext().isContextLost())return
+  const previous=renderer.getRenderTarget(),surface=new T.WebGLRenderTarget(1,1,format)
+  try{
+   renderer.setRenderTarget(surface)
+   renderer.render(snapshot,flat)
+   surfaceReady=true
+  }finally{
+   renderer.setRenderTarget(previous)
+   surface.dispose()
+  }
+ }
  // Keep the soft, stationary room below a quarter of the CPU time.
  // Only the distant sky, motes and idle glow can use this cadence. A
  // throw, camera movement or photo bypasses it. The foreground is live.
  let roomCost=0
  const pov=new T.Matrix4(),projection=new T.Matrix4()
  function discard(){
+  fullAt=-1
   if(!cabin)return
   cabin.dispose();cabin=null
   previousLayer=null
  }
- function drawRoom(layer,time,refresh){
-  if(!layer||target.width*target.height>(touch?2400000:5500000)){
+ function drawRoom(layer,time,refresh,stamp){
+  if(!layer||!canCache()){
    renderer.setRenderTarget(target);renderer.render(scene,camera)
    previousLayer=null
    if(cabin&&time>expires)discard()
+   fullAt=layer?-1:time
+   if(!layer){pov.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)}
    return
   }
-  if(!cabin){
-   cabin=new T.WebGLRenderTarget(target.width,target.height,{type:target.texture.type})
-  }
+  backingStore()
   expires=time+2
   camera.updateMatrixWorld()
-  const interval=Math.max(1/(touch?24:30),Math.min(roomCost*.0038,1/(touch?12:18)))
-  if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||time-lastTime>=interval||
+  // Before the first lift the resolved buffer still contains the whole
+  // unobscured cabin. Its color can be used on the first frame of a
+  // stationary hand-off. Always draw the live box, depth and lighting.
+  // Force an updated room without the removed item on the next frame.
+  const first=fullAt>=0&&time>=fullAt&&time-fullAt<.09&&layer.phase==='sealed'&&
+    !refresh&&pov.equals(camera.matrixWorld)&&projection.equals(camera.projectionMatrix)
+  fullAt=-1
+  const ceiling=1/(touch?12:18)
+  const interval=Math.max(1/(touch?24:30),Math.min(roomCost*.0038,ceiling))
+  // If an upload, input or animation has already used this frame's CPU
+  // time, keep that frame for the foreground. Use the earliest free slot
+  // within the existing room interval, and never wait on camera motion.
+  const age=time-lastTime
+  const spent=stamp==null?0:performance.now()-stamp
+  const due=age>=ceiling||(age>=interval-Math.min(.014,interval*.17)&&spent<6)
+  if(first){
+   // Use the same linear, full-resolution shader as the foreground.
+   // The copy helper keeps framebuffers from the previous WebGL context,
+   // which become invalid when a mobile browser restores a sleeping tab.
+   renderer.setRenderTarget(cabin)
+   renderer.render(snapshot,flat)
+   previousLayer=null
+  }else if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||due||
      !pov.equals(camera.matrixWorld)||!projection.equals(camera.projectionMatrix)){
    previousLayer=layer;lastGuest=layer.guestId;lastTime=time
    pov.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)
@@ -168,6 +215,7 @@ export function pipeline(renderer,w,h){
  // removes its disposal callbacks and can upload the same live CPU data
  // again after restoration, including skeletons and high detail geometry.
  function contextLost(...stages){
+  surfaceReady=false
   fabric?.release();fabric=null
   for(const m of pins)m.dispose()
   pins.clear()
@@ -191,9 +239,9 @@ export function pipeline(renderer,w,h){
   })
   for(const item of resources)item.dispose()
  }
- return {warm,prime,contextLost,startFabrics,idleFabrics,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false){
+ return {warm,prime,prepareBackdrop,contextLost,startFabrics,idleFabrics,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false,stamp){
  shader.uniforms.adapt.value=adapt
- const combined=drawRoom(layer,time,refresh)
+ const combined=drawRoom(layer,time,refresh,stamp)
  if(layer&&!combined){
   const clear=renderer.autoClear
   renderer.autoClear=false;renderer.clearDepth()

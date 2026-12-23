@@ -42,6 +42,9 @@ export function peelStrip(parent,{width,height,ink='#694827',paper='#f5dfb8',foi
   if(t===last&&dir===sign&&old===fall)return
   last=t;dir=sign;old=fall
   strip.visible=fall<1
+  // Only the static, flat perforations use the cached sheet bounds.
+  // A raised or detaching strip can curl far beyond that plane.
+  strip.frustumCulled=t===0&&!fall
   if(!strip.visible)return
   const bend=smooth(t/.09)
   for(let i=0;i<=n;i++){

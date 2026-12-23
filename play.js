@@ -3,7 +3,8 @@ import {primePrograms} from './upload.js'
 import {collectionUI} from './album.js'
 import {friendUI} from './friend-ui.js'
 import {automatic} from './model-bytes.js'
-import {movePlayer} from './contact.js'
+import {logbook} from './navigation.js'
+import {movePlayer,bedHeight} from './contact.js'
 import {fixtures} from './cabin.js'
 import {remainingLabel} from './collection.js'
 import {crew,prepareFigure} from './figures.js'
@@ -13,13 +14,28 @@ import {showCard,cardOpen} from './card-library.js'
 import {onboard,onboardDuration} from './tour.js'
 import mp3 from './music.mp3'
 const $=s=>document.getElementById(s),canvas=$('room'),body=document.body
-let muted=true,preference=false,audio,track=new Audio()
+let muted=true,preference=false,audio,track=new Audio(),recital=false
+window.addEventListener('noel-stage-song',e=>{
+ recital=e.detail
+ if(recital)track.pause()
+ else if(!muted&&!document.hidden)track.play().catch(()=>{})
+})
 track.preload='none';track.src=mp3
 track.loop=true;track.volume=.57
 function chime(key,manual=false){
  const instrument=manual&&typeof key==='number'&&!preference
  if(instrument&&!audio&&window.AudioContext){audio=new AudioContext();audio.resume()}
  if((muted&&!instrument)||!audio)return
+ if(key==='crunch'){
+  const t=audio.currentTime,n=audio.sampleRate,b=audio.createBuffer(1,Math.ceil(n*.184),n),a=b.getChannelData(0)
+  for(let i=0;i<a.length;i++){
+   const k=i/n
+   a[i]=(Math.random()-.5)*.19*(Math.exp(-k*54)+.7*Math.exp(-Math.abs(k-.045)*97)+.48*Math.exp(-Math.abs(k-.091)*59))
+  }
+  const sound=audio.createBufferSource(),tone=audio.createBiquadFilter()
+  sound.buffer=b;tone.type='lowpass';tone.frequency.value=3200
+  sound.connect(tone).connect(audio.destination);sound.start(t);return
+ }
  if(key==='crackle'){
   const t=audio.currentTime,n=audio.sampleRate,buf=audio.createBuffer(1,Math.ceil(n*.85),n),samples=buf.getChannelData(0)
   for(let i=0;i<28;i++){
@@ -56,7 +72,7 @@ function chime(key,manual=false){
 }
 function sound(){
  muted=!muted
- if(!muted){audio??=new AudioContext();audio.resume();track.play().catch(()=>{})}else track.pause()
+ if(!muted){audio??=new AudioContext();audio.resume();if(!recital)track.play().catch(()=>{})}else track.pause()
  $('sound').classList.toggle('on',!muted);$('waves').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
 }
 let messageTimer
@@ -79,7 +95,9 @@ function boarding(n){
  const label=root.querySelector('span')
  if(label.textContent!==title)label.textContent=title
  root.querySelector('small').textContent='完整版　·　'+n+'%'
- if(n<100)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+ // After 89% every map and shader job has finished. Mount the HUD and
+ // render the first frame without scheduling three empty boarding tasks.
+ if(n<90)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
 }
 function cabinView(){
  camera.position.set(0,1.53,3.43);camera.rotation.set(-.032,0,0,'YXZ')
@@ -107,7 +125,7 @@ async function main(){
  let bearing=null,viewShip=false
  let ay=0,jump=0,zoom=1,softLook=false,pending=false,edgeX=0,edgeY=0
  const locked=()=>document.pointerLockElement===canvas,aiming=()=>locked()||softLook
- const dialog=()=>$('help').open||$('album').open||$('postcard').open||cardOpen()
+ const dialog=()=>$('cabinNote').open||$('christmasFilm').open||$('help').open||$('album').open||$('postcard').open||cardOpen()
  let pausedGuide=null,returnLook='',expectedExit=false
  function pauseLook(){
   if(locked()||pending||softLook)returnLook=softLook?'soft':'lock'
@@ -124,6 +142,8 @@ async function main(){
   look(true)
  }
  window.addEventListener('noel-drop',resumeLook)
+ window.addEventListener('noel-taste-open',()=>{pauseLook();clear();$('hover').hidden=true})
+ window.addEventListener('noel-taste-close',()=>{clear();resumeLook()})
  window.addEventListener('noel-hand-open',()=>{
   pauseLook();clear();jump=ay=0
   if(!pausedGuide)return
@@ -349,6 +369,20 @@ async function main(){
   return packages[index]=f[0]
  }
  let trackSeries=-1,follow=null
+ const route=logbook({game,track,notify,paused:()=>muted,
+  allowed:()=>!auto&&!flight&&!out&&!game.hands.on&&!game.friend.taste.active,
+  prepare(){
+   if(game.held)game.toss(true)
+   pauseLook();clear();endGuide();jump=ay=0;zoom=1
+   game.hunt.cancel()
+   if(game.zero){game.gravity(false);state();game.step(0)}
+  },
+  fly(to,target,level){
+   const end=camera.clone()
+   end.position.copy(to);end.lookAt(target)
+   zoom=level;follow={from:pos.clone(),rot:camera.quaternion.clone(),to,q:end.quaternion.clone(),t:0}
+   document.body.classList.remove('hide')
+  },restore:resumeLook})
  function endGuide(){
   trackSeries=-1;follow=null;document.body.classList.remove('tracking')
   $('boxTrail').hidden=true
@@ -399,13 +433,20 @@ async function main(){
  $('trailNext').onclick=()=>findBoxes(trackSeries+1)
  $('trailExit').onclick=()=>{endGuide();zoom=1}
  window.addEventListener('noel-find-package',e=>findBoxes(e.detail))
- window.addEventListener('noel-refill',()=>{if(trackSeries>=0)refreshGuide()})
+ window.addEventListener('noel-refill',()=>{$('meetSanta').hidden=true;if(trackSeries>=0)refreshGuide()})
  function find(x,y){
- if(out||auto||flight||game.hands.on)return null
+ if(out||auto||flight||game.hands.on||game.friend.taste.active)return null
  const buddy=game.friend.pick(2*x/innerWidth-1,1-2*y/innerHeight)
  if(buddy)return buddy
  camera.updateMatrixWorld()
  ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera)
+ // The guide already knows the highlighted physical carton. Its oriented
+ // hit volume is enough for a direct tap. Retain ordinary selection when
+ // reaching around it, walking, or looking for a different object.
+ if(trackSeries>=0&&!follow&&!game.held&&Math.abs(x/innerWidth-.5)<.24&&Math.abs(y/innerHeight-.5)<.24){
+  const box=packages[trackSeries]?.o
+  if(box?.visible&&ray.intersectObject(box,false).length)return box.userData.hot
+ }
  const onStage=game.visiting()?.o
  const list=ray.intersectObjects(targets.filter(o=>o.visible&&o!==onStage),true)
  for(let {object} of list){
@@ -493,7 +534,9 @@ async function main(){
  const shortcuts={KeyX:()=>findBoxes(trackSeries+1),KeyL:look,KeyB:album,KeyT:game.toss,KeyN:game.events.snowfall,KeyK:game.events.meteor,KeyU:game.display,KeyJ:()=>game.events.light(),KeyG:toggle,KeyE:locate,KeyO:turnBack,KeyF:fullscreen,KeyR:()=>home(),KeyH:()=>body.classList.toggle('hide'),KeyM:()=>$('sound').click(),KeyP:tour,Slash:help}
  window.onkeydown=e=>{
  if(flight||e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.target.closest?.('#concertPanel')&&(e.target.matches('select,input')||['Space','Enter'].includes(e.code)))return
  if(dialog()){if(!cardOpen()&&e.code==='KeyB'&&$('album').open)$('album').close();return}
+ if(game.friend.taste.key(e))return
  if(game.hands.key(e))return
  if(e.code==='Escape'&&aiming()){release();return}
  if(trackSeries>=0&&e.code==='Escape'){endGuide();zoom=1;return}
@@ -580,22 +623,24 @@ async function main(){
  if(!fly){
  sway+=dt*8
  if(ay||jump){ay-=dt*9.4;jump=Math.max(0,jump+ay*dt);if(!jump)ay=0}
- if(jump)pos.y=1.53+jump
- else pos.y+=(1.53+.021*Math.min(1,motion.length())*sin(sway)-pos.y)*Math.min(1,dt*9)
+ const level=1.53+bedHeight(pos)
+ if(jump)pos.y=level+jump
+ else pos.y+=(level+.021*Math.min(1,motion.length())*sin(sway)-pos.y)*Math.min(1,dt*9)
  }
  pos.y=clamp(pos.y,1.04,3.26)
  }
  }
- let last=performance.now(),hoverClock=0,frames=0,raf=0,lost=false,hideBoot=0,restoreTimer=0
+ let last=performance.now(),hoverClock=0,firstDraw=true,raf=0,lost=false,hideBoot=0,restoreTimer=0
  function schedule(){
   if(!raf&&!lost&&!document.hidden)raf=requestAnimationFrame(tick)
  }
  function suspend(){
   if(raf)cancelAnimationFrame(raf)
   raf=0
-  clear();release();game.hands.releaseTouch()
+  clear();release();game.hands.releaseTouch();game.friend.band.suspend()
  }
  function resume(){
+  game.friend.band.resume()
   last=performance.now()
   resizeAt=last
   schedule()
@@ -620,7 +665,7 @@ async function main(){
  canvas.addEventListener('webglcontextrestored',()=>{
   clearTimeout(restoreTimer)
   $('boot').querySelector('a').hidden=true
-  lost=false;frames=0
+  lost=false;firstDraw=true
   resume()
  })
  function tick(ms){
@@ -632,14 +677,15 @@ async function main(){
  if(!dialog()){
  if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom+=(zoom-camera.zoom)*(1-Math.exp(-16*dt));camera.updateProjectionMatrix()}
  if(auto){time+=dt;auto(time);if(time>=onboardDuration)stop()}
- else if(!game.hands.on)walk(dt)
+ else if(!game.hands.on&&!game.friend.taste.active)walk(dt)
  let steps=Math.max(1,Math.ceil(dt*60));for(let i=0;i<steps;i++)game.step(dt/steps)
- game.draw(pal.photoPending)
+ game.draw(pal.photoPending,ms)
  pal.refresh()
  if((hoverClock+=dt)>.06){updateHover();hoverClock=0}
  if(ms>hiddenAt)(auto?$('auto'):$('hints')).style.opacity='0'
  }
- if(!lost&&frames<2&&++frames===2){
+ if(!lost&&firstDraw){
+  firstDraw=false
   boarding(100);$('boot').style.opacity=0
   hideBoot=setTimeout(()=>{
    if(lost)return
@@ -655,7 +701,9 @@ async function main(){
  else{
   // A shared snack link opens the real drawer without taking a serving,
   // changing the visitor's collection or switching into a separate viewer.
-  const number=new URLSearchParams(location.search).get('snacks')
+  const params=new URLSearchParams(location.search)
+  if(['socks','globe','bed','tree','sky','concert'].includes(params.get('place')))route.navigate(params.get('place'))
+  const number=params.get('snacks')
   if(/^[1-3]$/.test(number)){
    const tray=pantry[Number(number)-1],front=tray.o.position
    pos.set(front.x+(camera.aspect<.85?1.60:1.27),1.53,front.z)

@@ -175,9 +175,27 @@ export function releaseRig(model){
 export function poseHeld(model,t,dt,dx=0,drift=0,reduce=false){
  const rig=rigPendant(model)
  if(reduce){rig.pose({},dt);return}
- const phase=t+model.userData.popEntry.index*.193
+ const index=model.userData.popEntry.index
+ const phase=t+index*.193
+ const style=index%5,speed=.95+.059*(index%6),time=t*speed
+ const greeting=clamp(time*4)*clamp((2.48-time)*1.68)
+ const period=(time+.43*style)%(7.72+style*.61)
+ const curious=clamp((period-4.5)*2.46)*clamp((6.23-period)*1.87)
+ const wave=greeting+.52*curious,bob=sin(time*7.05)
  const eye=max(0,1-abs((phase+1.2)%3.55-.111)/.105)
- rig.pose({nod:.031*sin(phase*2.61)+drift*.12,turn:.066*sin(phase*1.45)+dx*.136,
-  lean:.019*sin(phase*2.1)-dx*.062,lift:.047+.035*sin(phase*3),arms:.026+.022*sin(phase*3.2),
-  tail:.134*sin(phase*3.7),ear:.026*sin(phase*4.13)-drift*.056,blink:eye,wing:.089+.084*sin(phase*2.56)},dt)
+ const kick=(style===0?.52:.216)*wave*bob
+ rig.pose({
+  nod:.048*sin(phase*2.61)+drift*.12+.128*wave*bob+.087*curious,
+  turn:.08*sin(phase*1.45)+dx*.136+.148*wave*sin(time*3.14)+.14*curious,
+  lean:.031*sin(phase*2.1)-dx*.062+.128*wave*sin(time*3.77),
+  lift:.047+.035*sin(phase*3)+wave*(style===2?.621:.269),
+  arms:.038+.036*sin(phase*3.2)+wave*(style===1?.397:.118),
+  wave:wave*(.629+.28*sin(time*11.7)),kick,
+  reach:.267*curious,hat:.197*wave*abs(bob),
+  tail:(.202+wave*.49)*sin(phase*4.23),
+  ear:.04*sin(phase*4.13)-drift*.056+.118*wave*bob,
+  blink:max(eye,style===4?clamp(1-abs(time-.39)/.128):0),
+  wing:.089+.084*sin(phase*2.56)+wave*(.33+.282*sin(time*9))
+ },dt)
+
 }

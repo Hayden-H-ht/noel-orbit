@@ -1,0 +1,16 @@
+[
+  {
+    "name": "amethyst-mic",
+    "sha256": "70afdb24988c787207f29757210f5849b42f2d00418e9950d5a33818dc445c3f",
+    "triangles": 2500000,
+    "baseTriangles": 220960,
+    "length": 4460908
+  },
+  {
+    "name": "amethyst-piano",
+    "sha256": "4670cf1edfa139ca86c0a6c175718ec7b16350856b6d2fa979c248f452d42c2f",
+    "triangles": 2500000,
+    "baseTriangles": 185318,
+    "length": 5323664
+  }
+]

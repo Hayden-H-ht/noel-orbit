@@ -113,8 +113,13 @@ export function packContents(entry,cloth){
  const cut=entry.wind?windDie():null
  if(cut)mesh(card,cut.core,cut.edge,0,0,-.0065)
  else box(card,neutral,.502,.696,.012,0,0,0,.005)
- const inks=[]
+ const inks=[],faces=[]
  function printSide(canvas,i){
+  if(faces[i]){
+   const map=faces[i].material.map
+   map.image=canvas;map.needsUpdate=true
+   return faces[i]
+  }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
   const ink=mat(0xffffff,{map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.15,specular:0x171512})
   if(cut){
@@ -126,7 +131,7 @@ export function packContents(entry,cloth){
    if(i)print.rotation.y=PI
   }
   inks.push(ink)
-  return card.children.at(-1)
+  return faces[i]=card.children.at(-1)
  }
  function back(id,art){
   card.name='Collector card '+id

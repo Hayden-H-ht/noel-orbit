@@ -1,3 +1,4 @@
+import {winterShelf} from './winter-shelf.js'
 import {T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,patch,combine} from './world.js'
 import {grid,rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice} from './joinery.js'
 import {walnut,rosewood,ebony,oak,flute,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,forest,railLight,vaultLight,accentLight,holly,sugar,evergreen,oxblood,cherry,pine,sprout,moss,starPath,circle,round,flake,weave} from './interior-finishes.js'
@@ -249,11 +250,12 @@ export function sideRooms(root,fixtures){
    bezel(p,copper,.765,.268,.051,.029,.024,x+j*.893,.596,.296,4)
    for(let k=-4;k<=4;k++)box(p,ebony,.016,.185,.011,x+j*.893+k*.071,.596,.307)
   }
-  rod(p,brass,v(-2.981,2.136,.311),v(-.29,2.136,.311),.026,.026,20)
-  for(let j=0;j<4;j++){
-   const sock=stocking(p,j+(s>0?4:0),-2.655+j*.64,1.83,.376)
+  rod(p,brass,v(-2.981,s<0?2.308:2.136,.311),v(-.29,s<0?2.308:2.136,.311),.026,.026,20)
+  winterShelf(p,s,fixtures)
+  if(s<0)for(let j=0;j<4;j++){
+   const sock=stocking(p,j,-2.857+j*.481,2.002,.376)
    fixtures.socks.push(sock)
-   shade(p,.602,.85,-2.629+j*.64,1.754,.291,.54)
+   shade(p,.526,.85,-2.829+j*.481,1.94,.291,.54)
   }
   panel(p,deepTeal,2.636,.363,.078,x,2.669,.242,.121,.023)
   bezel(p,brass,2.545,.284,.11,.021,.023,x,2.666,.289)

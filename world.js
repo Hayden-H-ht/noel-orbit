@@ -1,7 +1,7 @@
 import {galaxy} from './galaxy.js'
 import {skylight} from './skylight.js'
 import * as T from 'three'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
+import {roundPanel} from './round-panel.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import earthURL from './earth4k.jpg'
 import lightsURL from './earth_lights_2048.png'
@@ -29,7 +29,7 @@ export function shared(key,create){
 export function releaseForms(){shapes=null}
 const cube=new T.BoxGeometry(),unit=new T.SphereGeometry(1,20,14),planeG=new T.PlaneGeometry()
 export function box(p,m,w,h,d,x,y,z,r=0){
- const o=mesh(p,r?shared([w,h,d,r].join(),()=>new RoundedBoxGeometry(w,h,d,2,r)):cube,m,x,y,z)
+ const o=mesh(p,r?shared([w,h,d,r].join(),()=>roundPanel(w,h,d,r)):cube,m,x,y,z)
  if(!r)o.scale.set(w,h,d)
  return o
 }

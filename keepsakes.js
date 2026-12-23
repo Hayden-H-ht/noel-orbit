@@ -60,7 +60,7 @@ function contactShade(g,items){
 // A small margin also avoids tracing thousands of tiny crumb triangles.
 const inverse=new T.Matrix4(),pickRay=new T.Ray(),point=new T.Vector3()
 function pickTreat(raycaster,hits){
- const bounds=this.geometry.boundingBox
+ const bounds=this.servingBounds||this.geometry.boundingBox
  pickRay.copy(raycaster.ray).applyMatrix4(inverse.copy(this.matrixWorld).invert())
  if(!pickRay.intersectBox(bounds,point))return
  point.applyMatrix4(this.matrixWorld)
@@ -86,6 +86,7 @@ export function drawerContents(drawer,j,parts){
   o.raycast=()=>o.visible
   const snack=mesh(o,g,m)
   snack.castShadow=snack.receiveShadow=true
+  snack.servingBounds=g.boundingBox
   snack.raycast=pickTreat
   return {o,name,taste,flavor,wrapped:shape==='twist'}
  })

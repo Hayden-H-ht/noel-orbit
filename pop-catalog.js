@@ -40,6 +40,7 @@ export function contentsOf(entry){
  return {cord,sachet:packets.has(id),pouch:cord?'抽绳袋':'密封内袋',
    parts:({'01-05':'毛绒头套','01-07':'飞行翼','02-10':'花环门与迷你圣诞挂饰','02-11':'可摘松树帽'})[id]||''}
 }
+import {drawBag} from './draw-bag.js'
 export function popmartInventory(update=()=>{},storage){
  const key='noel.orbit.popmart.v2',seen=new Set(),counts=POP_MART_CATALOG.map(()=>0)
  try{storage??=globalThis.localStorage}catch{}
@@ -66,5 +67,8 @@ export function popmartInventory(update=()=>{},storage){
   return {fresh,count:counts[i],remaining:remaining()}
  }
  update(remaining())
- return {seen,counts,record,byId:key=>catalogById.get(key),get remaining(){return remaining()},get total(){return POP_MART_CATALOG.length}}
+ function reserve(index){
+  return drawBag(POP_MART_SERIES[index].items,e=>counts[POP_MART_CATALOG.indexOf(e)],e=>e.type===2)
+ }
+ return {seen,counts,reserve,record,byId:key=>catalogById.get(key),get remaining(){return remaining()},get total(){return POP_MART_CATALOG.length}}
 }

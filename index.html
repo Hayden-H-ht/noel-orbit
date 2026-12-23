@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23392028'/%3E%3Cpath d='M32 6 39 25 57 32 39 39 32 58 25 39 7 32 25 25Z' fill='%23ffe2a2'/%3E%3C/svg%3E">
 <title>星夜号 · 圣诞飞船完整版</title>
 <meta name="description" content="在星夜号上拆开树下的盲盒和星愿礼盒，和 76 位伙伴一起表演、合影、捉迷藏。从圣诞树边出发，飘向舷窗外的地球。">
-<link rel="preload" as="script" href="flight.js?v=f638ec4e27a8" fetchpriority="high"><style>
+<link rel="preload" as="script" href="flight.js?v=bf123f4ca49e" fetchpriority="high"><style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--pad:clamp(16px,2.4vw,42px);--gold:#ffe7ae;--border:1px solid #fff2d835;--glass:linear-gradient(120deg,#140e13b8,#1a1016a8);color:#fff5e5;font:14px 'Microsoft YaHei UI','PingFang SC',sans-serif}
 html,body{margin:0;overflow:hidden;background:#080812;height:100%;touch-action:none}
@@ -527,6 +527,91 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  #palInspect{gap:4px}
  #palReturn,#palDetail{font-size:11px;line-height:1;height:23px;padding:5px 10px}
 }
+body.tasting main,body.tasting #pal,body.tasting #boxTrail,body.tasting #inHand{visibility:hidden}
+#tasting{position:fixed;inset:0;z-index:6;isolation:isolate;touch-action:none;display:flex;justify-content:space-between;align-items:center;flex-direction:column;text-align:center;text-shadow:0 1px 6px #1c0e08;background:linear-gradient(#190d18ad,transparent 24%,transparent 70%,#130917df)}
+#tasteArea{position:absolute;inset:0;outline:0;cursor:grab}
+#tasteArea:active{cursor:grabbing}
+#tasteHead,#tasteFooter{position:relative;pointer-events:none}
+#tasteHead{margin-top:calc(17px + env(safe-area-inset-top));line-height:1.5}
+#tasteHead small,#tasteDots{font-size:12px;color:var(--gold);letter-spacing:.23em}
+#tasteTitle{margin:1px 0;font-size:clamp(19px,3.6vh,36px);letter-spacing:.08em}
+#tasteFooter{width:min(440px,100%);padding:0 8px calc(17px + env(safe-area-inset-bottom));max-width:100%}
+#tasteHint{font-size:14px;line-height:1.55;margin:7px 0}
+#tasting button{display:inline-flex;align-items:center;justify-content:center;pointer-events:auto;min-height:43px;min-width:102px;padding:0 19px;border:1px solid #ffe9bb54;border-radius:30px;background:#200f14c9;color:#fff4db}
+#tasting #oneBite{background:#ffe3a9;color:#432313;font-weight:700;margin-left:8px}
+#tasting #oneBite:disabled{opacity:.7}
+#tasteTear{height:6px;overflow:hidden;border-radius:6px;background:#ffedd54a;margin:10px auto 16px;width:min(280px,80vw)}
+#tasteTear:before{content:"";display:block;background:#ffda92;height:100%;width:var(--tear)}
+#tasteTear.reverse{transform:scaleX(-1)}
+@media(max-height:495px){
+ #tasteHead{position:absolute;left:16px;top:10px;margin:0;text-align:left}
+ #tasteFooter{position:absolute;bottom:0;padding-bottom:7px}
+ #tasteHint{font-size:12px;margin:4px 0}
+ #tasteTear{margin:7px auto}
+ #tasting button{min-height:34px}
+}
+#quickTrips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}
+#quickTrips button{border:var(--border);border-radius:20px;font-size:12px;padding:8px 13px;color:var(--gold);background:#ffcc7614}
+#quickTrips button:hover{background:#ffdc8936}
+#meetSanta{position:absolute;z-index:2;bottom:calc(114px + var(--pad));left:var(--pad);border:1px solid #ffd2999c;background:#81281ce0;color:#fff5dd;font-size:12px;padding:9px 13px;border-radius:25px}
+@media(max-width:700px),(pointer:coarse){
+ #meetSanta{left:125px;bottom:calc(181px + env(safe-area-inset-bottom));height:35px}
+}
+@media(max-height:510px) and (pointer:coarse),(max-height:510px) and (max-width:700px){
+ #meetSanta{bottom:calc(158px + env(safe-area-inset-bottom))}
+}
+:is(.seeking,.playing,.holding,.tracking,.tour,.hide,.tasting,.unboxing) #meetSanta,#findBoxes[hidden]+#meetSanta{display:none}
+#christmasFilm,#cabinNote{width:min(91vw,510px);text-align:center;padding:18px;border:1px solid #f0c57d70;border-radius:20px;max-height:91dvh;overflow:auto;touch-action:pan-y}
+#cabinNote{background:linear-gradient(136deg,#fff3db,#f6d298);color:#4a2617;padding:34px 25px}
+#noteText{font-size:clamp(21px,4.2vw,29px);font-family:STKaiti,KaiTi,serif}
+#noteAnswer{line-height:1.9;text-align:left;max-width:24em;margin:15px auto}
+#noteFrom{letter-spacing:.17em;color:#84432f}
+#christmasFilm{background:#150e19;color:#ffefd6}
+#christmasFilm video{width:100%;background:#09070c;display:block;margin:12px auto;object-fit:contain;border-radius:10px;max-height:60dvh;aspect-ratio:1.003;touch-action:manipulation}
+#christmasFilm a,#clipState{color:var(--gold);font-size:12px}
+#christmasFilm button,#cabinNote button{padding:9px 17px;border:1px solid #ffde9d43;color:#ffebc5;background:#492e27;border-radius:22px;margin:4px}
+#christmasFilm>div{display:flex;gap:5px;align-items:center;justify-content:space-between}
+#cabinNote #noteClose{color:#512310;background:transparent;border-color:#88531d8a}
+@media(max-height:500px){#christmasFilm{padding:8px 14px}#christmasFilm video{height:51dvh;margin:4px auto}#christmasFilm button{padding:6px 12px}#clipState:empty{display:none}#clipState{margin:3px}}
+#concertPanel{position:absolute;top:calc(env(safe-area-inset-top) + clamp(70px,1.93vw + 54px,97px));left:50%;transform:translateX(-50%);width:min(94vw,492px);background:linear-gradient(116deg,#302038f2,#211322eb);box-shadow:0 8px 22px #14081b52;border:var(--border);border-radius:23px;pointer-events:auto;padding:5px;color:#fff2da}
+body:has(#concertPanel:not([hidden])) #findBoxes{display:none}
+#songControls,#timeRow{display:flex;align-items:center;gap:4px}
+#songControls button{background:none;box-shadow:none;backdrop-filter:none;gap:5px;padding:0 10px;height:36px;border-color:transparent;white-space:nowrap}
+#songControls button[aria-pressed=true],#songControls button:hover{background:linear-gradient(123deg,#ffe5c2,#d5a1ec);color:#391a38}
+#songControls button.round{width:36px;padding:0}
+#setList{flex:1;min-width:0;height:34px;border-radius:14px;border:1px solid #ebc0ff39;background:#f8e4ff11;font:inherit;font-size:13px;color:#fff5e1;cursor:pointer;padding:0 6px;text-overflow:ellipsis}
+#setList option{color:#29172b;background:#fef5e4}
+#playSong path{fill:currentColor;stroke:none}
+#playSong[data-paused=true] path+path,#playSong[data-paused=false] path:first-child,#concertPanel:not(.recital) #timeRow{display:none}
+#timeRow{margin:2px 12px 1px;gap:10px}
+#songBar{display:block;min-width:0;flex:1;accent-color:#d9a4ef;margin:0;height:19px;cursor:pointer;touch-action:none}
+#songTime{font:11px ui-monospace,monospace;letter-spacing:.02em;color:#ffdeed}
+#palActions.invited{grid-template-columns:1fr 1fr 1.28fr 1fr 1fr 1fr}
+@media(max-width:500px){
+ #songControls{gap:2px}
+ #songControls button{padding:0 7px;font-size:12px}
+ #songControls button.round{width:34px}
+ #setList{font-size:12px}
+ #concertPanel{width:96vw}
+}
+@media(max-width:370px){
+ #songControls button svg{width:15px}
+ #songControls button{padding:0 4px}
+ #songControls button span{display:none}
+ #songControls button{min-width:34px}
+}
+@media(max-height:540px){
+ #concertPanel{width:min(58vw,387px);top:calc(5px + env(safe-area-inset-top));padding:3px}
+ #songControls button{padding:0 7px;font-size:11px;height:30px}
+ #songControls button svg{width:15px}
+ #songControls button.round{width:30px}
+ #setList{height:28px;font-size:12px}
+ #timeRow{margin-top:0}
+ #songBar{height:13px}
+ body:has(#concertPanel:not([hidden])) header .brand,body:has(#concertPanel:not([hidden])) header nav button:not(#guide):not(#sound),body:has(#concertPanel:not([hidden])) #palInspect{display:none}
+ body:has(#concertPanel:not([hidden])) header{justify-content:flex-end}
+ body:has(#concertPanel:not([hidden])) #palInfo{font-size:11px;padding:3px 10px}
+}
 </style>
 </head>
 <body>
@@ -543,7 +628,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 <button id="tour" title="自动漫游 74 秒" aria-label="自动漫游"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>自动漫游</span></button>
 <button id="bearing" title="回望飞船 O" aria-label="回望飞船" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16.5 7.5-3 6-6 3 3-6z" fill="currentColor"/></svg><span>回望飞船</span></button>
 <button id="gravity" title="切换失重 G" aria-label="切换失重"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3.4" transform="rotate(-32 12 12)"/></svg><span>失重</span></button>
-<button class="round" id="sound" title="音乐与音效 M" aria-label="音乐与音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
+<button class="round" id="sound" title="舱内音乐与音效 M" aria-label="舱内音乐与音效"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button>
 <button class="round" id="full" title="全屏 F" aria-label="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
 <button class="round" id="guide" title="操作指南" aria-label="操作指南"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5q-2 1-2 3m0 3v.5" stroke-width="2"/></svg></button>
 </nav></header>
@@ -554,6 +639,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 <svg id="reticle" viewBox="0 0 24 24"><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
 <div id="hover" class="glass" hidden></div><div id="toast" class="glass" role="status" style="opacity:0"></div>
 <button id="findBoxes" title="寻找八个系列盲盒和星愿礼盒 · X"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5m-9 5v10M8 4.5 17 10v4"/></svg>找盲盒</button>
+<button id="meetSanta" hidden>找圣诞老人</button>
 <section id="boxTrail" class="glass" aria-label="找盲盒" hidden>
  <button id="trailPrev" aria-label="上一个系列">‹</button>
  <div><span id="trailName"></span><span id="trailHint"></span></div>
@@ -565,6 +651,17 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 <section id="searchGame" hidden class="glass" aria-label="舱内捉迷藏">
  <div><strong id="seekName"></strong><div id="clue"></div></div>
  <button id="callOut">提示 <kbd>7</kbd></button><button id="backPet">召回 <kbd>V</kbd></button>
+</section>
+<section id="concertPanel" hidden aria-label="胖宝的小小音乐会">
+ <audio id="stageAudio" preload="none"></audio>
+ <div id="songControls">
+  <button id="micSolo" aria-label="话筒演唱" title="银翼话筒"><svg viewBox="0 0 24 24"><rect x="8" y="2" rx="4" width="8" height="13"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg><span>唱歌</span></button>
+  <button id="grandSolo" aria-label="钢琴演奏" title="紫晶钢琴"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M7 5v14m5 0V5m5 0v14M7 5v8m5 0V5" /></svg><span>弹琴</span></button>
+  <select id="setList" aria-label="选择歌曲"></select>
+  <button class="round" id="playSong" aria-label="播放歌曲"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+  <button class="round" id="nextSong" aria-label="下一首" title="下一首"><svg viewBox="0 0 24 24"><path d="m4 4 12 8-12 8ZM19 4v16"/></svg></button>
+ </div>
+ <div id="timeRow"><input type="range" min="0" max="1000" id="songBar" aria-label="歌曲进度"><span id="songTime"></span></div>
 </section>
 <section id="pal" hidden aria-label="玩偶互动">
  <div id="snacks" hidden><div id="treatHint"></div></div>
@@ -591,19 +688,33 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 </div>
 <div class="bar"><span id="poolNote"></span><button id="refill">补充礼盒</button></div>
 </dialog>
+<dialog id="cabinNote" aria-labelledby="noteText">
+ <div id="noteFrom"></div><h2 id="noteText"></h2><p id="noteAnswer"></p>
+ <button id="noteClose">放回纸条</button><button id="noteGo"></button>
+</dialog>
+<dialog id="christmasFilm" aria-label="圣诞老人的小放映室">
+ <div><strong>圣诞老人的小放映室</strong><button id="filmClose">关闭</button></div>
+ <video id="santaClip" playsinline controls preload="none" aria-label="又是一年圣诞季 Merry Christmas"></video>
+ <p id="clipState" role="status"></p>
+ <div><a href="https://www.douyin.com/video/7719083972505343055" target="_blank" rel="noopener noreferrer">爱吃小火锅🍲 · 原作 ↗</a><button id="playAgain">重播</button></div>
+</dialog>
 <dialog id="help" aria-labelledby="guideTitle">
-<div class="guideTitle"><h2 id="guideTitle">圣诞夜 · 舱内指南</h2><button id="helpClose" aria-label="关闭指南">×</button></div>
+<div class="guideTitle"><h2 id="guideTitle">星夜号 · 飞船说明</h2><button id="helpClose" aria-label="关闭指南">×</button></div>
+<div id="quickTrips" aria-label="舱内引导"><button data-visit="leftNote">左舷的小纸条</button><button data-visit="rightNote">水晶球的信</button><button data-visit="socks">圣诞袜</button><button data-visit="globe">水晶球</button><button data-visit="bed">上床</button><button data-visit="sky">前窗</button><button data-visit="tree">圣诞树</button><button data-visit="concert">胖宝音乐会</button></div>
 <div id="invitation">
  <span id="inviteHint" aria-live="polite">把星夜号发给朋友，各自保存收集进度。</span>
  <button type="button" id="invite">复制网址</button>
  <input id="inviteUrl" type="text" readonly hidden aria-label="星夜号网址">
 </div>
 <p><strong>四处走走</strong>　按 WASD 移动，空格跳跃。按 L 或右键开启鼠标跟随，对准物体后左键互动。抛出后自动恢复跟随，Esc 退出。滚轮缩放。也可拖动环视，触屏用左下摇杆。</p>
-<p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」，散放在舱内的 6 个米白色细高盒只出「风止之处」。点「找盲盒」或按 X 走近各系列。点盒身捧近，横向滑过封条或丝带，再沿袋口滑动取出。可以松手续撕，也可按住左右方向键。拖底部可查看包装。每盒只出对应系列的玩偶和角色卡。取出后拖动旋转，滚轮或双指缩放，点「一起玩」或按 I 和它做游戏。按 T 抛出，Esc 轻放。按 B 查看图鉴、概率和伙伴，顶部数字显示全图鉴还差多少款。点击玩偶可捧起、旋转、抛出，点卡片可翻面并导入自己持有的原卡照片。点「补充礼盒」可补满可抽取的盒子。拉开抽屉可品尝 18 种点心、糖果和巧克力。和伙伴玩时点「喂食」能分享抽屉里的零食，点「补充礼盒」可补满。掀开被子，点躺着的小熊。</p>
+<p><strong>寻找惊喜</strong>　舱内 13 个礼盒只出「星愿小队」，散放在舱内的 6 个米白色细高盒只出「风止之处」。点「找盲盒」或按 X 走近各系列。点盒身捧近，横向滑过封条或丝带，再沿袋口滑动取出。可以松手续撕，也可按住左右方向键。拖底部可查看包装。每盒只出对应系列的玩偶和角色卡。取出后拖动旋转，滚轮或双指缩放，点「一起玩」或按 I 和它做游戏。按 T 抛出，Esc 轻放。按 B 查看图鉴，同系列优先抽未收集的款。常规款和隐藏款都有新款可抽时，抽到隐藏的总概率为 1/8。点击玩偶可捧起、旋转、抛出，点卡片可翻面。默认是重绘卡，也能导入自己的原卡照片，照片只保存在这个浏览器。「补充礼盒」会补满盒子和零食，保留收藏记录。</p>
 <p><strong>和它玩</strong>　点击玩偶捧起，或从图鉴选「和它玩」。V 召回伙伴。拖头摸摸，拖身体转身。按 1 摸头、2 喂最爱、3 表演、4 合演、5 拍照、6 轻放。点喂食可选口味，与抽屉共用库存。</p>
-<p><strong>点亮星冠</strong>　摸头、喂最爱口味、点齐三颗星和合演各得一颗心。表演时点星星或按 Z、X、C 触发返场。胖宝可以换装，表演时能点琴键，按 M 开声音。合演优先邀请图鉴中选好的另一位伙伴，点击右边的伙伴可再次击掌。</p>
+<p><strong>点亮星冠</strong>　摸头、喂最爱口味、点齐三颗星和合演各得一颗心。表演时点星星或按 Z、X、C 触发返场。胖宝可以换装，表演时能点琴键。合演优先邀请图鉴中选好的另一位伙伴，点击右边的伙伴可再次击掌。</p>
+<p><strong>胖宝音乐会</strong>　邀请胖宝后，点话筒唱歌，或点钢琴弹奏。可从 8 首歌里点选、暂停或拖动进度。收起乐器后恢复舱内音乐。临时邀请不会计入图鉴。<a href="stage/" target="_blank" rel="noopener" style="color:var(--gold)">查看乐器和五视图 ↗</a></p>
 <p><strong>捉迷藏</strong>　捧起玩偶按 7。根据线索走近它，再点击找到它。按 7 提示方向、V 提前召回。连续找到三次会解锁极光相框，合影时可以切换。</p>
-<p><strong>舱内彩蛋</strong>　点圣诞袜会掉出 6 款毛绒玩偶中的一款，点玩偶捧近，拖动它可旋转，再点或按 T 抛出。每翻 5 次会出现圣诞老人，点他补回一份礼盒。圣诞袜不计入图鉴。点树顶星飘雪，点彩球轮流放五种烟花，点窗下屏幕看流星雨。点击出舱键下方的金色提灯或按 U，看舷窗外的焰火秀。</p>
+<p><strong>左舷的纸条</strong>　如果点五次袜子，会发生什么呢？四只袜子共享进度。点圣诞老人看短片，再点他会依次带来极光、初雪和礼物。圣诞袜礼物不计入图鉴。</p>
+<p><strong>舱内彩蛋</strong>　右舷的水晶球能摇雪，再点看极光。风铃会唤来流星雨，星球吊坠点亮天窗。摇树能唤出铃铛、飘雪、星雨和焰火，树顶星单独控制雪花。按 U 或点驾驶台的提灯也能看焰火。</p>
+<p><strong>休息一会</strong>　走向床尾或床边可以上床。床头柜里能拿点心，拖动旋转，有包装的横向滑开。点零食或按空格，每次吃一口。中途放回会保留缺口，喂食也一样。</p>
 <p><strong>观星</strong>　点击右侧书架上的行星仪，抬头看天窗星图。转身点击后舱中央的黄铜星徽，开合两侧观景窗的百叶。快捷键 N 飘雪、J 换灯、K 流星雨。</p>
 <p><strong>飞向地球</strong>　按 E 定位正中仪表盘，点击「出舱」。舱内按 G 切换失重。空格上升、Q 下降，Shift 加速，舱外按 C 刹车，按 O 或点罗盘回望飞船，再按一次转向地球。按 Esc 释放鼠标，点击「请求接应」回舱。</p>
 <p>按 M 切换音乐，H 隐藏界面，F 全屏。自动漫游将重置舱内物品，点画面即可结束。</p>
@@ -611,6 +722,13 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 <p id="renderInfo" hidden><strong>完整版</strong>　角色高清网格随开盒和互动自动加载。渲染画质只调画面的分辨率与特效。</p>
 <label>渲染画质<select id="quality"><option value="ultra">超清 · 最高 4K</option><option value="high">高清 · 最高 1440p</option><option value="low">流畅 · 最高 1080p</option></select></label>
 <button id="ok">继续探索</button></dialog>
+<section id="tasting" hidden role="dialog" aria-modal="true" aria-labelledby="tasteTitle" aria-describedby="tasteHint">
+ <div id="tasteArea" tabindex="0" aria-label="转动零食，沿包装横向滑动撕开，轻点吃一口。也可按左右键和空格"></div>
+ <div id="tasteHead"><small id="tasteMode"></small><h1 id="tasteTitle"></h1><span id="tasteDots"></span></div>
+ <div id="tasteFooter"><div id="tasteHint" aria-live="polite"></div>
+ <div id="tasteTear" hidden role="progressbar" aria-label="拆开包装" aria-valuemin="0" aria-valuemax="100"></div>
+ <button id="tasteBack">放回抽屉</button><button id="oneBite">吃一口</button></div>
+</section>
 <section id="inHand" hidden aria-label="捧在手中">
  <div id="handArea" aria-label="在盒盖或袋口横向滑动拆封，也可按住左右方向键，拖底部旋转" tabindex="0"></div>
  <div id="handBanner">
@@ -632,7 +750,7 @@ body:has(#rescue:not([hidden])) .hints{display:none}
  </div>
 </section>
 <div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=f638ec4e27a8" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<script src="flight.js?v=bf123f4ca49e" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--

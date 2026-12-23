@@ -112,13 +112,17 @@ export function makePopBox(parent,s,size){
  box(tuck,dust,.89,.184,.009,0,-.084,0,.004)
  box(tuck,stock,.839,.048,.009,0,-.182,0,.004)
  const tabs=[wing(carton,-1,h,d),wing(carton,1,h,d)]
+ // These surfaces lie entirely inside the closed shell. When the
+ // hinge starts to move the original paper meshes unfold as usual.
+ const inner=[tuck,...tabs,...walls.children.filter(o=>o.isMesh&&o.material===dust)]
+ for(const o of inner)o.visible=false
  const tear=group(carton,0,h-.037,back+.0056)
  tear.name='Peelable seal'
  const strip=peelStrip(tear,{width:.944,height:.066,ink:packaging[s].ink,paper:'#f9edcf'})
  const seal=group(tear)
  box(seal,adhesive,.207,.004,.111,0,.053,-.058,.0018)
  box(seal,adhesive,.207,.047,.005,0,.029,-.002,.0018)
- return {wrap,carton,lid,tuck,tabs,tear,strip,seal,boxHeight:h,boxDepth:d}
+ return {wrap,carton,lid,tuck,tabs,tear,strip,seal,inner,boxHeight:h,boxDepth:d}
 }
 export function tearCarton(p,t,side=1,fall=0){
  p.strip.set(t,side,fall)
@@ -129,6 +133,7 @@ export function tearCarton(p,t,side=1,fall=0){
  }
 }
 export function openLid(p,t,side=1){
+ for(const o of p.inner)o.visible=t>0
  const unfold=smooth(t/.607),sides=smooth((t-.219)/.496)
  tearCarton(p,1,side,smooth(t/.361))
  p.lid.rotation.x=-2.22*unfold

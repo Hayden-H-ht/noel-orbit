@@ -4,7 +4,8 @@ import {dressParcel,resetParcel,parcelMotion,releaseAt,foldEnd} from './parcel.j
 import {wishes} from './crew-effects.js'
 import {detailSlot} from './closeup.js'
 
-import {firstWind} from './wind.js'
+import {drawBag} from './draw-bag.js'
+import {firstWind,hiddenId} from './wind.js'
 export const GIFT_POOL=0,DRAWER_POOL=1
 export const seriesNames=['星愿小队','风止之处']
 // Reference catalog only. Draw pools, saved IDs and odds remain independent.
@@ -43,7 +44,9 @@ export function inventory(update=()=>{}){
  }catch{}
  function reserve(demo=false,pool=GIFT_POOL){
  if(demo)return pool===DRAWER_POOL?(preview++===0?18:19):(preview++===0?0:3)
- return roll(Math.random(),pool)
+ const offset=pool===DRAWER_POOL?firstWind:0
+ const ids=pools[pool].map((_,i)=>i+offset)
+ return drawBag(ids,i=>counts[i],hiddenId,i=>pools[pool][i-offset])
  }
  function collect(id){
  seen.add(id);counts[id]++;last=id

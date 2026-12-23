@@ -1,3 +1,5 @@
+import {concert} from './concert.js'
+import {tasting} from './tasting.js'
 import {anchors} from './rig-data.js'
 import {firstPendant,friendId,pendantOf,pendantAct,performPendant} from './pop-acts.js'
 import {pendantGuest} from './pop-actor.js'
@@ -49,10 +51,15 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   camera.position.z=distance;camera.updateProjectionMatrix();camera.updateMatrixWorld(true)
  }
  resize(1280,720)
- let main=null,guest=null,food=null,held=null,invite=0,duetTimer=0,unpin
+ let main=null,guest=null,held=null,invite=0,duetTimer=0,unpin
  let time=0,age=0,mode='idle',stars=0,note=-1,touch=0,petCount=0,petSide=1,celebrate=0
  let hint='',hintLeft=0,beat=-1,combo=0,duetHit=0,duetMark=0,songLeft=0,songNote=-1
  let angle=0,tilt=0,facing=0,tilting=0,viewX=0,viewY=0,fave=false
+ const band=concert({scene,camera,say,playMode:which=>{
+  if(main?.id!==15||taste.active)return
+  if(mode!=='show'&&mode!=='encore')reset('show')
+  band.choose(which)
+ }})
  const profile=()=>main.custom?pendantAct(main.custom.entry):acts[main.id]
  const name=()=>main?title(main.id):''
  function say(s,seconds=2.4){hint=s;hintLeft=seconds}
@@ -123,17 +130,43 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   loose.removeFromParent()
   held.o.add(figure(0))
  }
- function clearSnack(){
-  if(!food)return
-  if(!food.done)food.item.o.visible=true
-  food.o.removeFromParent();food=null
- }
+ const taste=tasting({scene,camera,play,
+  mouth(){
+   if(!main)return v()
+   const r=main.root,end=main.mouth.clone()
+   // Pendants already return their posed lip. For the older crew transform
+   // the rest anchor through the same head pivot used by the eyelids.
+   if(!main.custom&&main.id>=0&&main.id<firstWind){
+    const paint=main.doll.children[0],head=main.rig.bones[1]
+    end.sub(paint.position).divide(paint.scale).sub(head.position)
+     .applyQuaternion(head.quaternion).add(head.position).multiply(paint.scale).add(paint.position)
+   }
+   return end.multiply(r.scale).applyQuaternion(r.quaternion).add(r.position)
+  },
+  react(kind,item,done){
+   if(!main)return
+   if(kind==='reach'){mode='eat';age=0;return}
+   if(!done){
+    emit(main,1,4,0xffd892,.42,.14,.076,.23)
+    return
+   }
+   if(fave){like();earn(2);play('heart')}
+   else emit(main,1,11,0xffe895,.74,.148,.096,.232)
+  },
+  finish(item,feed,done){
+   if(feed&&main){
+    mode='idle';age=0
+    if(done)say(fave?'最喜欢的'+item.name+'！':'好吃！最喜欢的是'+menus[profile()[1]],2.6)
+    else say('留着下一口 · 已放回抽屉')
+   }else notify(item.name+' · '+(done?item.taste:'已放回抽屉'),null,true)
+  }
+ })
  function clearGuest(){guest?.dispose();guest=null}
  function leave(){
   invite++;clearTimeout(duetTimer);unpin?.();unpin=null
   if(!main)return
   held.o.visible=true
-  clearSnack();clearGuest();main.dispose()
+  band.stop();taste.close();clearGuest();main.dispose()
   for(const b of buttons)b.o.visible=false
   main=held=null;fx.clear();lights.clear();crown.visible=false;mode='idle'
  }
@@ -147,6 +180,10 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   angle=tilt=facing=tilting=viewX=viewY=touch=time=age=petCount=stars=celebrate=combo=songLeft=0
   mode='idle';note=-1
   say(custom?'摸摸头 · 拖动身体转身 · 点「'+profile()[0]+'」试试':'拖动头部摸摸 · 拖动身体转身',4)
+  if(main.id===15){
+   band.warm()
+   say('点话筒唱歌，或坐到紫水晶钢琴前',4.8)
+  }
   step(0)
   // Only fetch the likely guest's small stage rig during free play. The
   // other full-resolution coat is requested when the invitation is sent.
@@ -166,7 +203,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  function reset(next){
   invite++;unpin?.();unpin=null
   if(mode==='duet')clearGuest()
-  clearSnack();fx.clear()
+  band.stop();taste.close();fx.clear()
   for(const b of buttons)b.o.visible=false
   age=stars=0;mode=next;hintLeft=0;beat=-1;songLeft=0
   angle=((angle%tau)+tau*1.5)%tau-PI
@@ -213,43 +250,15 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   return result
  }
  function feed(index){
-  if(!main||mode==='eat'&&age<1.19)return false
+  if(!main||taste.active)return false
   if(index==null)index=profile()[1]
   const item=typeof index==='object'?index:pantry.find(i=>i.flavor===index&&i.o.visible)
   if(!item||!pantry.includes(item)||!item.o.visible){
    say('这个口味吃完了 · 图鉴可补充礼盒');return false
   }
-  reset('eat')
-  const o=item.o.clone()
-  o.visible=true;o.userData={};scene.add(o)
-  item.o.visible=false
-  food={o,item,name:item.name}
+  reset('idle')
   fave=item.flavor===profile()[1]
-  say('尝一口'+item.name+'…',.89)
-  play(523.25)
-  showSnack(0)
-  return true
- }
- function showSnack(t){
-  const {o,item:{wrapped}}=food
-  const p=smooth((t-.14)/.67),q=1-smooth((t-.75)/.239),r=main.root
-  const end=main.mouth.clone().multiplyScalar(r.scale.x)
-  if(main.custom||main.id>=firstWind)end.applyQuaternion(r.quaternion)
-  end.add(r.position)
-  o.position.set((1-p)*.322+end.x*p,end.y-.225*(1-p)+.108*sin(p*PI)-.052*q,(1-p)*.36+(end.z+.017)*p)
-  o.rotation.set(wrapped?.18:.54,(wrapped?PI*.5:.21)+1.3*(1-p),.31-.42*p,'YXZ')
-  o.scale.setScalar(Math.max(.00001,q*smooth((t+.02)/.22)*(.82+.14*sin(t*7))))
-  o.visible=q>.005
-  if(t>=.86&&!food.done){
-   food.done=true
-   play(fave?'heart':'bell')
-   if(fave){
-    like(main,1.16);say('最喜欢的'+food.name+'！',2.1);earn(2)
-   }else{
-    emit(main,1,12,0xffefb9,1,.18,.07,.25)
-    say('好吃！最喜欢的是'+menus[profile()[1]],2.7)
-   }
-  }
+  return taste.pick(item,true)
  }
  function launch(size=.67){
   fx.launch(profile()[2],main.root,main.root.position.clone().add(v(0,-.19,-.08)),size)
@@ -257,7 +266,9 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  function talent(){
   if(!main)return
   if(mode==='show'||mode==='encore'){reset('idle');return}
-  reset('show');launch(.665)
+  reset('show')
+  if(main.id===15){band.choose('piano');return}
+  launch(.665)
   play(profile()[2]===15?392:profile()[2]===11?'dream':'bell')
  }
  function tone(key,manual=true){
@@ -384,14 +395,16 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   const motif=profile()[2],part=Math.floor(t/.24)
   if(beat!==part){
    beat=part
-   if(id===15&&songLeft<=0)tone(tune[beat%16],false)
+   if(id===15&&!band.mode&&songLeft<=0)tone(tune[beat%16],false)
    if(id!==15&&beat%4===1){
     if(id===5||id===21)emit(main,3,7,0xffffff,1,.18,.11,.21)
     else emit(main,1,7,themes[motif][1+(beat%3)],.92,beat%8===1?-.247:.247,.097)
     if([3,9,17].includes(id))play(pitches[profile()[3][Math.floor(beat/4)%3]]*(id===3?2:1))
    }
-   if(encore&&beat===1)play(id===15?392:'gift')
-   if(!encore&&beat>0&&beat%16===0)launch(.61)
+   if(encore&&beat===1&&id!==15)play('gift')
+   if(band.mode&&beat%4===2){
+    emit(main,2,2,[0xf4ceff,0xf3b5f2,0x9fecff][(beat>>2)%3],.56,beat%8===2?.175:-.175,.038,.052)
+   }else if(!band.mode&&!encore&&beat>0&&beat%16===0)launch(.61)
   }
   if(id===15&&songLeft>0){
    p.key=songNote;p.press=clamp(1-(1.12-songLeft)/.26)
@@ -403,21 +416,26 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    if(id!==15)p.lean+=(note-1)*.15*b
   }
   p.blink=Math.max(p.blink,blink(time))
-  pose(main,p,1+(scale-1)*live,angle,tilt)
+  if(band.mode)note=band.perform(main,p,pose,dt,halfX,angle,tilt,songLeft,songNote)
+  else pose(main,p,1+(scale-1)*live,angle,tilt)
   // Keep all three targets outside the silhouette, including portrait aspect ratios.
   for(let i=0;i<3;i++){
    const {o,step}=buttons[i],side=i-1
    o.visible=!encore&&!(stars&(1<<i))
    if(!o.visible)continue
    const z=.385,parallax=1-z/distance
-   const x=side*Math.min(.51,halfX*.775)
-   const y=side?.079+.037*cos(time*2+i):Math.min(.66*halfY,.524)+.017*sin(2.41*time)
+   const concertRow=band.mode&&width/height<1.14
+   const concertSide=band.mode&&!concertRow
+   const x=concertRow?side*halfX*.49:concertSide?(side||-1)*Math.min(.755,halfX*.783):side*Math.min(.51,halfX*.775)
+   const y=concertRow?-(band.mode==='mic'?.461:height<666?.375:.412)*halfY+.009*cos(time*2+i):
+    concertSide?(side?.225:-.059)+.017*cos(time*2+i):
+    side?.079+.037*cos(time*2+i):Math.min(.66*halfY,.524)+.017*sin(2.41*time)
    o.position.set((x+.013*sin(2*time+i))*parallax,y*parallax,z)
-   const size=Math.min(1.08,halfX*1.47+.17)*(.94+.07*sin(5*time+i*2))*parallax
+   const size=(concertRow?.594:concertSide?.803:Math.min(1.08,halfX*1.47+.17))*(.94+.07*sin(5*time+i*2))*parallax
    o.scale.setScalar(Math.max(.001,size*smooth((t-.098*i)/.285)))
    step(time)
   }
-  if(encore&&t>=duration){reset('idle');say('返场结束 · 再玩一次或拍张合影')}
+  if(encore&&!band.mode&&t>=duration){reset('idle');say('返场结束 · 再玩一次或拍张合影')}
  }
  function solo(t){
   const p=idle(),id=main.id
@@ -433,7 +451,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    p.roll+=.069*s*petSide;p.arms+=.26*s;p.lift+=(extra?.87:.13)*s;p.wing+=s*.39
    if(t>1.26)mode='idle'
   }else if(mode==='eat'){
-   const bite=smooth((t-.27)/.53)*(1-smooth((t-1.08)/.33)),chew=smooth((t-.84)/.19)*(1-smooth((t-1.67)/.43))
+   const bite=smooth(t/.34)*(1-smooth((t-.47)/.29)),chew=smooth((t-.38)/.093)*(1-smooth((t-.77)/.31))
    p.nod+=.085*bite+.082*sin(18*t)*chew;p.ear+=.094*sin(t*15)*chew
    p.blink=Math.max(p.blink,chew);p.turn=.22*sin(t*4)*bite
    p.arms-=.18*bite;p.lift+=.85*bite+.17*chew
@@ -442,12 +460,11 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   }
   const size=(1-.6*entering+.049*sin(PI*clamp(time/.47)))*Math.min(1.07,.659/main.h)
   pose(main,p,size,angle,tilt)
-  if(food)showSnack(t)
-  if(mode==='eat'&&t>2.16){clearSnack();mode='idle'}
+  if(mode==='eat'&&t>1.07)mode='idle'
  }
  let frameDt=1/60
  function step(dt){
-  if(!main)return
+  if(!main){taste.step(dt);return}
   frameDt=dt
   time+=dt;age+=dt
   combo=Math.max(0,combo-dt);songLeft=Math.max(0,songLeft-dt)
@@ -463,7 +480,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    crown.rotation.set(.21,time*1.17,.11)
    crown.scale.setScalar(r.scale.x*(1+.28*sin(PI*celebrate/2.65)))
   }
-  fx.step(dt,.15);lights.step(dt)
+  fx.step(dt,.15);lights.step(dt);taste.step(dt)
  }
  function point(o){
   const k=distance/(distance-o.position.z)
@@ -497,7 +514,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   say(first?'找到三次 · 合影解锁极光相框':'用时 '+t.toFixed(1)+' 秒 · 你又找到我了！',5.6)
   launch(.69);lights.puff(v(0,.11,.12),1,43,0xffca8e,2.4)
  }
- return {scene,camera,resize,enter,leave,syncMelody,step,pet,twist,look,feed,stocks,talent,collect,duet,tone,again,pick,message,reward,
+ return {taste,band,scene,camera,resize,enter,leave,syncMelody,step,pet,twist,look,feed,stocks,talent,collect,duet,tone,again,pick,message,reward,
   quality:q=>{fx.quality(q);chooseDetail(q)},flags:id=>notes[id]||0,
   get fine(){return main?.custom?main.custom.ready:!!main?.detail?.ready},
   get pendant(){return main?.custom?.entry||null},get on(){return !!main},get mode(){return mode},get id(){return main?.id??-1},

@@ -52,6 +52,9 @@ export async function cabinModel(a,current){
  let model,rig,detail
  try{
   await preview
+  // Start the detail download on the initiating tap, but never clone and
+  // bind the whole skeleton in the tap's microtask when preview is cached.
+  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
   if(!current())return
   model=figure(id)
   rig=a.entry.star?rigCrew(model,id):bindWind(model.children[0],id)
@@ -65,11 +68,12 @@ export async function cabinModel(a,current){
  const rare=a.entry.type===2
  a.cabin={detail,model,pose(time,dt,turn,nod,reduce){
   if(!rig)return
-  const hi=Math.min(1,Math.max(0,(time-.09)*3.1))*Math.min(1,Math.max(0,((rare?2.57:1.95)-time)*2))
+  const pulse=time%(8.1+.362*(id%6))
+  const hi=Math.min(1,Math.max(0,(pulse-.09)*3.1))*Math.min(1,Math.max(0,((rare?2.57:1.95)-pulse)*2))*(time>pulse?.47:1)
   const beat=time*8.72+id*.48
   const blink=Math.max(0,1-Math.abs((time+id*.18)%3.7-.14)/.118)
-  rig.pose(reduce?{}:{lean:.025*Math.cos(time*2.14)-turn*.079,nod:.036*Math.sin(time*2.47)+nod*.087,
-   turn:.067*Math.sin(time*1.27)+turn*.12,lift:.091+.03*Math.sin(time*3),arms:.035,
+  rig.pose(reduce?{}:{lean:.039*Math.cos(time*2.14)-turn*.079+.093*hi*Math.sin(beat*.55),nod:.043*Math.sin(time*2.47)+nod*.087+.115*hi*Math.sin(beat*.85),
+   turn:.092*Math.sin(time*1.27)+turn*.12+.14*hi*Math.cos(beat*.318),lift:.091+.03*Math.sin(time*3)+.18*hi,arms:.055+.083*hi,
    ear:.047*Math.cos(time*3.61)+hi*.134*Math.sin(beat),blink,tail:.16*Math.sin(time*3.8),wing:.073*Math.cos(time*3.1)+hi*.364,
    wave:(1.31+.28*Math.sin(beat*1.32))*hi,kick:.416*hi*Math.sin(beat),hat:id===9?.79*hi*Math.abs(Math.cos(time*3.17)):0})
   detail.pose()

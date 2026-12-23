@@ -1,0 +1,74 @@
+[
+  {
+    "title": "关键词",
+    "file": "set-1.m4a",
+    "duration": 210.27,
+    "bytes": 6755366,
+    "sha256": "25a2ab868d532dd8dce7e1c2a252b44eb09fb92d2638e986ca1b762a6c270997",
+    "offset": 0,
+    "frames": 2523
+  },
+  {
+    "title": "愿与愁",
+    "file": "set-2.m4a",
+    "duration": 231.59,
+    "bytes": 7511845,
+    "sha256": "f2702b1f7bf01a22d68470932287a6c9f13204ee2912755e473797567d56159b",
+    "offset": 2523,
+    "frames": 2779
+  },
+  {
+    "title": "不为谁而作的歌",
+    "file": "set-3.m4a",
+    "duration": 265.8,
+    "bytes": 8681454,
+    "sha256": "175e891b9f2bf624e648ed7d1c4c94cd61a35f59df6ea057d3f53cefa7878df0",
+    "offset": 5302,
+    "frames": 3189
+  },
+  {
+    "title": "豆浆油条",
+    "file": "set-4.m4a",
+    "duration": 255.99,
+    "bytes": 8443717,
+    "sha256": "be86894e34aef4f53f9e957698288933ef5db634516c92126598522e089fb070",
+    "offset": 8491,
+    "frames": 3071
+  },
+  {
+    "title": "伟大的渺小",
+    "file": "set-5.m4a",
+    "duration": 277.63,
+    "bytes": 9038054,
+    "sha256": "733b30fc48ceb6e98b83e8f4bc6dd2f055806ad6630791d71d75e30b1256764f",
+    "offset": 11562,
+    "frames": 3331
+  },
+  {
+    "title": "只对你说",
+    "file": "set-6.m4a",
+    "duration": 230.02,
+    "bytes": 7567689,
+    "sha256": "7ebd87e66c9ade6de2e2e3520c62b06d85bc1e9755fcd7c8e09df13b541d685b",
+    "offset": 14893,
+    "frames": 2760
+  },
+  {
+    "title": "只要有你的地方",
+    "file": "set-7.m4a",
+    "duration": 291.56,
+    "bytes": 9368971,
+    "sha256": "96991746226ede3e7583df9d5e525cb46d14ce9d33c16abc11ae084c7ec32e15",
+    "offset": 17653,
+    "frames": 3498
+  },
+  {
+    "title": "圣所",
+    "file": "set-8.m4a",
+    "duration": 229.52,
+    "bytes": 7557363,
+    "sha256": "d6c6f896a822912c695fb484eb3c60b9542011b551c275391af9ef8df93bc355",
+    "offset": 21151,
+    "frames": 2754
+  }
+]

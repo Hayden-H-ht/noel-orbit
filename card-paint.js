@@ -173,7 +173,9 @@ function portrait(c,photo){
 }
 export function redraw(d,back){
   if(d.wind)return windCard(d,back)
-  const card=canvas(),c=card.getContext('2d'),t=printFor(d),{ink,sky,foil}=t
+  // Keep the worker's card on the CPU until the final texture upload. A
+  // GPU canvas can force the animation context to wait on the other queue.
+  const card=canvas(),c=card.getContext('2d',{willReadFrequently:true}),t=printFor(d),{ink,sky,foil}=t
   c.lineCap=c.lineJoin='round';c.imageSmoothingQuality='high'
   const title=back?paper:ink,rule=back?foil:ink
   c.fillStyle=back?ink:gradient(c,30,0,W,H,paper,'#fffdf3',foil+'e8')

@@ -36,7 +36,7 @@ function assets(offline,sidecars=false){
     return {contents:'export default '+JSON.stringify(meta)}
    })
    // Large planet maps and the music keep their own browser cache.
-   api.onLoad({filter:/\.(mp3|webp|jpg|png)$/},({path:file})=>{
+   api.onLoad({filter:/\.(mp3|webp|jpg|png|gz|bin)$/},({path:file})=>{
     const ref=path.relative(process.cwd(),file).replaceAll('\\','/')+'?v='+digest(fs.readFileSync(file)).slice(0,12)
     return {contents:'export default '+JSON.stringify(ref)}
    })
@@ -46,7 +46,7 @@ function assets(offline,sidecars=false){
 export async function bundle(file,offline=true,options={}){
  const {sidecars=false,...settings}=options
  const out=await build({entryPoints:[file],bundle:true,minify:true,charset:'utf8',format:'iife',plugins:[assets(offline,sidecars)],
-   loader:{'.glb':'binary','.png':'dataurl','.jpg':'dataurl','.mp3':'dataurl','.webp':'dataurl'},
+   loader:{'.bin':'binary','.gz':'binary','.glb':'binary','.png':'dataurl','.jpg':'dataurl','.mp3':'dataurl','.webp':'dataurl'},
    write:false,legalComments:'inline',target:'es2022',...settings})
  return out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
 }
@@ -87,6 +87,7 @@ async function library(folder){
   const data=fs.readFileSync(item.file)
   write(path.join(resources,'crew-'+String(item.id).padStart(2,'0')+'.js'),'document.currentScript.payload="'+data.toString('base64')+'"\n')
  }
+ fs.cpSync('media',path.join(out,'media'),{recursive:true})
  const packed=await bundle('play.js',true,{sidecars:true})
  write(path.join(out,'星夜号.html'),shell.replace('/*game*/',()=>packed)+licenses())
 }
@@ -94,11 +95,16 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  verify()
  const lib=process.argv.indexOf('--library')
  if(lib>=0){await library(process.argv[lib+1]);process.exit(0)}
+ write('stage/studio.js',(await bundle('stage-room.js',false)).replace(/[ \t]+$/gm,''))
+ const room=fs.readFileSync('stage-room.html','utf8')
+ write('stage/index.html',(room.replace('src="studio.js"','src="studio.js?v='+digest(fs.readFileSync('stage/studio.js')).slice(0,12)+'"')+licenses()).replaceAll('\r\n','\n'))
  write('weave.js',await buildWorker())
  write('fabrics.js',await buildWorker('surface-worker.js'))
  // Stream the original files once. Passing a Blob promise directly to
  // shipTexture also avoids exhausting the preload cache on large 4K maps.
- const images=['clouds4k.jpg','earth4k.jpg']
+ // After the launch script, issue exactly the maps shipTexture will use.
+ // Do not wait for the box meshes to be assembled to request the paper.
+ const images=['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.jpg',...boxes]
  const queue=files=>'if(window.fetch){const jobs=window.noelMaps??=new Map();for(const path of '+JSON.stringify(files.map(versioned))+'){jobs.set(path,fetch(path,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null))}}'+String.fromCharCode(10)
  const code=queue(images)+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)

@@ -263,8 +263,8 @@ export function festival(play){
   camera.updateMatrixWorld()
   const local=camera.worldToLocal(at.clone())
   const dist=clamp(-local.z*.85,.65,3.11)
-  const center=camera.localToWorld(v(clamp(local.x*.41,-dist*.236,dist*.236),dist*.122,-dist))
-  center.y=clamp(center.y,.37,3.03)
+  const center=camera.localToWorld(v(clamp(local.x*.41,-dist*.236,dist*.236),dist*.302,-dist))
+  center.y=clamp(Math.max(center.y,at.y+.72),1.94,3.18)
   center.x=clamp(center.x,-3.28,3.28)
   center.z=clamp(center.z,-3.04,3.48)
   const r=clamp(Math.min(dist*.395,dist*.427*camera.aspect,3.96-center.y),.186,1.065)
@@ -301,7 +301,8 @@ export function festival(play){
    const {x,y,z,r,mode,delay}=queue.shift()
    // Launch from the lower window rail and let each shell bloom higher in the
    // star field so the show clears the cabin roofline.
-   shell(v(x*.51,-1.55,z+.37),v(x*1.09,y+.68,z),r*1.126,mode,delay,new T.Quaternion(),null,true)
+   const lift=1.37+(y-3.08)*.39
+   shell(v(x*.56,-.86,z+.61),v(x*1.12,y+lift,z-1.7),r*1.185,mode,delay,new T.Quaternion(),null,true)
   }
   lamp.intensity=0
   let shade=busy>.21?Math.min(1,elapsed*1.34,busy):0

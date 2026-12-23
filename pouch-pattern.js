@@ -155,7 +155,7 @@ export function makePattern(job){
  let bitmap=null
  if(!patch&&typeof OffscreenCanvas!=='undefined'){
   const canvas=new OffscreenCanvas(1536,748)
-  printBag(canvas.getContext('2d'),1536,748,job)
+  printBag(canvas.getContext('2d',{willReadFrequently:true}),1536,748,job)
   bitmap=canvas.transferToImageBitmap()
  }
  return {views,bitmap}

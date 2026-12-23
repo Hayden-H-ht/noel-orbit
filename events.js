@@ -1,6 +1,7 @@
 import {T,PI,tau,scene,camera,v,group,add,lit,mat,mesh,texture,rand,clamp,smooth,sin,cos,glow,tube} from './world.js'
 import {fixtures} from './cabin.js'
-import {hit} from './holiday.js'
+import {hit,tree} from './holiday.js'
+import {garland,meteorVeil} from './celestial.js'
 import {stockingTypes,stockingNames,prepareStockings,hasStocking} from './surprises.js'
 
 export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explode,burst}){
@@ -47,62 +48,54 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  function snowfall(){snowing=!snowing;flurryTime=0;snow.visible=snowing;play('heart');notify(snowing?'舱内开始飘雪':'雪停了')}
  hit(star,()=>snowing?'停雪':'让舱内飘雪',snowfall)
  hit(bear,'抱抱床头熊',()=>{hug=1.95;play('heart');explode(bear.getWorldPosition(v()).add(v(0,.5,.18)),true)})
- const streaks=group(scene)
- const trail=texture(768,96,c=>{
- const img=c.createImageData(768,96)
- for(let j=0;j<96;j++)for(let i=0;i<768;i++){
- const t=i/768,r=Math.abs(j-47.5)/(1+6*t)
- img.data.set([255,255,255,255*(1-t)**1.85*Math.min(1,1.55*Math.exp(-r*r)+.24*Math.exp(-r*.29))],4*(j*768+i))
+ const sky=meteorVeil(camera),lights=garland(tree)
+ let polar=0,jingle=0,globeReady=false
+ const {crystal,chimes,orbitCharm}=fixtures
+ const nav=(detail)=>window.dispatchEvent(new CustomEvent('noel-destination',{detail}))
+ function meteor(look=false){
+  rain=11;play('gravity')
+  notify('星雨已出发 · 望向前窗和月球')
+  if(look)nav('sky')
  }
- c.putImageData(img,0,0)
+ function aurora(){
+  polar=22;crystal.start()
+  flurryTime=6;lights.light(1);play('dream')
+  notify('水晶球醒了 · 再点一次去看窗外的极光')
+ }
+ hit(crystal.o,()=>globeReady&&polar>0?'去前窗看极光':'摇一摇 · 水晶球',()=>{
+  if(globeReady&&polar>0){globeReady=false;nav('sky');polar=22;rain=11;crystal.start()}
+  else{aurora();globeReady=true}
  })
- const ribbon=new T.PlaneGeometry(1,1);ribbon.translate(.5,0,0)
- const hues=[0x8bdfff,0xffcb84,0xd7bfff,0x7daeff,0xffb7ad]
- for(let i=0;i<58;i++){
- const close=i%11===0
- const g=group(streaks),size=close?1.21:.29+.69*rand()**2
- const len=close?16:5+rand()*8
- const material=lit(hues[i%5],{map:trail,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide})
- const tail=mesh(g,ribbon,material)
- tail.scale.set(len,2,1)
- const halo=glow(g,hues[i%5],2.34,0,0,0,.96)
- glow(g,0xffffff,.49,0,0,0,.99)
- const embers=new T.BufferGeometry(),points=[]
- for(let j=0;j<(close?150:40);j++){
- const x=rand()**2*len*.7;points.push(x,(rand()-.5)*x*.062,0)
- }
- embers.setAttribute('position',new T.Float32BufferAttribute(points,3))
- const grit=new T.Points(embers,new T.PointsMaterial({color:hues[i%5],size:.062,transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}))
- g.add(grit)
- if(close)for(let j=0;j<3;j++){
- const spark=group(g,1+j*.76,(j-1)*.097,0)
- spark.rotation.z=(j-1)*.045
- mesh(spark,ribbon,material).scale.set(3+j,.51,1)
- glow(spark,hues[i%5],.29,0,0,0,.78)
- }
- const x=rand()*68-24,y=10+rand()*18,angle=Math.atan2(39-y,72-x)+.04*rand()
- if(close){
-  for(let j of [-1,1]){
-   const ember=mesh(g,ribbon,material)
-   ember.rotation.z=j*.095
-   ember.position.set(.12,0,.03)
-   ember.scale.set(j===1?1.8:2.92,.42,1)
-  }
- }
- g.rotation.z=angle
- g.userData={x,y,z:close?-33:-44-rand()*16,delay:i===0?.22:rand()*7.44,duration:close?1.97:1.19+rand()*1.22,speed:close?25:21+rand()*17,angle,size,tail,halo,grit,len}
- }
- // Cross the main viewport at staggered times, never popping at the glass.
- for(const [i,x,y,d] of [[11,24,14,0],[22,19,16,1.98],[33,27,13,4.81],[44,14,15,5.81],[55,21,14,7.26]]){
-  Object.assign(streaks.children[i].userData,{x,y,delay:d,angle:.371+(i%3)*.043,speed:23.6,duration:2.18,size:1.38})
- }
- streaks.visible=false
- function meteor(){rain=10;notify(camera.position.z<-5?'流星雨 · 望向月球':'流星雨 · 看向前方舷窗');play('gravity')}
- for(let p of panels)hit(p,'召唤流星雨',meteor)
+ hit(chimes,'风铃 · 呼唤一场星雨',()=>{jingle=3;meteor(true)})
+ hit(orbitCharm,'土星吊坠 · 点亮星图',()=>{boost();lights.light(3)})
+ hit(fixtures.socksNote,'读一读 · 红袜子上的留言',()=>nav('leftNote'))
+ hit(fixtures.globeNote,'读一读 · 从北极寄来的信',()=>nav('rightNote'))
+ for(const panel of panels)hit(panel,'召唤流星雨',()=>meteor())
+ const countKey='noel.orbit.stockings.v2'
+ let previous=0
+ try{previous=Math.max(0,Number(localStorage.getItem(countKey))||0)%30|0}catch{}
  const bonus=stockingTypes.slice(0,-1),names=stockingNames
- let clicks=0,draw=Math.floor(rand()*bonus.length),loading=null
- socks.forEach((o,i)=>hit(o,()=> '翻翻圣诞袜 · '+(clicks%5)+' / 5',async()=>{
- if(o.userData.k>0||loading)return
+ let clicks=previous,draw=clicks-Math.floor(clicks/5),loading=null
+ let queued=[],santaRound=0
+ function santa(){
+  const effect=santaRound++%4
+  if(effect===0)nav('screen')
+  else if(effect===1){aurora();nav('sky');notify('圣诞老人把北极光带上了飞船')}
+  else if(effect===2){flurryTime=9;lights.light(2);play('heart');notify('雪花落满了生活舱')}
+  return effect
+ }
+ function resetQueue(){queued=[];loading=null}
+ function press(o,i){
+  if(loading){
+   if(queued.length<12)queued.push([o,i])
+   return
+  }
+  collect(o,i).finally(()=>{
+   if(!loading&&queued.length)press(...queued.shift())
+  })
+ }
+ socks.forEach((o,i)=>hit(o,()=> '翻翻圣诞袜 · '+(clicks%5)+' / 5',()=>press(o,i)))
+ async function collect(o,i){
  const type=(clicks+1)%5===0?'santa':bonus[draw%bonus.length]
  if(!hasStocking(type)){
   const task=loading={}
@@ -117,6 +110,7 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  }
  o.userData.k=.48
  const at=o.getWorldPosition(v()),s=Math.sign(at.x),special=++clicks%5===0
+ try{localStorage.setItem(countKey,String(clicks%30))}catch{}
  const prev=active.find(b=>special?b.type==='santa':b.sock===i)
  // Keep one toy in hand without letting the same stocking fill the whole room.
  if(prev&&prev===inHand()){
@@ -127,15 +121,18 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  const j=draw%bonus.length
  at.x-=s*.39
  if(special){
- spawn('santa',at,v(-s*3.29,1.1,.12));burst(at,0)
- notify('圣诞老人来了！点他再领一份礼物')
+ const santaToy=spawn('santa',at,v(-s*1.34,1.35,.07));burst(at,0)
+ santaRound=0
+ nav('santaReady')
+ notify('圣诞老人来了 · 点他看一段圣诞短片')
  }else{
  draw++
- let b=spawn(bonus[j],at,v(-s*1.95,1.4,.23));b.sock=i
+ let b=spawn(bonus[j],at,v(-s*1.37,.74,.16));b.sock=i
+ b.o.userData.blocked=()=>b.age<.71
  notify('圣诞袜 · '+names[j]+'　'+(clicks%5)+' / 5　点玩偶捧起')
  }
  explode(at);play('gift')
- }))
+ }
  function step(dt,k){
  time+=dt
  blinds.animate(dt)
@@ -155,25 +152,13 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  seeds.forEach(([x,y,z,s],i)=>a.setXYZ(i,x+.29*sin(time*.77+i),3.79-(y+time*s)%3.75,z+.23*cos(time*.5+i)))
  a.needsUpdate=true
  }
- if(rain>0||streaks.visible||time%26<10){
- rain=Math.max(0,rain-dt);streaks.visible=rain>0||time%26<10
- let i=0
- for(let g of streaks.children){
- const {x,y,z,delay,duration,speed,angle,size,tail,halo,grit,len}=g.userData,t=(rain?10-rain:time%26)-delay
- g.visible=t>=0&&t<duration&&(rain>0||i<11);i++
- if(g.visible){
- const f=t/duration,hot=smooth(f*5)*smooth((1-f)*3.6),s=speed*t*(1-.09*f)
- g.position.set(x-s*cos(angle),y-s*sin(angle)-.54*t*t,z+2*t+Math.min(0,camera.position.z+19)*.85)
- g.rotation.z=angle+.059*t
- g.scale.setScalar(size*(.28+.72*hot))
- tail.scale.x=len*(.19+.81*smooth(f*3.5))
- tail.material.opacity=hot*(1.1+.22*sin(t*19))
- halo.scale.setScalar(2.9+.47*sin(t*14)+1.74*Math.exp(-((f-.67)**2)/.002))
- grit.position.x=(t*1.78)%1
- grit.material.opacity=hot*(.58+.28*sin(32*t))
- }
- }
- }
+ polar=Math.max(0,polar-dt);rain=Math.max(0,rain-dt)
+ if(!polar)globeReady=false
+ sky.step(time,rain,smooth((22-polar)/1.58)*smooth(polar/3.85))
+ crystal.step(time,dt);lights.step(dt)
+ jingle=Math.max(0,jingle-dt)
+ chimes.rotation.z=.025*sin(time)+.25*sin(time*11)*jingle/3
+ orbitCharm.rotation.y=.46*sin(time*.83)+.2*chart
  if(hug>0){
  hug=Math.max(0,hug-dt)
  const pulse=sin(PI*hug/1.95)
@@ -182,10 +167,10 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  for(let o of socks)if(o.userData.k>0){let a=o.userData.k=Math.max(0,o.userData.k-dt);o.rotation.z=-.16+sin(a*21)*a*.73}
  }
  function reset(){
- loading=null
+ resetQueue();santaRound=0;polar=jingle=0;globeReady=false
  blinds.animate(0,true);fast=chart=0;fixtures.gimbal.rotation.z=0;orrery.rotation.y=0;fixtures.orbLight.visible=false
- light(0,true);snowing=snow.visible=streaks.visible=false;clicks=rain=hug=flurryTime=0;bear.scale.setScalar(1.295)
+ light(0,true);snowing=snow.visible=false;rain=hug=flurryTime=0;bear.scale.setScalar(1.295)
  for(let o of socks){o.userData.k=0;o.rotation.z=-.16}
  }
- return {cancelStocking(){loading=null},get moving(){return hug>0||socks.some(o=>o.userData.k>0)},get chart(){return chart},step,reset,light,snowfall,meteor,flurry(){flurryTime=6},shower(){if(rain<=0)rain=10}}
+ return {cancelStocking:resetQueue,santa,aurora,twinkle:i=>lights.light(i),get stockings(){return clicks%5},get moving(){return hug>0||crystal.busy||socks.some(o=>o.userData.k>0)},get chart(){return chart},step,reset,light,snowfall,meteor,flurry(){flurryTime=6},shower(){if(rain<=0)rain=11}}
 }
