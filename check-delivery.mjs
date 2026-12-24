@@ -62,6 +62,11 @@ for(const [source,{source:digest,tiles,width}] of Object.entries(manifest)){
 }
 assert(boot.includes(ref('fabrics.js'))&&page.includes(ref('fabrics.js')),'Share the same fabric worker during and after boarding')
 assert(head.includes(ref('fabrics.js'))&&head.includes(ref('hull.js')),'Start the pantry and cabin while streaming the page')
+const packed=JSON.parse(head.match(/\}\)\(\.\.\.(\[.*?\])\)<\/script>/)[1])
+for(const [i,name]of ['hull.js','fabrics.js'].entries()){
+ assert.equal(packed[i],ref(name))
+ assert.equal(packed[i+2],read(name),'The embedded worker must match its fallback')
+}
 for(const path of ['weave.js','music.mp3','packaging/08.jpg']){
  assert(boot.includes(ref(path)),path+' is not versioned with its content')
  if(!path.startsWith('packaging'))assert(!head.includes(ref(path)),path+' should be loaded by the game')

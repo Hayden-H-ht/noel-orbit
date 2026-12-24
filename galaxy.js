@@ -30,16 +30,17 @@ export function galaxy(stars,rand){
  gl_FragColor=vec4(hue*mist*1.24+core*.36*mist*exp(-abs(a+.038)*34.)*pow(b+.4,3.),1.);
  }`})
  stars.add(new T.Mesh(new T.SphereGeometry(500,40,24),material))
- const p=[],f=[],cols=[0x89caff,0xffe9bb,0xb6c5ff,0xe7d3ff].map(x=>new T.Color(x)),rgb=[]
- for(let i=0;i<21700;i++){
+ const count=21700,d=new T.Vector3(),p=new Float32Array(3*count),f=new Float32Array(3*count)
+ const cols=[0x89caff,0xffe9bb,0xb6c5ff,0xe7d3ff].map(x=>new T.Color(x)),rgb=new Float32Array(count*3)
+ for(let i=0;i<count;i++){
  const a=rand()*Math.PI*2,x=Math.sin(a),z=-Math.cos(a)
  const y=.18*x-.155*z+(rand()+rand()+rand()-1.5)*(i%3?.13:.32)
- const d=new T.Vector3(x,y,z).normalize().multiplyScalar(375+rand()*25)
- p.push(d.x,d.y,d.z);f.push(rand(),rand()*6.28,rand())
- rgb.push(...cols[i%4].toArray())
+ d.set(x,y,z).normalize().multiplyScalar(375+rand()*25).toArray(p,3*i)
+ f[i*3]=rand();f[i*3+1]=rand()*6.28;f[i*3+2]=rand()
+ cols[i%4].toArray(rgb,3*i)
  }
  const geo=new T.BufferGeometry()
- for(let [key,data] of [['position',p],['seed',f],['hue',rgb]])geo.setAttribute(key,new T.Float32BufferAttribute(data,3))
+ for(let [key,data] of [['position',p],['seed',f],['hue',rgb]])geo.setAttribute(key,new T.BufferAttribute(data,3))
  stars.add(new T.Points(geo,new T.ShaderMaterial({uniforms:{t},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
  vertexShader:`attribute vec3 seed,hue;varying vec3 light;uniform float t;
  void main(){

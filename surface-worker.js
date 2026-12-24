@@ -23,10 +23,10 @@ self.onmessage=async({data:{key,w,h,seed,recipe,panel,card}})=>{
    return
   }
   const canvas=new OffscreenCanvas(w,h)
-  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const ctx=canvas.getContext('2d',key==='spruce'?{}:{willReadFrequently:true})
   if(panel)printPanel(ctx,panel)
   else paintSurface(ctx,key,seed)
-  if(self.createImageBitmap&&self.ImageDecoder){
+  if(key!=='spruce'&&self.createImageBitmap&&self.ImageDecoder){
    const flip=await createImageBitmap(canvas,{imageOrientation:'flipY',premultiplyAlpha:'none'})
    self.postMessage({key,bitmap:{flip}},[flip])
    return

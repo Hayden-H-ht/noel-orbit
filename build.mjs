@@ -27,7 +27,24 @@ async function buildCabinWorker(){
   }}]})
  return result.outputFiles[0].text
 }
-function startCabin(url,surfaceURL){
+function startCabin(url,surfaceURL,hullSource,fabricSource){
+ // Each worker is in the compressed response. Start it without another
+ // connection or cache lookup. Retain regular URLs for restrictive clients.
+ function thread(path,source,name){
+  if(source){
+   let href
+   try{
+    href=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+    const worker=new Worker(href,{name})
+    const release=()=>{if(href){URL.revokeObjectURL(href);href=null}}
+    worker.addEventListener('message',release,{once:true})
+    worker.addEventListener('error',release,{once:true})
+    setTimeout(release,12000)
+    return worker
+   }catch{if(href)URL.revokeObjectURL(href)}
+  }
+  return new Worker(path,{name})
+ }
  if(!window.Worker||!window.OffscreenCanvas||!/^https?:$/.test(location.protocol))return
  window.noelCabin=new Promise(resolve=>{
   let w,settled=false
@@ -43,7 +60,7 @@ function startCabin(url,surfaceURL){
   }
   const timer=setTimeout(()=>done(null),9500)
   try{
-   w=new Worker(url,{name:'星夜号 · 船舱装配'})
+   w=thread(url,hullSource,'星夜号 · 船舱装配')
    w.onmessage=e=>done(e.data)
    w.onmessageerror=()=>done(null)
    w.onerror=e=>{e.preventDefault();done(null)}
@@ -60,7 +77,7 @@ function startCabin(url,surfaceURL){
   if(window.noelPantry===initial)delete window.noelPantry
  }
  try{
-  const worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
+  const worker=thread(surfaceURL,fabricSource,'星夜号 · 船舱纹理')
   initial=window.noelPantry={worker,surfaceURL,expiry:setTimeout(abandon,30000)}
   worker.onmessage=({data})=>{initial.food=data.food||null}
   worker.onmessageerror=abandon
@@ -79,7 +96,7 @@ function loadMaps(files){
    const response=await fetch(path,{priority:'low',credentials:'same-origin'})
    if(!response.ok)return null
    const blob=await response.blob()
-   if(window.createImageBitmap&&window.ImageDecoder){
+   if(globalThis.createImageBitmap&&globalThis.ImageDecoder){
     try{
      const bitmap=await createImageBitmap(blob,{imageOrientation:flipY?'none':'flipY',premultiplyAlpha:'none'})
      return {bitmap,flipY}
@@ -88,7 +105,57 @@ function loadMaps(files){
    return blob
   }catch{return null}
  }
- for(const [url,canvas] of files)jobs.set(url,request(url,canvas))
+ // A separate task queue lets the browser continue reading and decoding
+ // while the main thread links shaders. Only transfer the original pixels.
+ function receive({data}){
+  for(const [path,canvas] of data)request(path,canvas).then(answer=>{
+   try{postMessage([path,answer],answer?.bitmap?[answer.bitmap]:[])}
+   catch{answer?.bitmap?.close();postMessage([path,null])}
+  })
+ }
+ const waiting=new Map()
+ for(const [url,canvas] of files){
+  const path=new URL(url,document.baseURI).href
+  jobs.set(url,new Promise(resolve=>waiting.set(path,{resolve,canvas})))
+ }
+ let thread,href,timeout
+ function close(){
+  clearTimeout(timeout)
+  thread?.terminate()
+  if(href){URL.revokeObjectURL(href);href=null}
+ }
+ function retry(){
+  close()
+  for(const [path,{resolve,canvas}]of waiting)resolve(request(path,canvas))
+  waiting.clear()
+ }
+ if(window.Worker&&window.createImageBitmap&&window.ImageDecoder){
+  try{
+   const js=String(request)+';self.onmessage='+receive
+   href=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
+   thread=new Worker(href,{name:'星夜号 · 星图与包装'})
+   thread.onmessage=({data:[path,data]})=>{
+    const job=waiting.get(path)
+    if(!job){data?.bitmap?.close();return}
+    job.resolve(data)
+    waiting.delete(path)
+    if(!waiting.size)close()
+   }
+   thread.onmessageerror=retry
+   thread.onerror=e=>{e.preventDefault();retry()}
+   thread.postMessage(Array.from(waiting,([path,job])=>[path,job.canvas]))
+   timeout=setTimeout(retry,25000)
+   return
+  }catch{}
+ }
+ retry()
+}
+function prepareCamera(){
+ try{
+  const canvas=document.getElementById('room')
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'})
+  gl?.getExtension('KHR_parallel_shader_compile')
+ }catch{}
 }
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
 function skyFiles(){
@@ -205,8 +272,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const code='window.noelSky='+JSON.stringify(parts)+';\n'+(await bundle('play.js',false)).replace(/[ \t]+$/gm,'')
  write('flight.js',code)
  const script='<script data-build="'+versioned('flight.js')+'">'+code+'</script>'
- const hull='<script>('+startCabin+')('+JSON.stringify(versioned('hull.js'))+','+JSON.stringify(versioned('fabrics.js'))+')</script>'
- const main=shell.replace('<style>',()=>hull+queue+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const files=['hull.js','fabrics.js']
+ const args=[...files.map(versioned),...files.map(f=>fs.readFileSync(f,'utf8'))]
+ const hull='<script>('+startCabin+')(...'+JSON.stringify(args).replace(/<\/script/gi,'<\\/script')+')</script>'
+ const camera='<script>('+prepareCamera+')()</script>'
+ const main=shell.replace('<style>',()=>hull+queue+'<style>').replace('</canvas>','</canvas>'+camera).replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

@@ -1,3 +1,4 @@
+import {dice} from './textiles.js'
 import {galaxy} from './galaxy.js'
 import {skylight} from './skylight.js'
 import * as T from 'three'
@@ -10,8 +11,7 @@ import cloudURL from './clouds4k.jpg'
 import moonURL from './moon2k.jpg'
 export {T}
 export const {sin,cos,PI,pow,sqrt,abs,max,min}=Math, tau=PI*2, clamp=(x,a=0,b=1)=>min(b,max(a,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
-let seed=122524
-export const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rand()*a.length)]
+export const rand=dice(122524),pick=a=>a[Math.floor(rand()*a.length)]
 export const v=(...p)=>new T.Vector3(...p),scene=new T.Scene(),camera=new T.PerspectiveCamera(62,1,.025,850)
 camera.rotation.order='YXZ'
 export function add(parent,o,x=0,y=0,z=0){parent.add(o);o.position.set(x,y,z);return o}

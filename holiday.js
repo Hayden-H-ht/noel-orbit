@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,combine,clamp,smooth} from './world.js'
+import {surface} from './surface.js'
 import {furniture,binding,fringe} from './berth.js'
 import {starGifts,cartons,ribbonViews} from './gift-layout.js'
 import {wrappedGift} from './parcel.js'
@@ -30,20 +31,10 @@ function packageHit(p){
  }
 }
 export const tree=group(scene,2.214,.014,-1.05)
-const spruce=texture(1024,1024,c=>{
- c.scale(2,2)
- c.lineCap='round'
- function line(x,y,X,Y,color,w){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
- function twig(x,y,angle,len){
- const dx=sin(angle)*len,dy=-cos(angle)*len
- line(x,y,x+dx,y+dy,'#495123',4)
- for(let j=0;j<112;j++){
- let t=rand(),a=angle+(rand()>.5?1:-1)*(.25+rand()*.88),l=(18+rand()*27)*(1-.46*t)
- line(x+t*dx,y+t*dy,x+t*dx+sin(a)*l,y+t*dy-cos(a)*l,pick(['#0c3021','#0c4c2d','#2f6939','#376237','#739248','#688247','#174428']),2+rand()*2)
- }}
- line(256,512,256,44,'#644b29',9)
- for(let j=0;j<38;j++)twig(256,493-j*11.6,(j%2?-1:1)*(.45+rand()*.61),216-j*4.95)
-})
+// Reserve every draw before the asynchronously painted needles. The
+// following branches, light strings and gifts keep their original seed.
+const spruce=surface('spruce',1024,1024,rand.state())
+rand.skip(38*(1+112*6))
 export function makeTree(shake,worker){
  const plan=treePlan()
  const finish=star=>{fixtures.star=star||assembleTree(tree,spruce,plan)}

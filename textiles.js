@@ -132,10 +132,26 @@ function paintRibbon(c,w,h,rng){
  }
  c.putImageData(d,0,0)
 }
+function paintNeedles(c,rand){
+ const shades=['#0c3021','#0c4c2d','#2f6939','#376237','#739248','#688247','#174428']
+ c.scale(2,2)
+ c.lineCap='round'
+ function line(x,y,X,Y,color,w){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+ function twig(x,y,angle,len){
+ const dx=sin(angle)*len,dy=-cos(angle)*len
+ line(x,y,x+dx,y+dy,'#495123',4)
+ for(let j=0;j<112;j++){
+ let t=rand(),a=angle+(rand()>.5?1:-1)*(.25+rand()*.88),l=(18+rand()*27)*(1-.46*t)
+ line(x+t*dx,y+t*dy,x+t*dx+sin(a)*l,y+t*dy-cos(a)*l,shades[Math.floor(rand()*shades.length)],2+rand()*2)
+ }}
+ line(256,512,256,44,'#644b29',9)
+ for(let j=0;j<38;j++)twig(256,493-j*11.6,(j%2?-1:1)*(.45+rand()*.61),216-j*4.95)
+}
 export function paintSurface(ctx,key,seed){
  if(key.startsWith('wrapping-'))return giftPaper(ctx,seed)
  const rng=dice(seed),w=ctx.canvas.width,h=ctx.canvas.height
- if(key==='rug')paintRug(ctx,w,h,rng)
+ if(key==='spruce')paintNeedles(ctx,rng)
+ else if(key==='rug')paintRug(ctx,w,h,rng)
  else if(key==='ribbon')paintRibbon(ctx,w,h,rng)
  else paintGrain(ctx,w,h,rng,key==='cross')
 }

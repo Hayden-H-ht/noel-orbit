@@ -87,12 +87,16 @@ export function skylight(scene){
  const mat=new T.ShaderMaterial({...opts,side:T.BackSide,uniforms:{time,chart},vertexShader,fragmentShader})
  const shell=mesh(dome,new T.SphereGeometry(490,56,36),mat)
  shell.renderOrder=-2
- const seg=[],a=[],b=[],c=[],rng=dice(147627)
+ const capacity=3*(10420+lines.reduce((n,line)=>n+line.length,0))
+ const seg=[],a=new Float32Array(capacity),b=new Float32Array(capacity),c=new Float32Array(capacity),rng=dice(147627)
+ const direction=v(),light=new T.Color()
+ let cursor=0
  const hue=[0x8fdcff,0xffebb6,0xd4dcff,0x7fbaff,0xffe7eb].map(x=>new T.Color(x))
  function star(x,y,z,size,l,charted=0){
-  a.push(...v(x,y,z).normalize().multiplyScalar(342).toArray())
-  b.push(size,rng()*6.28,charted)
-  c.push(...hue[Math.floor(rng()*hue.length)].clone().multiplyScalar(l).toArray())
+  direction.set(x,y,z).normalize().multiplyScalar(342).toArray(a,cursor)
+  b[cursor]=size;b[cursor+1]=rng()*6.28;b[cursor+2]=charted
+  light.copy(hue[Math.floor(rng()*hue.length)]).multiplyScalar(l).toArray(c,cursor)
+  cursor+=3
  }
  for(let i=0;i<10420;i++){
   const z=rng()*1.95-.975
@@ -116,7 +120,7 @@ export function skylight(scene){
  const joined=new T.LineSegments(strokes,new T.LineBasicMaterial({...opts,color:0xb4edff,opacity:0}))
  dome.add(joined)
  const stars=new T.BufferGeometry()
- for(let [key,buffer] of [['position',a],['seed',b],['hue',c]])stars.setAttribute(key,new T.Float32BufferAttribute(buffer,3))
+ for(let [key,buffer] of [['position',a],['seed',b],['hue',c]])stars.setAttribute(key,new T.BufferAttribute(buffer.subarray(0,cursor),3))
  const starMat=new T.ShaderMaterial({...opts,uniforms:{time,chart},fragmentShader:starFX,vertexShader:`
   attribute vec3 seed,hue;varying vec3 light;uniform float time,chart;
   void main(){

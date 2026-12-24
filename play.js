@@ -97,9 +97,9 @@ function boarding(n){
  const label=root.querySelector('span')
  if(label.textContent!==title)label.textContent=title
  root.querySelector('small').textContent=n+'%'
- // After 89% every map and shader job has finished. Mount the HUD and
- // render the first frame without scheduling three empty boarding tasks.
- if(n<90)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
+ // Initial assembly jobs yield to the browser. After this point the
+ // texture and shader completions already arrive on separate tasks.
+ if(n<73)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
 }
 function cabinView(){
  camera.position.set(0,1.53,3.43);camera.rotation.set(-.032,0,0,'YXZ')
