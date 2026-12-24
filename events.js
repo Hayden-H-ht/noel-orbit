@@ -99,10 +99,10 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  const type=(clicks+1)%5===0?'santa':bonus[draw%bonus.length]
  if(!hasStocking(type)){
   const task=loading={}
-  notify('正在打开圣诞袜…')
+  notify('正在打开圣诞袜…',null,true)
   try{await Promise.all([prepareStockings(type),prepareBurst()])}
   catch{
-   if(task===loading){loading=null;notify('圣诞袜暂未载入，请再点一次')}
+   if(task===loading){loading=null;notify('圣诞袜暂未载入，请再点一次',null,true)}
    return
   }
   if(loading!==task)return
@@ -121,15 +121,20 @@ export function magic({spawn,remove,active,prepareBurst,inHand,play,notify,explo
  const j=draw%bonus.length
  at.x-=s*.39
  if(special){
- const santaToy=spawn('santa',at,v(-s*1.34,1.35,.07));burst(at,0)
+ // Keep the take-off at the chosen stocking. Arc into the space in
+ // front of the row so both outer stockings work in portrait, too.
+ const middle=(socks[0].getWorldPosition(v()).z+socks[socks.length-1].getWorldPosition(v()).z)*.5
+ const santaToy=spawn('santa',at,v(-s*1.34,1.35,1.85*(middle-at.z)))
+ santaToy.arrival={x:at.x-s*.65,z:middle}
+ burst(at,0)
  santaRound=0
  nav('santaReady')
- notify('圣诞老人来了 · 点他看一段圣诞短片')
+ notify('圣诞老人来了 · 点他看一段圣诞短片',null,true)
  }else{
  draw++
  let b=spawn(bonus[j],at,v(-s*1.37,.74,.16));b.sock=i
  b.o.userData.blocked=()=>b.age<.71
- notify('圣诞袜 · '+names[j]+'　'+(clicks%5)+' / 5　点玩偶捧起')
+ notify('圣诞袜 · '+names[j]+'　'+(clicks%5)+' / 5　点玩偶捧起',null,true)
  }
  explode(at);play('gift')
  }

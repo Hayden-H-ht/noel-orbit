@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23392028'/%3E%3Cpath d='M32 6 39 25 57 32 39 39 32 58 25 39 7 32 25 25Z' fill='%23ffe2a2'/%3E%3C/svg%3E">
 <title>星夜号 · 圣诞飞船完整版</title>
 <meta name="description" content="在星夜号上拆开树下的盲盒和星愿礼盒，和 76 位伙伴一起表演、合影、捉迷藏。从圣诞树边出发，飘向舷窗外的地球。">
-<link rel="preload" as="script" href="flight.js?v=bf123f4ca49e" fetchpriority="high"><style>
+<link rel="preload" as="script" href="flight.js?v=f58ef3b8da6f" fetchpriority="high"><style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--pad:clamp(16px,2.4vw,42px);--gold:#ffe7ae;--border:1px solid #fff2d835;--glass:linear-gradient(120deg,#140e13b8,#1a1016a8);color:#fff5e5;font:14px 'Microsoft YaHei UI','PingFang SC',sans-serif}
 html,body{margin:0;overflow:hidden;background:#080812;height:100%;touch-action:none}
@@ -38,6 +38,7 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #hover,#toast,#auto{position:absolute;font-size:13px;padding:10px 17px;white-space:nowrap;color:#fff4d7}
 #toast,#auto{bottom:16%;left:50%;transform:translateX(-50%);transition:opacity .2s}
 #toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(58px,12vh,96px));bottom:auto;max-width:94vw;white-space:normal;text-align:center;width:max-content;pointer-events:none}
+@media(orientation:portrait){#toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(78px,12vh,96px))}}
 #auto{bottom:6%;pointer-events:auto}
 #boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .25s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
@@ -750,7 +751,7 @@ body:has(#concertPanel:not([hidden])) #findBoxes{display:none}
  </div>
 </section>
 <div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=bf123f4ca49e" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<script src="flight.js?v=f58ef3b8da6f" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--

@@ -52,7 +52,6 @@ export function logbook({game,notify,prepare,fly,allowed,restore,track,paused}){
   if(name==='santaReady'){
    if(!game.held&&!game.hands.on&&allowed()){
     $('meetSanta').hidden=false
-    notify('圣诞老人到了 · 点他或点「找圣诞老人」')
    }
    return
   }
@@ -71,7 +70,7 @@ export function logbook({game,notify,prepare,fly,allowed,restore,track,paused}){
   prepare()
   const [position,goal,message]=state
   fly(v(...position),v(...goal),name==='globe'?(camera.aspect<.7?1.05:1.25):name==='socks'?(camera.aspect>=1?1.28:.93):1)
-  notify(message)
+  notify(message,null,name==='socks'||name==='globe')
  }
  $('meetSanta').onclick=()=>navigate('santa')
  window.addEventListener('noel-destination',e=>navigate(e.detail))

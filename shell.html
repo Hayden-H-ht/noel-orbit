@@ -38,6 +38,7 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #hover,#toast,#auto{position:absolute;font-size:13px;padding:10px 17px;white-space:nowrap;color:#fff4d7}
 #toast,#auto{bottom:16%;left:50%;transform:translateX(-50%);transition:opacity .2s}
 #toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(58px,12vh,96px));bottom:auto;max-width:94vw;white-space:normal;text-align:center;width:max-content;pointer-events:none}
+@media(orientation:portrait){#toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(78px,12vh,96px))}}
 #auto{bottom:6%;pointer-events:auto}
 #boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .25s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}

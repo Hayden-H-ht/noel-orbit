@@ -606,7 +606,13 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  vel.y+=dt*(31*(b.lift-p.y)-7*vel.y)
  }else if(type==='santa'&&b.age<6&&!zero){
  vel.y+=dt*(12*(1.39+.12*sin(now*4)-p.y)-5*vel.y)
- vel.x*=Math.exp(-1.34*dt);vel.z*=Math.exp(-1.34*dt)
+ // A fixed destination leaves the player free to turn away. Ease out of
+ // the greeting before normal gravity takes over, without moving the camera.
+ const k=1-smooth((b.age-5.4)/.6)
+ if(b.arrival){
+  vel.x+=dt*k*(17*(b.arrival.x-p.x)-8*vel.x)
+  vel.z+=dt*k*(23*(b.arrival.z-p.z)-9*vel.z)
+ }
  }else if((type==='toy'||type==='popToy')&&b.age<(b.pocketStart?1.1:b.id>=firstWind?1.86:hiddenId(b.id)?3.06:2.25)&&!zero){
  vel.y+=dt*(20*(b.lift+.046*sin(now*4)-p.y)-7.2*vel.y)
  vel.x*=Math.exp(-2*dt);vel.z*=Math.exp(-1.2*dt)
