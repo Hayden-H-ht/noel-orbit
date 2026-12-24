@@ -46,7 +46,9 @@ for(const [source,{source:digest,tiles}] of Object.entries(manifest)){
   assert.equal(Buffer.from(route[0].filter,'base64').length,source==='clouds4k.jpg'?512:1536)
  }
 }
-for(const path of ['fabrics.js','weave.js','music.mp3','packaging/08.jpg']){
+assert(boot.includes(ref('fabrics.js'))&&page.includes(ref('fabrics.js')),'Share the same fabric worker during and after boarding')
+assert(page.indexOf(ref('fabrics.js'))<page.indexOf('src="'+ref('flight.js')+'"'),'Start the pantry before scene initialization')
+for(const path of ['weave.js','music.mp3','packaging/08.jpg']){
  assert(boot.includes(ref(path)),path+' is not versioned with its content')
  assert(!page.includes(ref(path)),path+' should be loaded by the game')
 }

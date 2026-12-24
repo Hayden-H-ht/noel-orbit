@@ -9,49 +9,49 @@ summary{cursor:pointer;font-weight:600;color:#8e4e2e}details{padding:10px 14px;b
 <h2>从空缓存登船</h2>
 <p>在同一台 Windows 电脑上，用本地 HTTP 服务器和 gzip 交替测试更新前的 <code>1f4a337</code> 和这次发布的网页版。手机和电脑两组各测五轮，每次启动全新的 Chrome 进程，计时从打开网址到登船遮罩完全消失，取中位数。</p>
 <table class="perf"><thead><tr><th scope="col">登船测试</th><th scope="col">更新前</th><th scope="col">更新后</th></tr></thead><tbody>
-<tr><th scope="row">模拟手机</th><td>7.70 秒</td><td>5.63 秒</td></tr>
-<tr><th scope="row">电脑</th><td>2.82 秒</td><td>2.64 秒</td></tr>
+<tr><th scope="row">模拟手机</th><td>7.59 秒</td><td>5.55 秒</td></tr>
+<tr><th scope="row">电脑</th><td>2.75 秒</td><td>2.58 秒</td></tr>
 <tr><th scope="row">首帧资源</th><td>7.12 MB</td><td>4.95 MB</td></tr>
 </tbody></table>
 <p>模拟手机使用 393 × 852 触屏视口，CPU 放慢 6 倍，下载带宽 10 Mbps，网络延迟 80 毫秒。电脑使用 1456 × 880 视口，不限速。两组都使用 RTX 5080 Laptop 显卡。手机真机和不同地区的网络表现可能有差异。</p>
-<details><summary>查看每次登船用时</summary><ul><li>模拟手机 · 更新前　7.70、7.92、7.60、7.70、7.64 秒</li><li>模拟手机 · 更新后　5.55、5.63、5.64、5.47、5.67 秒</li><li>电脑 · 更新前　2.82、3.13、2.77、2.75、3.00 秒</li><li>电脑 · 更新后　2.57、2.62、2.64、2.73、2.68 秒</li></ul></details>
-<p>首帧资源统计主文档和第一幅可玩画面绘制完成前发起的资源请求，以浏览器记录的传输字节为准。舷窗一侧的地球、云层和所有礼盒照片在登船前就绪，地球背面在首帧后继续载入。遇到拆盒或合演时，背面的下载会优先让出带宽，空闲后继续。原图分辨率、材质和动画均保留。歌曲、短片、乐器和高清玩偶仍按需加载。</p>
+<details><summary>查看每次登船用时</summary><ul><li>模拟手机 · 更新前　7.70、7.59、7.64、7.06、7.29 秒</li><li>模拟手机 · 更新后　5.64、5.51、5.55、5.19、5.99 秒</li><li>电脑 · 更新前　2.75、2.74、2.68、2.75、2.82 秒</li><li>电脑 · 更新后　2.60、2.58、2.48、2.45、2.59 秒</li></ul></details>
+<p>首帧资源统计主文档和第一幅可玩画面绘制完成前发起的资源请求，以浏览器记录的传输字节为准。船舱装配、零食建模和主程序下载同时开始。第一帧显示前，舷窗里可见的地球、云层和舱内礼盒照片已经载入。地球背面的贴图在首帧后继续下载。遇到拆盒或合演时，背面的下载会优先让出带宽，空闲后继续。原图分辨率、材质和动画均保留。歌曲、短片、乐器和高清玩偶仍按需加载。</p>
 <h2>拆盒和双人合演</h2>
 <p>点开盒子后滑动两道封口，拿出玩偶与卡片，再邀请伙伴。每种场景固定相同的两款模型，两个版本各测三次。下表列出帧间隔的中位结果，单位为毫秒，越小越流畅。</p>
 <p><strong>拿起</strong>记录点击后最初 180 毫秒内的最长帧间隔。<strong>拆盒</strong>从点击到拿在手中的精细网格就绪。<strong>开始合演</strong>记录邀请后的最初 3.45 秒。<strong>双人就绪</strong>记录两个精细模型都就绪后的 2.43 秒。中间三项取每次测试的第 95 百分位帧间隔，<strong>合演峰值</strong>记录邀请后最初 3.45 秒内最长的一次间隔。各项均取三次的中位数。</p>
 <table class="perf"><thead><tr><th scope="col">模拟手机 · 毫秒</th><th scope="col">更新前</th><th scope="col">更新后</th></tr></thead><tbody>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿起</th><td>104.2</td><td>66.6</td></tr>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拆盒</th><td>50.0</td><td>33.4</td></tr>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 开始合演</th><td>45.9</td><td>33.3</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿起</th><td>104.2</td><td>62.5</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拆盒</th><td>50.0</td><td>37.5</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 开始合演</th><td>45.9</td><td>37.5</td></tr>
 <tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 双人就绪</th><td>37.5</td><td>25.1</td></tr>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 合演峰值</th><td>112.4</td><td>62.6</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拿起</th><td>104.1</td><td>79.2</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拆盒</th><td>54.2</td><td>37.5</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 开始合演</th><td>45.9</td><td>37.5</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 合演峰值</th><td>112.4</td><td>79.3</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拿起</th><td>104.1</td><td>87.5</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拆盒</th><td>54.2</td><td>37.6</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 开始合演</th><td>45.9</td><td>37.4</td></tr>
 <tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 双人就绪</th><td>33.3</td><td>25.0</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 合演峰值</th><td>112.5</td><td>79.2</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 合演峰值</th><td>112.5</td><td>75.0</td></tr>
 </tbody></table>
 <table class="perf"><thead><tr><th scope="col">电脑 · 毫秒</th><th scope="col">更新前</th><th scope="col">更新后</th></tr></thead><tbody>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿起</th><td>8.4</td><td>4.3</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿起</th><td>8.4</td><td>8.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拆盒</th><td>4.3</td><td>4.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 开始合演</th><td>4.3</td><td>4.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 双人就绪</th><td>4.3</td><td>4.3</td></tr>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 合演峰值</th><td>95.9</td><td>20.9</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 合演峰值</th><td>95.9</td><td>33.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拿起</th><td>8.5</td><td>4.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拆盒</th><td>4.3</td><td>4.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 开始合演</th><td>4.3</td><td>4.3</td></tr>
 <tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 双人就绪</th><td>4.3</td><td>4.3</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 合演峰值</th><td>100.1</td><td>58.4</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 合演峰值</th><td>100.1</td><td>62.5</td></tr>
 </tbody></table>
 <h2>高清模型要等多久</h2>
 <p>下面分别记录在模拟手机上从点击到玩偶与卡片出盒的用时，以及从点击到手里高清模型就绪的用时。这两项会同时受到手势、网络和解码耗时的影响。每项各测三次，取中位数。</p>
 <table class="perf"><thead><tr><th scope="col">模拟手机</th><th scope="col">更新前</th><th scope="col">更新后</th></tr></thead><tbody>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿到手</th><td>4.80 秒</td><td>4.54 秒</td></tr>
-<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 高清就绪</th><td>7.87 秒</td><td>7.75 秒</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拿到手</th><td>4.80 秒</td><td>4.54 秒</td></tr>
-<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 高清就绪</th><td>5.93 秒</td><td>5.69 秒</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 拿到手</th><td>4.80 秒</td><td>4.49 秒</td></tr>
+<tr><th scope="row"><a href="./?boxes=9">星愿小队</a> · 高清就绪</th><td>7.87 秒</td><td>7.76 秒</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 拿到手</th><td>4.80 秒</td><td>4.57 秒</td></tr>
+<tr><th scope="row"><a href="./?boxes=8">风止之处</a> · 高清就绪</th><td>5.93 秒</td><td>5.75 秒</td></tr>
 </tbody></table><p>测试直接触发盒子的拿起动作，未使用导航时的提前准备。触屏和鼠标操作另行验证。每次合演均在实际绘制的两个模型上分别核对到 2,500,000 个三角面。帧间隔反映浏览器回调节奏，个别帧仍可能更慢。带宽有限时，精细模型传输期间会显示进度。</p>
-<p>在手机和电脑两种视口各对照 11 组舱内画面。复用静态家具颜色与深度和完整重绘的像素对比一致。在 Chrome、Firefox 和 WebKit 中对照地球分片与整张贴图。另在 Chrome 验证后台线程不可用、触控中途取消、图形上下文恢复和重新开盒。</p>
+<p>在手机和电脑两种视口各对照 11 组舱内画面。复用静态家具颜色与深度和完整重绘的像素对比一致。在 Chrome、Firefox 和 WebKit 中对照地球分片与整张贴图。另外，在 Chrome 中模拟后台程序提前返回、延迟返回、请求失败和无法启动，检查玩家能否正常登船。也测试了中途松手、重新开盒，以及浏览器恢复图形上下文后能否继续合演。</p>
 <h2>材质、动作与声音</h2>
 <p>用通用 GLTFLoader 与游戏的场景组装路径对照 85 个高清模型、78 个舱内模型的顶点、索引、法线、贴图坐标、材质、姿态和绑定。另用 64 组不同的尺寸检查圆角零件，展开索引后的三角面与原网格一致。</p>
 <p><a href="./?place=concert">胖宝音乐会</a>有八首歌。话筒与三角钢琴各渲染 2,500,000 个三角面，含重复零件实例。去重后的几何分别为 220,960 和 185,318 个三角面。可在<a href="./stage/">乐器室</a>查看五视图和模型。音乐会测试涵盖换曲、暂停、拖动进度、弹奏和退场。</p>

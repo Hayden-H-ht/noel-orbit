@@ -24,21 +24,29 @@ function fallback(){
 function start(){
  clearTimeout(stopTimer)
  if(worker)return
- worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
+ const early=globalThis.noelPantry
+ if(early){
+  delete globalThis.noelPantry
+  clearTimeout(early.expiry)
+  if(early.surfaceURL===surfaceURL)worker=early.worker
+  else early.worker.terminate()
+ }
+ const warm=!!worker
+ if(!warm)worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
  worker.onmessage=({data})=>finish(data.key,data.pattern||data.food||data.bitmap)
  worker.onerror=e=>{e.preventDefault();fallback()}
  worker.onmessageerror=fallback
- // The first material is requested while modules initialize. Give the
- // drawer geometry a head start before the long queue of painted panels.
- if(!served&&!food)food=reserveFood()
+ // The first response may have arrived while the main script was
+ // downloading. Otherwise finish() receives it on the next message.
+ if(!served&&!food)food=warm&&'food'in early?Promise.resolve(early.food):reserveFood(warm)
 }
 
-function reserveFood(){
+function reserveFood(inFlight=false){
  const key='pantry'
  return new Promise(resolve=>{
   const timer=setTimeout(()=>finish(key),7000)
   jobs.set(key,data=>{clearTimeout(timer);resolve(data)})
-  try{worker.postMessage({key})}catch{finish(key)}
+  if(!inFlight)try{worker.postMessage({key})}catch{finish(key)}
  })
 }
 export function pantryThread(){

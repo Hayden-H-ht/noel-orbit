@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23392028'/%3E%3Cpath d='M32 6 39 25 57 32 39 39 32 58 25 39 7 32 25 25Z' fill='%23ffe2a2'/%3E%3C/svg%3E">
 <title>星夜号 · 圣诞飞船完整版</title>
 <meta name="description" content="在星夜号上拆开树下的盲盒和星愿礼盒，和 76 位伙伴一起表演、合影、捉迷藏。从圣诞树边出发，飘向舷窗外的地球。">
-<link rel="preload" as="script" href="flight.js?v=efe8f4372677" fetchpriority="high"><script>(function startCabin(url){
+<link rel="preload" as="script" href="flight.js?v=aa80dbd9b520" fetchpriority="high"><script>(function startCabin(url,surfaceURL){
  if(!window.Worker||!window.OffscreenCanvas||!/^https?:$/.test(location.protocol))return
  window.noelCabin=new Promise(resolve=>{
   let w,settled=false
@@ -28,7 +28,25 @@
    w.onerror=e=>{e.preventDefault();done(null)}
   }catch{done(null)}
  })
-})("hull.js?v=f1ff6a304fb2")</script><style>
+ // These jobs are independent. Start the small fabric worker before the
+ // large sky requests. The scene adopts it even if the first reply is
+ // still in transit, so the pantry is generated and transferred just once.
+ let initial
+ function abandon(){
+  if(!initial)return
+  clearTimeout(initial.expiry)
+  initial.worker.terminate()
+  if(window.noelPantry===initial)delete window.noelPantry
+ }
+ try{
+  const worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
+  initial=window.noelPantry={worker,surfaceURL,expiry:setTimeout(abandon,30000)}
+  worker.onmessage=({data})=>{initial.food=data.food||null}
+  worker.onmessageerror=abandon
+  worker.onerror=e=>{e.preventDefault();abandon()}
+  worker.postMessage({key:'pantry'})
+ }catch{abandon()}
+})("hull.js?v=f1ff6a304fb2","fabrics.js?v=3f3a25c19a41")</script><style>
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--pad:clamp(16px,2.4vw,42px);--gold:#ffe7ae;--border:1px solid #fff2d835;--glass:linear-gradient(120deg,#140e13b8,#1a1016a8);color:#fff5e5;font:14px 'Microsoft YaHei UI','PingFang SC',sans-serif}
 html,body{margin:0;overflow:hidden;background:#080812;height:100%;touch-action:none}
@@ -783,7 +801,7 @@ body:has(#concertPanel:not([hidden])) #findBoxes{display:none}
  </div>
 </section>
 <div id="boot" role="status"><svg><use href="#emblem"/></svg><span>正在登上星夜号</span><progress id="boarding" aria-label="准备船舱" max="100" value="0" hidden></progress><small>完整版　·　初次登船需要一点时间</small><a href="" hidden>重新登船</a></div>
-<script src="flight.js?v=efe8f4372677" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
+<script src="flight.js?v=aa80dbd9b520" fetchpriority="high" onerror="document.querySelector('#boot span').textContent='飞船未能载入，请检查网络后重试';document.querySelector('#boot a').hidden=false"></script>
 </body></html>
 
 <!--

@@ -27,7 +27,7 @@ async function buildCabinWorker(){
   }}]})
  return result.outputFiles[0].text
 }
-function startCabin(url){
+function startCabin(url,surfaceURL){
  if(!window.Worker||!window.OffscreenCanvas||!/^https?:$/.test(location.protocol))return
  window.noelCabin=new Promise(resolve=>{
   let w,settled=false
@@ -49,6 +49,24 @@ function startCabin(url){
    w.onerror=e=>{e.preventDefault();done(null)}
   }catch{done(null)}
  })
+ // These jobs are independent. Start the small fabric worker before the
+ // large sky requests. The scene adopts it even if the first reply is
+ // still in transit, so the pantry is generated and transferred just once.
+ let initial
+ function abandon(){
+  if(!initial)return
+  clearTimeout(initial.expiry)
+  initial.worker.terminate()
+  if(window.noelPantry===initial)delete window.noelPantry
+ }
+ try{
+  const worker=new Worker(surfaceURL,{name:'星夜号 · 船舱纹理'})
+  initial=window.noelPantry={worker,surfaceURL,expiry:setTimeout(abandon,30000)}
+  worker.onmessage=({data})=>{initial.food=data.food||null}
+  worker.onmessageerror=abandon
+  worker.onerror=e=>{e.preventDefault();abandon()}
+  worker.postMessage({key:'pantry'})
+ }catch{abandon()}
 }
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
 function skyFiles(){
@@ -164,7 +182,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
- const hull='<script>('+startCabin+')('+JSON.stringify(versioned('hull.js'))+')</script>'
+ const hull='<script>('+startCabin+')('+JSON.stringify(versioned('hull.js'))+','+JSON.stringify(versioned('fabrics.js'))+')</script>'
  const main=shell.replace('<style>',bootHint+hull+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
