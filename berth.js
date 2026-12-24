@@ -25,6 +25,9 @@ function paddedRect(p,x,y,z,w,h,d,m,r=.18){
 }
 const fur=wool(0xc1814a),paws=wool(0xffd8a3),cheek=wool(0xeb926c)
 const gloss=lit(0xffefd8)
+// The cuffs on the bear and the blanket binding use the same paints.
+// Keep the live materials even if the furniture is built on another thread.
+export const berthPaints={cotton,velour,braid,marine,toe,choc,fur,paws,cheek,gloss}
 export function teddy(parent,x,y,z,size=1,night=false){
  const p=group(parent,x,y,z);p.scale.setScalar(size);p.name=night?'Dream bear':'Hug bear'
  const muffler=night?evergreen:holly
@@ -346,4 +349,26 @@ export function fringe(duvet,geo){
   if(!g.attributes.normal)g.computeVertexNormals()
   g.computeBoundingSphere();a.needsUpdate=true
  }
+}
+
+// Static components are independent of the sleep, lamp and drawer controls.
+// The worker and the synchronous fallback use this one assembly recipe.
+export function furniture(){
+ const root=new T.Group(),berth=group(root,-2.48,0,-1.31)
+ bedstead(berth)
+ const bear=teddy(root,-1.94,.675,-1.86,1.295)
+ bear.rotation.y=.37
+ const sleeper=teddy(berth,0,0,.24,.84,true)
+ sleeper.rotation.x=-1.48;sleeper.userData.keep=true
+ combine(berth,true)
+ const quilt=quiltCloth(),cabinet=group(root,-3.052,0,.94),lamp=sideboard(cabinet)
+ const frames=[]
+ for(let j=0;j<3;j++){
+  const frame=group(root,-2.496,.26+j*.33,.94)
+  frame.name=['Pastries','Fruit sweets','Chocolate'][j]
+  drawerParts(frame,j);combine(frame,true)
+  frames.push(frame)
+ }
+ combine(cabinet,true)
+ return {root,berth,bear,sleeper,cabinet,...lamp,frames,quilt}
 }

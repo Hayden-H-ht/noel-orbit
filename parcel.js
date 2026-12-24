@@ -138,6 +138,23 @@ function prepareParcel(){
  combine(closed,true)
  pattern=closed.children.map(part=>({geometry:part.geometry,key:inks.get(part.material)}))
 }
+// Build both copies in the cabin worker. The form keeps its actual
+// parent/hinge indices and the display uses exactly the same folds.
+export function packParcel(encode,geometry,reference){
+ prepareParcel()
+ const {form,inks,...joints}=hinges
+ for(const [m,key]of inks)reference.set(m,'paper.'+key)
+ form.traverse(encode)
+ return {joints,display:pattern.map(({geometry:g,key})=>({geo:geometry(g),key}))}
+}
+export function parcelPaints(){
+ return Object.fromEntries(Object.entries(print(0)).map(([key,m])=>['paper.'+key,m]))
+}
+export function adoptParcel({joints,display},form,geometry){
+ const inks=new Map(Object.entries(print(0)).map(([key,m])=>[m,key]))
+ pattern=display.map(({geo,key})=>({geometry:geometry[geo],key}))
+ hinges={...joints,form,inks}
+}
 export function hingedGift(k){
  if(!hinges)prepareParcel()
  const carton=hinges.form.clone(),palette=print(k),parts=[]

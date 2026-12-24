@@ -7,22 +7,27 @@ import {bundle} from './build.mjs'
 import {gunzipSync} from 'node:zlib'
 import {POP_MART_CATALOG} from './pop-catalog.js'
 import {unzip} from './unpack.js'
+import * as T from 'three'
+import {clipHull,hullBounds} from './hull-view.js'
 
 const read=path=>fs.readFileSync(path,'utf8')
 const page=read('index.html'),boot=read('flight.js')
 const hash=path=>createHash('sha256').update(fs.readFileSync(path)).digest('hex')
 const ref=path=>path+'?v='+hash(path).slice(0,12)
-assert(page.includes('src="'+ref('flight.js')+'"'),'The launch script does not match this build')
+const main='<script data-build="'+ref('flight.js')+'">'+boot+'</script>'
+assert(page.includes(main),'The launch script does not match this build')
+const head=page.slice(0,page.indexOf('<style>'))
+assert(!page.includes('src="flight.js'),'Do not request the inline game twice')
 assert(!page.includes('id="meshFile"'),'A public game must never ask for a local model')
 assert(page.includes(ref('hull.js')),'The cabin worker must match the public script')
 const film=page.match(/<dialog id="christmasFilm"[\s\S]*?<\/dialog>/)?.[0]
 assert(film?.includes('id="filmClose"')&&film.includes('id="playAgain"'))
 assert(!/<a\b|原作/.test(film),'No attribution overlay in the cinema controls')
 const manifest=JSON.parse(read('sky/manifest.json'))
-const filters=JSON.parse(read('sky/mip7.json'))
+const filters=JSON.parse(read('sky/filter.json'))
 const routes=JSON.parse(boot.match(/^window\.noelSky=({.*?});/)[1])
-assert.equal(Object.keys(routes).length,3)
-for(const [source,{source:digest,tiles}] of Object.entries(manifest)){
+assert.equal(Object.keys(routes).length,4)
+for(const [source,{source:digest,tiles,width}] of Object.entries(manifest)){
  assert.equal(hash(source),digest,source)
  const route=routes[ref(source)]
  assert.equal(route?.length,tiles.length)
@@ -33,24 +38,33 @@ for(const [source,{source:digest,tiles}] of Object.entries(manifest)){
   assert.equal(route[i].x,part.x)
   assert.equal(route[i].width,part.width)
  }
- let x=0
- for(const tile of tiles.slice().sort((a,b)=>a.x-b.x)){
-  assert.equal(tile.x,x,source+' has a gap or overlap')
-  x+=tile.width
- }
- assert.equal(x,tiles.length===1?2048:4096)
  if(tiles.length>1){
-  assert.deepEqual([tiles[0].x,tiles[0].width],[1536,2048])
+  assert.equal(width,source==='moon2k.jpg'?2048:4096)
+  const cell=64,cols=width/cell,grid=new Uint8Array(cols*cols/2)
+  for(const [i,part] of tiles.entries()){
+   assert.deepEqual(route[i].areas,part.areas)
+   assert.equal(route[i].size,width)
+   assert.equal(route[i].height,part.height)
+   assert.equal(route[i].y,part.y)
+   for(const [x,y,w,h] of part.areas){
+    assert([x,y,w,h].every(n=>Number.isInteger(n/cell)))
+    assert(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=width/2)
+    assert(x>=part.x&&y>=part.y&&x+w<=part.x+part.width&&y+h<=part.y+part.height)
+    for(let row=y/cell;row<(y+h)/cell;row++)for(let col=x/cell;col<(x+w)/cell;col++)
+     assert.equal(grid[row*cols+col]++,0,source+' tile overlap')
+   }
+  }
+  assert(grid.every(n=>n===1),source+' missing full-resolution texels')
   assert.equal(filters[source].source,digest)
   assert.equal(route[0].filter,filters[source].pixels)
-  assert.equal(Buffer.from(route[0].filter,'base64').length,source==='clouds4k.jpg'?512:1536)
+  assert.equal(Buffer.from(route[0].filter,'base64').length,source==='clouds4k.jpg'?2048:6144)
  }
 }
 assert(boot.includes(ref('fabrics.js'))&&page.includes(ref('fabrics.js')),'Share the same fabric worker during and after boarding')
-assert(page.indexOf(ref('fabrics.js'))<page.indexOf('src="'+ref('flight.js')+'"'),'Start the pantry before scene initialization')
+assert(head.includes(ref('fabrics.js'))&&head.includes(ref('hull.js')),'Start the pantry and cabin while streaming the page')
 for(const path of ['weave.js','music.mp3','packaging/08.jpg']){
  assert(boot.includes(ref(path)),path+' is not versioned with its content')
- assert(!page.includes(ref(path)),path+' should be loaded by the game')
+ if(!path.startsWith('packaging'))assert(!head.includes(ref(path)),path+' should be loaded by the game')
 }
 for(const path of ['星夜号·轻量版.html','星夜号·圣诞飞船.html']){
  const bookmark=read(path)
@@ -62,6 +76,11 @@ assert(!page.includes('id="tearOpen"')&&page.includes('id="ripGuide"'),'Manual t
 const folder='POP MART五视图/全系列/'
 const shelf=read(folder+'模型索引.html')
 const art=read(folder+'星夜号·模型图鉴.html')
+for(const markup of [page,shelf,art,read('stage/index.html')]){
+ const ui=markup.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<[^>]+>/g,'')
+ assert(!/(?:250|200)\s*万\s*面|2,[05]00,000|完整版|轻量版/.test(ui),'Keep technical labels out of play')
+}
+for(const id of ['renderInfo','palDetail','handQuality'])assert(!page.includes('id="'+id+'"'))
 const catalog=JSON.parse(art.match(/const data=(\[.*?\]),names=/)[1])
 assert.equal(catalog.length,85)
 assert.equal(new Set(catalog.map(x=>x.key)).size,85)
@@ -89,17 +108,48 @@ for(const [,path] of shelf.matchAll(/href="(output\/pdf\/[^"]+\.pdf)"/g)){
 assert(!boot.includes('packaging/09.webp')&&!page.includes('packaging/09.webp'))
 for(const file of ['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.jpg']){
  assert(boot.includes(ref(file)),file+' must have a versioned fetch')
- assert(!page.includes(ref(file)),file+' must not compete with the launch script')
+ assert(!head.includes(ref(file)),file+' is a fallback only')
 }
-const firstMaps=JSON.parse(boot.match(/for\(const path of (\[.*?\])\)\{jobs\.set/)[1])
+const firstJobs=JSON.parse(head.match(/\}\)\((\[\[.*?\]\])\)<\/script>/)[1])
+const firstMaps=firstJobs.map(([url])=>url)
+assert.equal(firstMaps.length,12)
+for(const [url,canvas] of firstJobs){
+ const route=Object.values(routes).find(tiles=>tiles[0].url===url)
+ assert.equal(canvas,!!(route?.length>1))
+}
 assert.equal(new Set(firstMaps).size,firstMaps.length,'Do not download a launch map twice')
 for(const [source,parts] of Object.entries(routes)){
  assert(firstMaps.includes(parts[0].url),'The visible map must start loading with the cabin')
  assert(!firstMaps.includes(source),'Only fall back to the whole map on error')
  assert(parts.slice(1).every(p=>!firstMaps.includes(p.url)),'The rear must wait for the first frame')
 }
-assert(firstMaps.includes(ref('moon2k.jpg')))
+assert(firstMaps.includes(ref('sky/moon2k-face.jpg')))
 for(let i=1;i<=8;i++)assert(firstMaps.includes(ref('packaging/0'+i+'.jpg')))
+// Off-screen ship sections may be clipped but never change a vertex,
+// enter the picking path, or leak a partial range into the next view.
+{
+ const geom=new T.BufferGeometry(),positions=[],order=[]
+ for(const center of [-46,0,46]){
+  const first=positions.length/3
+  positions.push(center-1,-1,0,center+1,-1,0,center,1,0)
+  for(let i=0;i<2304;i++)order.push(first,first+1,first+2)
+ }
+ geom.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+ geom.setIndex(order)
+ const wall=new T.Mesh(geom,new T.MeshPhongMaterial()),camera=new T.PerspectiveCamera(64,1,.025,850)
+ clipHull(wall,hullBounds(wall))
+ for(const [x,dist,start,count]of [[0,6,6912,6912],[-46,6,0,6912],[0,100,0,20736],[46,6,13824,6912],[200,6,20736,0]]){
+  camera.position.set(x,0,dist);camera.updateMatrixWorld()
+  wall.onBeforeRender(null,null,camera,geom)
+  assert.deepEqual(geom.drawRange,{start,count})
+  wall.onAfterRender(null,null,camera,geom)
+  assert.deepEqual(geom.drawRange,{start:0,count:Infinity})
+ }
+ assert.deepEqual([...geom.index.array],order)
+ assert.deepEqual([...geom.attributes.position.array],positions)
+ wall.material.transparent=true
+ assert.equal(hullBounds(wall),undefined)
+}
 const oldFiles=[]
 for(const folder of ['crew','stockings','wind']){
  for(const file of fs.readdirSync(folder))if(file.endsWith('.glb'))oldFiles.push(folder+'/'+file)

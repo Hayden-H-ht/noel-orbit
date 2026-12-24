@@ -1,4 +1,7 @@
 import {Group,Texture} from 'three'
+import {hullBounds} from './hull-view.js'
+import {furniture} from './berth.js'
+import {packParcel} from './parcel.js'
 import {assembleTree} from './evergreen.js'
 import {assembleCabin,fixtures} from './cabin.js'
 import {swatches,paints} from './cabin-parts.js'
@@ -59,13 +62,16 @@ function pack(root,topper,spruce){
    return {attributes,element:g.index&&attribute(g.index),bounds:[...b.center.toArray(),b.radius],groups:g.groups,range:g.drawRange}
   })
  }
- root.traverse(o=>{
+ function encode(o){
   objects.set(o,nodes.length)
   nodes.push({parent:objects.get(o.parent),type:o.type,name:o.name,p:o.position.toArray(),q:o.quaternion.toArray(),
+   limits:o.parent===root?hullBounds(o):undefined,
    order:o.rotation.order,s:o.scale.toArray(),keep:o.userData.keep,visible:o.visible,cull:o.frustumCulled,
+   light:o.isPointLight?[o.color.toArray(),o.intensity,o.distance,o.decay]:null,
    sort:o.renderOrder,skip:Object.hasOwn(o,'raycast'),geo:o.geometry&&!o.isSprite?geometry(o.geometry):null,
    paint:o.material?paint(o.material):null})
- })
+ }
+ root.traverse(encode)
  function id(o){
   if(!objects.has(o))throw Error('Missing cabin part')
   return objects.get(o)
@@ -83,8 +89,13 @@ function pack(root,topper,spruce){
  const globe=fixtures.crystal.parts.map(id)
  // Building the open metal rims and foliage makes some shared paints
  // double-sided. Keep that authored change on the live materials too.
+ const {root:suite,frames,quilt,...props}=furniture()
+ suite.traverse(encode)
+ const room={frames:frames.map(id),quilt:paint(quilt),
+  props:Object.fromEntries(Object.entries(props).map(([key,o])=>[key,id(o)]))}
  const sides=Object.fromEntries(Object.entries(paints).map(([key,m])=>[key,m.side]))
- self.postMessage({nodes,geometries,materials,maps,controls,shutters,globe,sides},[...transfer])
+ const parcel={root:nodes.length,...packParcel(encode,geometry,reference)}
+ self.postMessage({nodes,geometries,materials,maps,controls,shutters,globe,sides,parcel,room},[...transfer])
 }
 
 try{

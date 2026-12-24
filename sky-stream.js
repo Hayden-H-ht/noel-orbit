@@ -1,9 +1,9 @@
 import {Texture,Vector2,Box2} from 'three'
 
-// The first 2048 columns facing the cabin include a generous margin for
-// anisotropic filtering, both cloud samples, all cabin cameras and rotation.
-// No resampling or shader changes. The backing canvas and WebGL texture
-// always have the original dimensions and use the original UV coordinates.
+// The launch image carries only the original JPEG blocks visible from
+// the cabin, including camera movement, rotation and the filtering margin.
+// Each destination is the original full-size native texture. UVs, sampling,
+// shading and the interactive scene are independent of the transport.
 const pending=[]
 function raster(w,h){
  const c=document.createElement('canvas')
@@ -12,58 +12,62 @@ function raster(w,h){
  if(!ctx)throw Error('No 2D texture context')
  return ctx
 }
-function check(image,width){
- if(image.width!==width||image.height!==2048)throw Error('Unexpected sky tile size')
+function check(image,width,height){
+ if(image.width!==width||image.height!==height)throw Error('Unexpected sky tile size')
+}
+function paint(ctx,image,part){
+ check(image,part.width,part.height)
+ for(const [x,y,w,h]of part.areas)ctx.drawImage(image,x-part.x,y-part.y,w,h,x,y,w,h)
 }
 export function firstHemisphere(tex,parts,front,url,decode){
+ const part=parts[0],size=part.size,w=64,h=w/2
  let ctx
- // At grazing angles the GPU can sample a very wide footprint even
- // though the back of the planet is not in view. Preserve the full
- // map's exact 32×16 mip level for those samples. The facing hemisphere
- // always comes from the original JPEG blocks at native resolution.
  try{
-  check(front,parts[0].width)
-  ctx=raster(4096,2048)
-  const bytes=atob(parts[0].filter),mono=bytes.length===512
-  const mip=raster(32,16),pixels=mip.createImageData(32,16)
-  for(let i=0;i<512;i++){
+  ctx=raster(size,size/2)
+  // At grazing angles the GPU's filter footprint can cross the horizon.
+  // The unobstructed regions come directly from full-resolution blocks.
+  // Behind them, seed the exact coarse filter samples of the original.
+  const bytes=atob(part.filter),mono=bytes.length===w*h
+  const mip=raster(w,h),pixels=mip.createImageData(w,h)
+  for(let i=0;i<w*h;i++){
    for(let c=0;c<3;c++)pixels.data[4*i+c]=bytes.charCodeAt(mono?i:3*i+c)
    pixels.data[4*i+3]=255
   }
   mip.putImageData(pixels,0,0)
   ctx.imageSmoothingEnabled=false
-  ctx.drawImage(mip.canvas,0,0,4096,2048)
-  ctx.drawImage(front,parts[0].x,0)
+  ctx.drawImage(mip.canvas,0,0,size,size/2)
+  paint(ctx,front,part)
  }finally{front.close?.()}
- pending.push({tex,ctx,parts,url,decode})
+ pending.push({tex,ctx,parts,url,decode,size})
  return ctx.canvas
 }
 const frame=()=>new Promise(requestAnimationFrame)
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-// Only add columns on the back of the sphere. Keep the CPU copy complete
-// too, so a WebGL context loss while the phone sleeps is recoverable.
-async function install(renderer,{ctx,tex},image,x,width,slot){
+// Retain the restored map on the CPU. Drivers can copy the entire
+// source canvas even for a small WebGL subregion, so also limit the
+// actual source of each background upload to 512 KiB.
+async function install(renderer,{ctx,tex,size},image,part,slot){
+ const tile=raster(1024,128),source=new Texture(tile.canvas)
+ const at=new Vector2(),region=new Box2(),mipmaps=tex.generateMipmaps
  try{
-  check(image,width)
   await slot()
-  ctx.drawImage(image,x,0)
-  const source=new Texture(ctx.canvas)
-  // Limit each transfer to at most 512 KiB. The scene never references a
-  // partially updated column. Rebuild mipmaps after the last strip only.
-  const at=new Vector2(),region=new Box2()
-  const rows=Math.max(16,Math.floor(131072/width/16)*16)
-  const mipmaps=tex.generateMipmaps
-  for(let y=0;y<2048;y+=rows){
-   await slot()
-   if(renderer.getContext().isContextLost()){tex.needsUpdate=true;return}
-   const end=Math.min(2048,y+rows)
-   region.min.set(x,y);region.max.set(x+width,end)
-   at.set(x,y)
-   tex.generateMipmaps=end===2048&&mipmaps
-   try{renderer.copyTextureToTexture(source,tex,region,at)}
-   finally{tex.generateMipmaps=mipmaps}
+  paint(ctx,image,part)
+  for(const area of part.areas){
+   const [x,y,width,height]=area
+   for(let row=0;row<height;row+=128)for(let col=0;col<width;col+=1024){
+    await slot()
+    if(renderer.getContext().isContextLost()){tex.needsUpdate=true;return}
+    const w=Math.min(1024,width-col),h=Math.min(128,height-row)
+    // WebGL unpacks from the bottom when the destination uses flipY.
+    tile.drawImage(image,x+col-part.x,y+row-part.y,w,h,0,128-h,w,h)
+    region.min.set(0,0);region.max.set(w,h)
+    at.set(x+col,size/2-y-row-h)
+    tex.generateMipmaps=mipmaps&&row+h===height&&col+w===width&&area===part.areas.at(-1)
+    try{renderer.copyTextureToTexture(source,tex,region,at)}
+    finally{tex.generateMipmaps=mipmaps}
+   }
   }
- }finally{image.close?.()}
+ }finally{image.close?.();tile.canvas.width=1}
 }
 // Low priority alone does not prevent a large JPEG from competing with
 // the first portrait on a slow connection. Yield at a stream boundary,
@@ -101,7 +105,7 @@ async function fetchPart(job,part,slot,defer){
  const data=await backgroundImage(part.url,slot,defer)
  await slot()
  const bitmap=await job.decode(part.url,true,data)
- try{check(bitmap,part.width);return bitmap}
+ try{check(bitmap,part.width,part.height);return bitmap}
  catch(e){bitmap.close?.();throw e}
 }
 export function completeSky(renderer,busy,travelling){
@@ -124,7 +128,7 @@ export function completeSky(renderer,busy,travelling){
    try{
     const join=job.url.includes('?')?'&':'?'
     full=await job.decode(job.url+(attempt?join+'retry='+attempt:''))
-    check(full,4096)
+    check(full,job.size,job.size/2)
     await slot()
     job.ctx.drawImage(full,0,0)
     job.tex.needsUpdate=true
@@ -146,19 +150,19 @@ export function completeSky(renderer,busy,travelling){
  }
  async function finish(){
   const failed=new Set()
-  // Give an immediate gift tap priority over the unseen sides. The two
-  // smallest parts are first. Network and GPU work overlap by one part.
+  // Give a gift tap priority over the unseen sides. Overlap one download
+  // with the previous transfer without keeping all decoded images live.
   await slot()
   let upload=Promise.resolve()
-  for(const index of [1,2])for(const job of jobs){
+  for(const job of jobs.sort((a,b)=>a.size-b.size)){
    if(failed.has(job))continue
    await slot()
-   const part=job.parts[index]
+   const part=job.parts[1]
    try{
     const bitmap=await fetchPart(job,part,slot,defer)
     await upload
     if(!failed.has(job)){
-     upload=install(renderer,job,bitmap,part.x,part.width,slot).catch(()=>failed.add(job))
+     upload=install(renderer,job,bitmap,part,slot).catch(()=>failed.add(job))
     }else bitmap.close?.()
    }catch{failed.add(job)}
   }

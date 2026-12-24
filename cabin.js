@@ -75,6 +75,17 @@ export function lightCabin(renderer){
  }
  contactLight(hull,false)
  for(const sock of fixtures.socks)contactLight(sock)
+ // The floor reflections share one texture, tint and opacity.
+ const beams=fixtures.sunlight
+ if(beams.length>1&&beams.every(o=>o.material.map===beams[0].material.map)){
+  const group=new T.InstancedMesh(beams[0].geometry,beams[0].material,beams.length)
+  for(const [i,s] of beams.entries()){
+   s.updateMatrix();group.setMatrixAt(i,s.matrix);s.removeFromParent()
+  }
+  group.raycast=()=>{}
+  group.name='Cabin floor reflections'
+  hull.add(group)
+ }
 }
 export function* buildCabin(renderer,editable=false){
  yield* assembleCabin(editable)

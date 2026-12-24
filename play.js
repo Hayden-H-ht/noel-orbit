@@ -96,7 +96,7 @@ function boarding(n){
  const title=n<49?'正在准备船舱':n<61?'正在点亮圣诞树':n<73?'正在摆放礼物':n<90?'正在展开星图':'正在点亮星夜号'
  const label=root.querySelector('span')
  if(label.textContent!==title)label.textContent=title
- root.querySelector('small').textContent='完整版　·　'+n+'%'
+ root.querySelector('small').textContent=n+'%'
  // After 89% every map and shader job has finished. Mount the HUD and
  // render the first frame without scheduling three empty boarding tasks.
  if(n<90)return globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
@@ -164,10 +164,7 @@ async function main(){
  // Start at the balanced 1440p profile on desktop. Ultra remains available
  // from the settings dialog for machines with extra GPU headroom.
  quality.value=initial
- if(automatic){
-  await boarding(98)
-  $('renderInfo').hidden=false
- }else if(document.getElementById('sc-0'))quality.options[0].textContent='超清 · 精细模型与 4K'
+ if(automatic)await boarding(98)
  try{
  const q=localStorage.getItem('noel.quality')
  if(['ultra','high','low'].includes(q))quality.value=q
@@ -349,7 +346,7 @@ async function main(){
   const field=$('inviteUrl')
   try{
    await navigator.clipboard.writeText(field.value)
-   $('inviteHint').textContent='网址已复制。朋友可以直接玩完整版。'
+   $('inviteHint').textContent='网址已复制，发给朋友就能一起探索。'
   }catch{
    $('inviteHint').textContent='请长按下方网址或按 Ctrl+C 复制。'
    field.hidden=false;field.focus();field.select()
@@ -702,7 +699,7 @@ async function main(){
   firstDraw=false
   boarding(100);$('boot').style.opacity=0
   completeSky(renderer,()=>game.hands.on||game.friend.on||game.friend.taste.active||
-   trackSeries>=0||follow||drag,()=>out||flight||auto)
+   trackSeries>=0||follow||drag||stick||motion.lengthSq()>.001,()=>out||flight||auto)
   hideBoot=setTimeout(()=>{
    if(lost)return
    $('boot').hidden=true

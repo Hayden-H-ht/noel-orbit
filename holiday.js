@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,combine,clamp,smooth} from './world.js'
-import {teddy,bedstead,sideboard,drawerParts,quiltCloth,binding,fringe} from './berth.js'
+import {furniture,binding,fringe} from './berth.js'
 import {starGifts,cartons,ribbonViews} from './gift-layout.js'
 import {wrappedGift} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
@@ -79,7 +79,10 @@ export const duvet=group(scene,-2.48,0,-1.31)
 export let fold=false
 let blanketGeo,hemStep,knotStep
 export function closeBed(){fold=false}
+let lastFold
 export function bend(k){
+ if(k===lastFold)return
+ lastFold=k
  const a=blanketGeo.attributes.position
  for(let j=0;j<85;j++)for(let i=0;i<69;i++){
  const u=i/34-1,t=j/84,side=clamp((abs(u)-.753)/.247),end=clamp((t-.793)/.207)
@@ -121,29 +124,24 @@ export function mattress(p,r){
  return h
 }
 export function bedroom(clickBed,clickDrawer,play,notify,pantry){
- let b=group(scene,-2.48,0,-1.31)
- fixtures.berth=b;bedstead(b)
- fixtures.bear=teddy(scene,-1.94,.675,-1.86,1.295);fixtures.bear.rotation.y=.37;floating(fixtures.bear,.98)
- const hidden=teddy(b,0,0,.24,.84,true);hidden.rotation.x=-1.48
- hidden.userData.keep=true;fixtures.sleeper=hidden
+ const {frames,quilt,berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine}=fixtures.furniture||furniture()
+ delete fixtures.furniture
+ scene.add(berth,bear);floating(bear,.98)
+ Object.assign(fixtures,{berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine})
  fixtures.sleepStep=dreamBear(hidden,hit,play,notify)
  fixtures.sleepStep(0,0,true)
  patch(scene,-2.48,-1.29,.6,.85,0x090308,.57,.662)
  patch(scene,-1.94,-1.81,.79,.65,0x090308,.42,.662)
  patch(scene,-2.46,-1.14,3.75,4.55)
- combine(b,true)
+ lastFold=undefined
  blanketGeo=new T.PlaneGeometry(1,1,68,84)
  duvet.name='Quilt • moving Fair Isle hem'
- mesh(duvet,blanketGeo,quiltCloth());hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo);bend(0)
+ mesh(duvet,blanketGeo,quilt);hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo);bend(0)
  hit(duvet,()=>fold?'盖好被子':'掀开被子',()=>{fold=!fold;clickBed()})
- let cabinet=group(scene,-3.052,0,.94)
- fixtures.cabinet=cabinet;Object.assign(fixtures,sideboard(cabinet))
- for(let j=0;j<3;j++){
- let d=group(scene,-2.496,.26+j*.33,.94)
- d.name=['Pastries','Fruit sweets','Chocolate'][j]
- drawerParts(d,j)
+ scene.add(cabinet)
+ for(const [j,d]of frames.entries()){
+ scene.add(d)
  const data={o:d,open:false,k:0,items:drawerContents(d,j,pantry),label:['什锦点心','什锦糖果','手工巧克力'][j]}
- drawers.push(data);combine(d,true);hit(d,()=>data.open?'关上抽屉':'拉开抽屉 · '+data.label,()=>clickDrawer(data))
+ drawers.push(data);hit(d,()=>data.open?'关上抽屉':'拉开抽屉 · '+data.label,()=>clickDrawer(data))
  }
- combine(cabinet,true)
 }

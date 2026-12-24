@@ -189,6 +189,10 @@ export function shipTexture(url){
    jobs.delete(target)
    if(!jobs.size)delete globalThis.noelMaps
    payload=await pending
+   if(payload?.bitmap){
+    tex.flipY=payload.flipY
+    return payload.bitmap
+   }
    if(!payload&&route)throw Error('Sky tile could not be fetched')
   }
   if(!payload&&remote&&globalThis.fetch){
@@ -231,7 +235,7 @@ export function shipTexture(url){
  return tex
 }
 const load=shipTexture
-export function cosmos(){
+export function cosmos(combineLights){
  scene.background=new T.Color(0x030713)
  const stars=group(scene)
  for(let i=0;i<3;i++){
@@ -245,7 +249,13 @@ export function cosmos(){
  stars.add(new T.Points(g,new T.PointsMaterial({vertexColors:true,size:[.85,1.56,2.1][i],sizeAttenuation:false,transparent:true,opacity:[.48,.78,1][i]})))
  }
  const sky=galaxy(stars,rand),ceiling=skylight(stars)
- for(let i=0;i<38;i++)glow(stars,0x9bccff,2+rand()*4,rand()*310-155,rand()*140-60,-150,.6)
+ const lights=combineLights?group(stars):stars
+ for(let i=0;i<38;i++)glow(lights,0x9bccff,2+rand()*4,rand()*310-155,rand()*140-60,-150,.6)
+ if(combineLights){
+  const atlas=combineLights(lights)
+  atlas.renderOrder=0
+  atlas.frustumCulled=false
+ }
  let earthMat=new T.ShaderMaterial({uniforms:{day:{value:load(earthURL)},night:{value:load(lightsURL)},cloud:{value:load(cloudURL)},t:{value:0}},
  vertexShader:`varying vec3 n,e;varying vec2 u;void main(){
  vec4 p=modelMatrix*vec4(position,1.);e=cameraPosition-p.xyz;n=mat3(modelMatrix)*normal;u=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,

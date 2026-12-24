@@ -1,0 +1,55 @@
+import * as T from 'three'
+
+// The contact shadows are coplanar quads with a shared falloff. Leave
+// visibility and opacity under the control of each separate parcel.
+export function parcelShades(scene,parcels){
+ const shadows=parcels.map(p=>p.shadow)
+ if(!shadows.length)return ()=>{}
+ const first=shadows[0],material=first.material.clone(),g=new T.BufferGeometry()
+ const pos=[],uv=[],indices=[],colors=[]
+ for(const shadow of shadows){
+  const a=shadow.geometry.attributes,s=pos.length/3
+  shadow.updateMatrix()
+  const xyz=a.position.clone().applyMatrix4(shadow.matrix)
+  pos.push(...xyz.array)
+  uv.push(...a.uv.array)
+  for(const i of shadow.geometry.index.array)indices.push(i+s)
+  for(let i=0;i<4;i++)colors.push(1,1,1,0)
+  scene.remove(shadow)
+ }
+ const tint=new T.Float32BufferAttribute(colors,4).setUsage(T.DynamicDrawUsage)
+ material.vertexColors=true
+ material.opacity=1
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ g.setAttribute('color',tint)
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setIndex(indices)
+ const batch=new T.Mesh(g,material)
+ batch.name='Parcel contact shadows'
+ batch.raycast=()=>{}
+ scene.add(batch)
+ return ()=>{
+  let changed=false
+  for(let i=0;i<shadows.length;i++){
+   const s=shadows[i],alpha=s.visible?Math.fround(s.material.opacity):0,k=i*16+3
+   if(tint.array[k]===alpha)continue
+   for(let j=k;j<k+16;j+=4)tint.array[j]=alpha
+   changed=true
+  }
+  if(changed)tint.needsUpdate=true
+ }
+}
+
+// A closed drawer or a hidden carton may contain hundreds of leaves.
+// Retain the unmodified world matrices until a visible ancestor moves.
+export function fixedTransforms(scene){
+ const native=T.Object3D.prototype.updateMatrixWorld
+ function update(force){
+  if(!this.visible){
+   if(force)this.matrixWorldNeedsUpdate=true
+   return
+  }
+  native.call(this,force)
+ }
+ scene.traverse(o=>{if(o.children.length&&o.updateMatrixWorld===native)o.updateMatrixWorld=update})
+}

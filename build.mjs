@@ -68,18 +68,40 @@ function startCabin(url,surfaceURL){
   worker.postMessage({key:'pantry'})
  }catch{abandon()}
 }
+// On a long-distance connection the HTML can be arriving for several
+// hundred milliseconds. Stream the original artwork and decode each
+// response independently during that time. No speculative model loads.
+function loadMaps(files){
+ if(!window.fetch)return
+ const jobs=window.noelMaps=new Map()
+ async function request(path,flipY){
+  try{
+   const response=await fetch(path,{priority:'low',credentials:'same-origin'})
+   if(!response.ok)return null
+   const blob=await response.blob()
+   if(window.createImageBitmap&&window.ImageDecoder){
+    try{
+     const bitmap=await createImageBitmap(blob,{imageOrientation:flipY?'none':'flipY',premultiplyAlpha:'none'})
+     return {bitmap,flipY}
+    }catch{}
+   }
+   return blob
+  }catch{return null}
+ }
+ for(const [url,canvas] of files)jobs.set(url,request(url,canvas))
+}
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
 function skyFiles(){
  const manifest=JSON.parse(fs.readFileSync('sky/manifest.json','utf8'))
- const out={},mip=JSON.parse(fs.readFileSync('sky/mip7.json','utf8'))
+ const out={},mip=JSON.parse(fs.readFileSync('sky/filter.json','utf8'))
  for(const [source,item]of Object.entries(manifest)){
   if(digest(fs.readFileSync(source))!==item.source)throw Error('Rebuild sky tiles for '+source)
-  out[versioned(source)]=item.tiles.map(({file,x,width,sha256})=>{
+  out[versioned(source)]=item.tiles.map(({file,x,y,width,height,areas,sha256})=>{
    if(digest(fs.readFileSync(file))!==sha256)throw Error('Invalid sky tile '+file)
-   return {url:versioned(file),x,width}
+   return {url:versioned(file),x,y,width,height,areas,size:item.width}
   })
   if(item.tiles.length>1){
-   if(mip[source]?.source!==item.source)throw Error('Missing LOD7 reference for '+source)
+   if(mip[source]?.source!==item.source)throw Error('Missing filter reference for '+source)
    out[versioned(source)][0].filter=mip[source].pixels
   }
  }
@@ -170,28 +192,29 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  write('weave.js',await buildWorker())
  write('fabrics.js',await buildWorker('surface-worker.js'))
  write('hull.js',await buildCabinWorker())
- // Stream the original files once. Passing a Blob promise directly to
- // shipTexture also avoids exhausting the preload cache on large 4K maps.
- // After the launch script, issue exactly the maps shipTexture will use.
- // Do not wait for the box meshes to be assembled to request the paper.
+ // A single compressed navigation response removes the extra CDN
+ // round trip for the launch program. Start both workers and the exact
+ // visible maps as soon as the head arrives, ahead of the streamed body.
  const images=['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.jpg',...boxes]
- const queue=files=>'if(window.fetch){const jobs=window.noelMaps??=new Map();for(const path of '+JSON.stringify(files.map(versioned))+'){jobs.set(path,fetch(path,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null))}}'+String.fromCharCode(10)
  const parts=skyFiles()
- const first=images.map(f=>parts[versioned(f)]?.[0].url.split('?')[0]||f)
- const code='window.noelSky='+JSON.stringify(parts)+';'+queue(first)+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
+ const first=images.map(f=>{
+  const url=versioned(f),tiles=parts[url]
+  return [tiles?.[0].url||url,!!(tiles?.length>1)]
+ })
+ const queue='<script>('+loadMaps+')('+JSON.stringify(first)+')</script>'
+ const code='window.noelSky='+JSON.stringify(parts)+';\n'+(await bundle('play.js',false)).replace(/[ \t]+$/gm,'')
  write('flight.js',code)
- const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
- const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
+ const script='<script data-build="'+versioned('flight.js')+'">'+code+'</script>'
  const hull='<script>('+startCabin+')('+JSON.stringify(versioned('hull.js'))+','+JSON.stringify(versioned('fabrics.js'))+')</script>'
- const main=shell.replace('<style>',bootHint+hull+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const main=shell.replace('<style>',()=>hull+queue+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>星夜号 · 圣诞飞船完整版</title>
+<title>星夜号 · 圣诞飞船</title>
 <style>body{display:grid;place-content:center;min-height:90vh;background:#100d16;color:#ffdda6}a{color:inherit}</style></head>
-<body><a href="https://hayden-h-ht.github.io/noel-orbit/">登上星夜号 · 完整版</a>
+<body><a href="https://hayden-h-ht.github.io/noel-orbit/">登上星夜号</a>
 <script>
 const home=location.protocol==='file:'?document.querySelector('a').href:'./'
 location.replace(home+location.search+location.hash)

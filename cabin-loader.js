@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {clipHull} from './hull-view.js'
+import {adoptParcel,parcelPaints} from './parcel.js'
 import {paints,swatches} from './cabin-parts.js'
 import {bindGlobe} from './winter-shelf.js'
 import {bindShutters} from './stern.js'
@@ -45,12 +47,15 @@ function install(data,tree,spruce){
   g.groups=groups;g.drawRange=range
   return g
  })
+ const inks=data.parcel?{...paints,...parcelPaints()}:paints
  const parts=[]
  for(const d of data.nodes){
-  const g=geometry[d.geo],m=typeof d.paint==='string'?paints[d.paint]:materials[d.paint]
-  const o=d.type==='Group'?new T.Group():d.type==='Sprite'?new T.Sprite(m):
+  const g=geometry[d.geo],m=typeof d.paint==='string'?inks[d.paint]:materials[d.paint]
+  const o=d.light?new T.PointLight(new T.Color().fromArray(d.light[0]),...d.light.slice(1)):
+   d.type==='Group'?new T.Group():d.type==='Sprite'?new T.Sprite(m):
    d.type==='Points'?new T.Points(g,m):new T.Mesh(g,m)
   o.name=d.name;o.position.fromArray(d.p);o.rotation.order=d.order;o.quaternion.fromArray(d.q);o.scale.fromArray(d.s)
+  if(d.limits)clipHull(o,d.limits)
   if(d.keep)o.userData.keep=d.keep
   o.frustumCulled=d.cull;o.visible=d.visible;o.renderOrder=d.sort
   if(d.skip)o.raycast=skipPick
@@ -64,9 +69,15 @@ function install(data,tree,spruce){
   tree.add(...root.children.slice())
   return top
  }
+ if(data.parcel)adoptParcel(data.parcel,parts[data.parcel.root],geometry)
  const live={},node=i=>parts[i]
  for(const [key,id]of Object.entries(data.controls)){
   if(key!=='hull')live[key]=Array.isArray(id)?id.map(node):node(id)
+ }
+ if(data.room){
+  const {frames,quilt,props}=data.room
+  live.furniture={frames:frames.map(node),quilt:materials[quilt],
+   ...Object.fromEntries(Object.entries(props).map(([k,i])=>[k,node(i)]))}
  }
  live.blinds=bindShutters(live.compass,data.shutters.map(([i,y,index,s])=>({g:node(i),y,index,s})))
  live.crystal=bindGlobe(...data.globe.map(node))

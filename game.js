@@ -1,5 +1,8 @@
 import * as T from 'three'
 import {PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,releaseForms} from './world.js'
+import {clipLocal} from './hull-view.js'
+import {parcelShades,fixedTransforms} from './cabin-pass.js'
+import {batchGlows} from './joinery.js'
 import {giftSparks} from './gift-sparks.js'
 import {cabinEntry,setGift,primeCabinPaint,warmRig,discardRig} from './cabin-box.js'
 import {preparePantry} from './keepsakes.js'
@@ -65,7 +68,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  const pantry=preparePantry()
  if(boarding)startWrapping()
  const film=pipeline(renderer,1,1)
- const finishFabrics=boarding&&film.startFabrics(handView),space=cosmos()
+ const finishFabrics=boarding&&film.startFabrics(handView),space=cosmos(boarding&&batchGlows)
  // Start uploads for the four sky maps as soon as each image is
  // decoded. Spread them over the existing construction passes.
  const staged=new WeakSet()
@@ -84,15 +87,18 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  const assembleTree=boarding&&await adoptCabin(renderer)
  if(!assembleTree){
   for(const amount of buildCabin(renderer))if(boarding)await boarding(amount)
+  if(boarding)clipLocal(fixtures.hull)
  }
  if(boarding)await boarding(49)
  const treeBuilt=makeTree(shake,assembleTree)
  if(boarding)await boarding(55)
  gifts(open);popmartGifts(open)
+ const updateShades=boarding&&parcelShades(scene,presents)
  stageImages()
  if(boarding)await boarding(61)
  bedroom(()=>play('bed'),drawer,play,notify,await pantry)
  if(treeBuilt)await treeBuilt
+ if(boarding&&!assembleTree)clipLocal(tree)
  stageImages()
  releaseForms()
  if(boarding)await boarding(66)
@@ -687,6 +693,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   let a=dust.geometry.attributes.position
  initial.forEach(({x,y,z},i)=>a.setXYZ(i,x+sin(i+now*.46)*.16,(y+now*.065)%3.65,z+.14*sin(now*.35+i)))
  a.needsUpdate=true
+ if(updateShades)updateShades()
  const front=hands.on?hands:(friend.on||friend.taste.active)?friend:null
  const refresh=!!(photo||demo||mix>0||jolt<1.7||fireworks.playing||events.moving||
   active.some(b=>b!==held&&b.vel.lengthSq()>.035)||drawers.some(d=>d.k>0&&d.k<1))
@@ -739,6 +746,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(boarding)await boarding(73)
  reset()
  if(boarding){
+  fixedTransforms(scene)
   fixtures.lights.quality(boarding.quality)
   fixtures.lights.view(true)
  }

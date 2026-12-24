@@ -11,7 +11,9 @@ import {drawBag} from './draw-bag.js'
 import {popmartInventory,POP_MART_SERIES} from './pop-catalog.js'
 const sha=b=>createHash('sha256').update(b).digest('hex')
 const data=path=>JSON.parse(read(path,'utf8'))
-const page=read('index.html','utf8'),script=read('flight.js','utf8')
+const script=read('flight.js','utf8')
+// The program contains versioned asset identifiers. Assets stay on demand.
+const page=read('index.html','utf8').replace(script,'')
 for(let i=0;i<64;i++){
  const w=.35*(i+1),h=.17+i%9,d=.05+i%7,r=.023+i*.012
  const ref=new RoundedBoxGeometry(w,h,d,2,r),panel=roundPanel(w,h,d,r)

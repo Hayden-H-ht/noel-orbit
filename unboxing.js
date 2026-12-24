@@ -80,8 +80,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   if(!p)caption('handTitle',entry.cn)
   $('handItems').hidden=true;$('handTools').hidden=true
   $('handItems').textContent=''
-  $('handQuality').textContent=''
-  $('handQuality').classList.remove('hi')
+  $('handProgress').hidden=true
   $('handClose').title=p?'放回原处':'轻放回舱'
   $('handClose').setAttribute('aria-label',$('handClose').title)
   if(!p){
@@ -95,12 +94,17 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  function showProgress(a){
   if(live!==a)return
   const d=a.cabin?.detail
-  const q=d?(d.ready?'2,500,000 面':d.loading?('250 万面 · '+(d.progress>=.98?'整理绒毛':Math.floor(d.progress*100)+'%')):automatic?'高清暂未载入':'舱内网格'):a.hi?'2,500,000 面':a.request?'250 万面 · '+(a.progress>=.98?'正在解码':Math.floor(100*a.progress)+'%'):a.error?'高清暂未载入':offFile?'舱内网格':'正在准备…'
-  const quality=$('handQuality')
-  if(quality.textContent!==q){
-   quality.textContent=q
-   quality.classList.toggle('hi',!!(a.hi||d?.ready))
-   if(d)$('handDetail').hidden=d.loading||d.ready||!automatic
+  const loading=d?d.loading&&!d.ready:a.request&&!a.hi
+  const progress=$('handProgress')
+  if(progress.hidden===!!loading)progress.hidden=!loading
+  if(loading){
+   const k=(d?d.progress:a.progress)||0
+   const text=k>=.98?'整理绒毛…':'准备中 '+Math.floor(k*100)+'%'
+   if(progress.textContent!==text)progress.textContent=text
+  }
+  if(d){
+   const retry=$('handDetail'),hide=!!(d.loading||d.ready||!automatic)
+   if(retry.hidden!==hide)retry.hidden=hide
   }
  }
  function labels(a){
@@ -115,13 +119,12 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   $('handProps').setAttribute('aria-pressed',String(a.props))
   const useFile=offFile||(localLibrary&&a.needFile)
   detail.hidden=a.cabin?!!(a.cabin.detail.loading||a.cabin.detail.ready||!automatic):!!(a.hi||a.request)||automatic&&!a.error
-  detail.textContent=useFile?'载入 250 万面':'重试高清'
+  detail.textContent=useFile?'选择文件':'重新加载'
   detail.disabled=!!a.request
-  detail.title=useFile?'选择 detail/'+id+'.glb.gz 或对应的原模 GLB':'重新载入 '+a.entry.cn+' 的 250 万面网格'
+  detail.title=useFile?'选择 detail/'+id+'.glb.gz 或对应的原模 GLB':'重新载入'+a.entry.cn
   $('handPlay').title='摸摸头、喂食、'+(a.cabin?'表演':pendantAct(a.entry)[0])+'、合演、合影或捉迷藏'
   $('handPlay').disabled=!!a.stowing
   showProgress(a)
-  $('handQuality').classList.toggle('hi',!!(a.hi||a.cabin?.detail.ready))
   $('handItems').hidden=!a.props
   if(a.pack)for(const o of [a.p.carton,a.pack.bag,a.pack.card,a.pack.packet]){
    o.visible=a.props&&(o!==a.pack.packet||contentsOf(a.entry).sachet)
@@ -667,7 +670,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
      labels(a)
      if(a.error){
       a.found=''
-      status.textContent=online?'网络暂未载入精细网格，可以继续玩或重试':'请确认文件属于 '+a.entry.cn+'，当前挂件仍可用'
+      status.textContent=online?'连接有点慢，可以继续玩或重试':'请确认文件属于 '+a.entry.cn+'，当前挂件仍可用'
      }else if(!a.found&&!a.playing)status.textContent='拖动旋转，双指缩放，点「一起玩」互动'
     }
    }
@@ -870,6 +873,5 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  }
  return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,readyBag,primeBag,
    get on(){return !!live&&!live.playing},get playing(){return !!live?.playing},
-   get quality(){return !live?'':live.cabin?live.cabin.detail.ready?'250 万面':live.cabin.detail.loading?'高清载入中':'高清待重试':live.hi?'250 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
    get precise(){return !!(live?.hi||live?.cabin?.detail.ready)},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:(transfer=false)=>{fingers.clear();staged?.dispose();staged=null;return reset(live,transfer)}}
 }
