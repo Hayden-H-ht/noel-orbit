@@ -1,4 +1,7 @@
-import {T,scene,camera} from './world.js'
+import * as T from 'three'
+import {scene,camera} from './world.js'
+import {variant} from './upload.js'
+import {roomDepth} from './room-depth.js'
 import {fabricPass} from './fabric-pass.js'
 export function pipeline(renderer,w,h){
  const hdr=renderer.extensions.has('EXT_color_buffer_float')
@@ -19,6 +22,7 @@ export function pipeline(renderer,w,h){
   fabric.idle(busy)
  }
  const quad=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1)
+ const room=roomDepth(renderer,scene,camera,flat)
  const shader=new T.ShaderMaterial({uniforms:{colorTex:{value:target.texture},roomMap:{value:null},depthTex:{value:target.depthTexture},adapt:{value:0},nearLayer:{value:0},pixel:{value:new T.Vector2(1/w,1/h)}},
  vertexShader:`varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`uniform sampler2D colorTex,roomMap,depthTex;uniform float nearLayer,adapt;uniform vec2 pixel;varying vec2 u;
@@ -83,7 +87,7 @@ export function pipeline(renderer,w,h){
  // camera is still, reuse its color for a few frames. This never reuses a
  // foreground frame, depth or pose. Motion, focus changes and photos force
  // a fresh render. Both targets have the same size and linear color space.
- let cabin=null,lastTime=-1,previousLayer=null,lastGuest=-2,expires=0,fullAt=-1
+ let cabin=null,lastTime=-1,previousLayer=null,expires=0,fullAt=-1
  const canCache=()=>target.width*target.height<=(touch?2400000:5500000)
  function backingStore(){
   if(!cabin){
@@ -96,7 +100,7 @@ export function pipeline(renderer,w,h){
  snapshot.background=target.texture
  let surfaceReady=false
  // Prime the actual background shader in a 1-pixel pass on an idle frame.
- // A full-resolution cabin buffer is allocated only when a close-up starts.
+ // Reserve one short-lived buffer on smaller surfaces between interactions.
  function prepareBackdrop(){
   if(surfaceReady||renderer.getContext().isContextLost())return
   const previous=renderer.getRenderTarget(),surface=new T.WebGLRenderTarget(1,1,format)
@@ -104,6 +108,10 @@ export function pipeline(renderer,w,h){
    renderer.setRenderTarget(surface)
    renderer.render(snapshot,flat)
    surfaceReady=true
+   if(canCache()&&target.width*target.height<=(touch?1000000:2200000)&&fullAt>=0){
+    backingStore()
+    expires=fullAt+12
+   }
   }finally{
    renderer.setRenderTarget(previous)
    surface.dispose()
@@ -116,12 +124,14 @@ export function pipeline(renderer,w,h){
  const pov=new T.Matrix4(),projection=new T.Matrix4()
  function discard(){
   fullAt=-1
+  room.discard()
   if(!cabin)return
   cabin.dispose();cabin=null
   previousLayer=null
  }
  function drawRoom(layer,time,refresh,stamp){
   if(!layer||!canCache()){
+   room.invalidate()
    renderer.setRenderTarget(target);renderer.render(scene,camera)
    previousLayer=null
    if(cabin&&time>expires)discard()
@@ -147,6 +157,8 @@ export function pipeline(renderer,w,h){
   const age=time-lastTime
   const spent=stamp==null?0:performance.now()-stamp
   const due=age>=ceiling||(age>=interval-Math.min(.014,interval*.17)&&spent<6)
+  const still=!refresh&&time>=lastTime&&pov.equals(camera.matrixWorld)&&projection.equals(camera.projectionMatrix)
+  if(!still||first||!previousLayer)room.invalidate()
   if(first){
    // Use the same linear, full-resolution shader as the foreground.
    // The copy helper keeps framebuffers from the previous WebGL context,
@@ -154,12 +166,22 @@ export function pipeline(renderer,w,h){
    renderer.setRenderTarget(cabin)
    renderer.render(snapshot,flat)
    previousLayer=null
-  }else if(refresh||previousLayer!==layer||lastGuest!==layer.guestId||time<lastTime||due||
+  }else if(still&&previousLayer&&room.pending()&&age<ceiling&&(!due||age+.018<ceiling)){
+   // Update the sunlight and furniture on a free frame between two
+   // exposures of the distant room. The foreground never waits for it.
+   room.draw(cabin,true)
+  }else if(refresh||!previousLayer||time<lastTime||due||
      !pov.equals(camera.matrixWorld)||!projection.equals(camera.projectionMatrix)){
-   previousLayer=layer;lastGuest=layer.guestId;lastTime=time
+   // On the first unobscured view (the lifted gift has left its
+   // location), draw the cabin directly. Build its depth cache on
+   // the next free frame instead of stacking both jobs at pickup.
+   const entering=!previousLayer
+   previousLayer=layer;lastTime=time
    pov.copy(camera.matrixWorld);projection.copy(camera.projectionMatrix)
    const started=performance.now()
-   renderer.setRenderTarget(cabin);renderer.render(scene,camera)
+   if(entering||!still||!room.draw(cabin)){
+    renderer.setRenderTarget(cabin);renderer.render(scene,camera)
+   }
    const cost=Math.min(55,performance.now()-started)
    roomCost=roomCost ? .76*roomCost+.24*cost : cost
   }
@@ -174,33 +196,32 @@ export function pipeline(renderer,w,h){
  }
  function warm(){
   const previous=renderer.getRenderTarget()
-  let room
+  let compilation
   try{
    renderer.setRenderTarget(target)
    // Repeated trim, parcels and ornaments share materials. One example
-   // per material and geometry layout is enough to start the GL links.
+   // per shader variant is enough to start the GL links. Each mesh
+   // still uses its own material, paint and maps on every visible pass.
    // The temporary list is read only and never reparents the objects.
-   const pass=new T.Group(),seen=new Map()
+   const pass=new T.Group(),seen=new Set()
    scene.traverse(o=>{
     if(!o.material||!o.geometry)return
     const materials=Array.isArray(o.material)?o.material:[o.material]
     const g=o.geometry
-    const key=[o.type,!!o.isInstancedMesh,g.attributes.color?.itemSize,
-      !!g.attributes.tangent,g.morphAttributes.position?.length].join()
     for(const m of materials){
      if(!m||m.visible===false)continue
-     let layouts=seen.get(m)
-     if(!layouts){layouts=new Set();seen.set(m,layouts)}
-     if(layouts.has(key))continue
-     layouts.add(key)
+     const key=variant(o,m,scene)
+     if(seen.has(key))continue
+     seen.add(key)
      if(o.material===m&&!o.children.length)pass.children.push(o)
      else pass.add(o.isSprite?new T.Sprite(m):o.isPoints?new T.Points(g,m):
       o.isSkinnedMesh?new T.SkinnedMesh(g,m):new T.Mesh(g,m))
     }
    })
-   room=renderer.compileAsync(pass,camera,scene)
+   compilation=renderer.compileAsync(pass,camera,scene)
+   room.prime()
   }finally{renderer.setRenderTarget(previous)}
-  return Promise.all([room,renderer.compileAsync(quad,flat)])
+  return Promise.all([compilation,renderer.compileAsync(quad,flat)])
  }
  // Run a hidden 1×1 pass while full-size images are still travelling.
  // WebGL links several variants and uploads geometry only on first draw.
@@ -220,6 +241,7 @@ export function pipeline(renderer,w,h){
   for(const m of pins)m.dispose()
   pins.clear()
   discard()
+  room.release()
   target.dispose()
   const resources=new Set()
   function texture(t){
@@ -239,7 +261,7 @@ export function pipeline(renderer,w,h){
   })
   for(const item of resources)item.dispose()
  }
- return {warm,prime,prepareBackdrop,contextLost,startFabrics,idleFabrics,invalidate(){previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false,stamp){
+ return {fixed:room.register,warm,prime,prepareBackdrop,contextLost,startFabrics,idleFabrics,invalidate(){room.invalidate();previousLayer=null},size(w,h){if(target.width===w&&target.height===h)return;discard();target.setSize(w,h);shader.uniforms.pixel.value.set(1/w,1/h)},draw(layer,adapt=0,time=0,refresh=false,stamp){
  shader.uniforms.adapt.value=adapt
  const combined=drawRoom(layer,time,refresh,stamp)
  if(layer&&!combined){

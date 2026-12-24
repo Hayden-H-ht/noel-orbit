@@ -1,4 +1,5 @@
-import {T,texture,mesh,mat,clamp,smooth,PI} from './world.js'
+import * as T from 'three'
+import {texture,mesh,mat,clamp,smooth,PI} from './world.js'
 const stamps=new Map()
 function ribbon(paper,ink,foil){
  const key=paper+ink+foil

@@ -3,12 +3,13 @@ import {tasting} from './tasting.js'
 import {anchors} from './rig-data.js'
 import {firstPendant,friendId,pendantOf,pendantAct,performPendant} from './pop-acts.js'
 import {pendantGuest} from './pop-actor.js'
-import {T,v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
+import * as T from 'three'
+import {v,group,add,PI,tau,sin,cos,clamp,smooth} from './world.js'
 import {crew,figure,prepareFigure,figureReady} from './figures.js'
 import {firstWind} from './wind.js'
 import {bindWind,showLoop} from './wind-rig.js'
 import {rigCrew} from './joints.js'
-import {prepareShaders} from './upload.js'
+import {prepareShaders,stagePortrait} from './upload.js'
 import {prepareScene} from './popmart.js'
 import {detailSlot,chooseDetail,reserveDetail} from './closeup.js'
 import {wishes,themes} from './crew-effects.js'
@@ -81,7 +82,19 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    say('四颗心都亮了 · 解锁星冠',3.3)
   }
  }
- function actor(id,custom=null){
+ // The held box owns its skeleton and all of its detail buffers. Move
+ // that exact hierarchy to the stage, then put it back in the holder.
+ // One actor can be warming up offstage. It never owns a second detail
+ // download until the player actually invites the partner.
+ let rehearsal
+ function clearRehearsal(){
+  if(!rehearsal)return
+  rehearsal.job.abort()
+  rehearsal.rig?.dispose()
+  rehearsal=null
+ }
+ function newSkeleton(id,doll){return id<firstWind?rigCrew(doll,id):bindWind(doll.children[0],id)}
+ function actor(id,custom=null,loan=null){
   const root=group(scene)
   if(id>=firstPendant){
    custom??=pendantGuest(pendantOf(id))
@@ -89,10 +102,24 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
    return {id,root,custom,doll:custom.doll,get h(){return custom.h},get mouth(){return custom.mouth},
     dispose(){custom.dispose();root.removeFromParent()}}
   }
-  let doll,rig
-  if(id>=0){
-   doll=figure(id)
-   rig=id<firstWind?rigCrew(doll,id):bindWind(doll.children[0],id)
+  let doll,rig,restore
+  if(loan){
+   doll=loan.model;rig=loan.rig
+   const holder=doll.parent,pos=doll.position.clone(),q=doll.quaternion.clone(),size=doll.scale.clone()
+   restore=()=>{
+    doll.position.copy(pos);doll.quaternion.copy(q);doll.scale.copy(size)
+    if(holder)holder.add(doll)
+    else doll.removeFromParent()
+   }
+   doll.position.setScalar(0);doll.quaternion.identity();doll.scale.setScalar(1)
+  }else if(id>=0){
+   if(rehearsal?.id===id){
+    doll=rehearsal.model;rig=rehearsal.rig
+    rehearsal=null
+   }else{
+    clearRehearsal()
+    doll=figure(id);rig=newSkeleton(id,doll)
+   }
   }else{
    doll=new T.Group()
    const host=bear.clone();host.userData={}
@@ -102,12 +129,13 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   const h=doll.userData.height||.663
   root.add(doll)
   const mouth=id<0?v(0,.06,.22):id>=firstWind?v(0,.035,.183):v(...anchors[id].mouth).multiplyScalar(.000196).multiplyScalar(doll.children[0].scale.x).add(doll.children[0].position)
-  const detail=id<0?null:detailSlot(doll,id,rig)
-  return {id,root,doll,rig,detail,h,get mouth(){return rig?.mouth?.()||mouth},dispose(){detail?.dispose();rig?.dispose();root.removeFromParent()}}
+  const detail=id<0?null:loan?.detail||detailSlot(doll,id,rig)
+  return {id,root,doll,rig,detail,h,get mouth(){return rig?.mouth?.()||mouth},dispose(){if(restore)restore();else{detail?.dispose();rig?.dispose()}root.removeFromParent()}}
  }
  // Keep the held render and its floor counterpart in the same 01 outfit.
  // Each previously opened box remains independent until that toy is recalled.
  function syncMelody(){
+  clearRehearsal()
   if(main?.id!==0&&guest?.id!==0)return
   const replace=previous=>{
    const current=actor(0)
@@ -163,6 +191,7 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
  })
  function clearGuest(){guest?.dispose();guest=null}
  function leave(){
+  clearRehearsal()
   invite++;clearTimeout(duetTimer);unpin?.();unpin=null
   if(!main)return
   held.o.visible=true
@@ -170,11 +199,11 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   for(const b of buttons)b.o.visible=false
   main=held=null;fx.clear();lights.clear();crown.visible=false;mode='idle'
  }
- function enter(b,custom=null){
+ function enter(b,custom=null,loan=null){
   leave()
   if(!b||(!custom&&b.type!=='toy'))return
   held=b;held.o.visible=false
-  main=actor(custom?friendId(custom.entry):b.id,custom)
+  main=actor(custom?friendId(custom.entry):b.id,custom,loan)
   if(b.loopVisible===false)showLoop(main.doll,false)
   syncHeldMelody()
   angle=tilt=facing=tilting=viewX=viewY=touch=time=age=petCount=stars=celebrate=combo=songLeft=0
@@ -189,13 +218,18 @@ export function friendship({album,popAlbum,pantry,bear,getBuddy,notify,play,even
   // other full-resolution coat is requested when the invitation is sent.
   const net=navigator.connection
   if(!net?.saveData&&!/2g/.test(net?.effectiveType)){
+   const performer=main
    duetTimer=setTimeout(()=>{
-    if(!main||guest||document.hidden)return
+    if(main!==performer||guest||document.hidden)return
     const id=partnerId()
     if(id!=null)preview(id).then(model=>{
-     if(!main||guest||document.hidden)return
-     const rig=id>=firstPendant?model:figureReady(id)?figure(id):null
-     if(rig)prepareShaders(rig,scene,camera)
+     if(main!==performer||guest||document.hidden||partnerId()!==id)return
+     if(id>=firstPendant){prepareShaders(model,scene,camera);return}
+     if(!figureReady(id))return
+     const doll=figure(id),rig=newSkeleton(id,doll),job=new AbortController()
+     clearRehearsal()
+     rehearsal={model:doll,rig,id,job}
+     stagePortrait(doll,job.signal,scene,camera).catch(()=>{})
     }).catch(()=>{})
    },280)
   }

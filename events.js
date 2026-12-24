@@ -1,4 +1,5 @@
-import {T,PI,tau,scene,camera,v,group,add,lit,mat,mesh,texture,rand,clamp,smooth,sin,cos,glow,tube} from './world.js'
+import * as T from 'three'
+import {PI,tau,scene,camera,v,group,add,lit,mat,mesh,texture,rand,clamp,smooth,sin,cos,glow,tube} from './world.js'
 import {fixtures} from './cabin.js'
 import {hit,tree} from './holiday.js'
 import {garland,meteorVeil} from './celestial.js'

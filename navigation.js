@@ -37,7 +37,7 @@ export function logbook({game,notify,prepare,fly,allowed,restore,track,paused}){
   clip.play().catch(e=>{if(movie.open)$('clipState').textContent='点画面上的播放键继续'})
  }
  clip.onplaying=()=>{$('clipState').textContent=''}
- clip.onerror=()=>{$('clipState').textContent='影片暂未载入，可重试或在抖音打开原作。'}
+ clip.onerror=()=>{$('clipState').textContent='短片暂时无法播放，点「重播」再试一次。'}
  $('filmClose').onclick=()=>movie.close()
  $('noteClose').onclick=()=>paper.close()
  $('playAgain').onclick=()=>{if(clip.error)clip.load();clip.currentTime=0;clip.play().catch(()=>{})}

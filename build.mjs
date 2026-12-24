@@ -15,7 +15,58 @@ async function buildWorker(entry='pendant-worker.js'){
   minify:true,charset:'utf8',write:false,legalComments:'inline'})
  return result.outputFiles[0].text
 }
+async function buildCabinWorker(){
+ // Materials already produced by the fabric worker are shared by name.
+ // The builder only needs a distinct identity for each of these maps.
+ const result=await build({entryPoints:['cabin-worker.js'],bundle:true,format:'iife',target:'es2022',
+  minify:true,charset:'utf8',write:false,legalComments:'inline',loader:{'.jpg':'empty','.png':'empty'},
+  plugins:[{name:'hull-surfaces',setup(api){
+   api.onLoad({filter:/[/\\]surface\.js$/},()=>({contents:
+    'import {Texture} from "three";export function surface(...recipe){const t=new Texture();t.userData.recipe=recipe;return t}',
+    resolveDir:process.cwd()}))
+  }}]})
+ return result.outputFiles[0].text
+}
+function startCabin(url){
+ if(!window.Worker||!window.OffscreenCanvas||!/^https?:$/.test(location.protocol))return
+ window.noelCabin=new Promise(resolve=>{
+  let w,settled=false
+  const done=data=>{
+   if(settled)return
+   settled=true
+   clearTimeout(timer)
+   if(!data||data.error){w?.terminate();resolve(null);return}
+   // Keep the same worker for the tree. A stalled page must never leave
+   // a spare thread running if main failed to start.
+   const idle=setTimeout(()=>w.terminate(),30000)
+   resolve({data,worker:w,idle})
+  }
+  const timer=setTimeout(()=>done(null),9500)
+  try{
+   w=new Worker(url,{name:'星夜号 · 船舱装配'})
+   w.onmessage=e=>done(e.data)
+   w.onmessageerror=()=>done(null)
+   w.onerror=e=>{e.preventDefault();done(null)}
+  }catch{done(null)}
+ })
+}
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
+function skyFiles(){
+ const manifest=JSON.parse(fs.readFileSync('sky/manifest.json','utf8'))
+ const out={},mip=JSON.parse(fs.readFileSync('sky/mip7.json','utf8'))
+ for(const [source,item]of Object.entries(manifest)){
+  if(digest(fs.readFileSync(source))!==item.source)throw Error('Rebuild sky tiles for '+source)
+  out[versioned(source)]=item.tiles.map(({file,x,width,sha256})=>{
+   if(digest(fs.readFileSync(file))!==sha256)throw Error('Invalid sky tile '+file)
+   return {url:versioned(file),x,width}
+  })
+  if(item.tiles.length>1){
+   if(mip[source]?.source!==item.source)throw Error('Missing LOD7 reference for '+source)
+   out[versioned(source)][0].filter=mip[source].pixels
+  }
+ }
+ return out
+}
 function assets(offline,sidecars=false){
  return {name:'noel-assets',setup(api){
   api.onResolve({filter:/^noel:assets$/},()=>({path:'noel:assets',namespace:'noel'}))
@@ -100,17 +151,21 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  write('stage/index.html',(room.replace('src="studio.js"','src="studio.js?v='+digest(fs.readFileSync('stage/studio.js')).slice(0,12)+'"')+licenses()).replaceAll('\r\n','\n'))
  write('weave.js',await buildWorker())
  write('fabrics.js',await buildWorker('surface-worker.js'))
+ write('hull.js',await buildCabinWorker())
  // Stream the original files once. Passing a Blob promise directly to
  // shipTexture also avoids exhausting the preload cache on large 4K maps.
  // After the launch script, issue exactly the maps shipTexture will use.
  // Do not wait for the box meshes to be assembled to request the paper.
  const images=['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.jpg',...boxes]
  const queue=files=>'if(window.fetch){const jobs=window.noelMaps??=new Map();for(const path of '+JSON.stringify(files.map(versioned))+'){jobs.set(path,fetch(path,{priority:"low"}).then(r=>r.ok?r.blob():null).catch(()=>null))}}'+String.fromCharCode(10)
- const code=queue(images)+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
+ const parts=skyFiles()
+ const first=images.map(f=>parts[versioned(f)]?.[0].url.split('?')[0]||f)
+ const code='window.noelSky='+JSON.stringify(parts)+';'+queue(first)+await bundle('play.js',false),cacheKey=digest(code).slice(0,12)
  write('flight.js',code)
  const script='<script src="flight.js?v='+cacheKey+'" fetchpriority="high" onerror="document.querySelector(\'#boot span\').textContent=\'飞船未能载入，请检查网络后重试\';document.querySelector(\'#boot a\').hidden=false"></script>'
  const bootHint='<link rel="preload" as="script" href="flight.js?v='+cacheKey+'" fetchpriority="high">'
- const main=shell.replace('<style>',bootHint+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const hull='<script>('+startCabin+')('+JSON.stringify(versioned('hull.js'))+')</script>'
+ const main=shell.replace('<style>',bootHint+hull+'<style>').replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

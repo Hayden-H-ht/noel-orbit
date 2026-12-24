@@ -1,4 +1,5 @@
-import {T,v,mat,shiny} from './world.js'
+import * as T from 'three'
+import {v,mat,shiny} from './world.js'
 import {checkDigest,unzip} from './unpack.js'
 import specs from './stage/props.json'
 import micURL from './stage/amethyst-mic.glb.gz'

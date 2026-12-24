@@ -1,6 +1,7 @@
 // Curved glass barrel vault, orbital chart and polar gimbal.
 // Clear between the ribs. The sky itself never moves with the surface of the glass.
-import {T,PI,tau,cos,sin,v,group,mesh,box,cyl,plane,lit,mat,glow,tube,combine,texture} from './world.js'
+import * as T from 'three'
+import {PI,tau,cos,sin,v,group,mesh,box,cyl,plane,lit,mat,glow,tube,combine,texture} from './world.js'
 import {grid,rod,seal,polarRing,ellipsoid,stud,words,lathe,profile} from './joinery.js'
 import {brass,champagne,copper,welt,pewter,goldFoil,steel,gunmetal,deepTeal,walnut,rosewood,oak,accentLight,railLight,vaultLight,milk,signal,rubber,chilly,starPath} from './interior-finishes.js'
 import {arch} from './observatory.js'

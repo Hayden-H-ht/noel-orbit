@@ -1,4 +1,5 @@
-import {T,v,mesh,group,ball,box,plane,ring,tube,cyl,lit,shiny,mat,combine,glow,texture,PI,tau,sin,cos,smooth,clamp} from './world.js'
+import * as T from 'three'
+import {v,mesh,group,ball,box,plane,ring,tube,cyl,lit,shiny,mat,combine,glow,texture,PI,tau,sin,cos,smooth,clamp} from './world.js'
 const warm=lit(0xffecb1),milk=mat(0xfff8de),cedar=mat(0x116151),indigo=mat(0x142839),wine=mat(0x932736),rim=shiny(0xdb9840)
 function pin(parent,where,x,y,w,h,text,col){
  const g=group(parent,x,y,.401)
@@ -63,8 +64,12 @@ function crystal(p,x,y){
  dust.raycast=()=>{}
  dust.frustumCulled=false;globe.add(dust)
  combine(all,true)
+ return bindGlobe(all,globe,village,ringlight,dust)
+}
+export function bindGlobe(all,globe,village,ringlight,dust){
+ const positions=dust.geometry.attributes.position
  let turn=0,swirl=0
- return {o:all,start(){swirl=6.7},step(t,dt){
+ return {o:all,parts:[all,globe,village,ringlight,dust],start(){swirl=6.7},step(t,dt){
   swirl=Math.max(0,swirl-dt)
   const f=smooth(swirl/5),a=6.7-swirl
   globe.rotation.z=.187*sin(a*13)*Math.exp(-a*2.65)

@@ -1,4 +1,5 @@
-import {T,scene,group,mesh,glow,PI,tau,v,cos,sin,clamp,smooth} from './world.js'
+import * as T from 'three'
+import {scene,group,mesh,glow,PI,tau,v,cos,sin,clamp,smooth} from './world.js'
 import {dice} from './textiles.js'
 
 // The radiant is beyond the forward window. Every streak and its scattered

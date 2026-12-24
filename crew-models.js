@@ -33,6 +33,9 @@ function finishOf(m){
  if(m.roughness<.34)return 'lacquer'
  return 'fleece'
 }
+export const clothSheen=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight += diffuseColor.rgb * 0.146;\n#include <opaque_fragment>')
+ }
 function finishMaterial(group,src){
  const textured=!!src.map,eye=group.includes('眼睛'),gloss=group==='lacquer'||eye
  const sh=group==='foil'?0xdec495:gloss?0x564443:0x14100e
@@ -45,9 +48,7 @@ function finishMaterial(group,src){
   m.emissive.setScalar(eye?.2:.226)
  }
  if(group==='catchlight')m.emissive.setScalar(.78)
- if(!textured&&group!=='catchlight')m.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight += diffuseColor.rgb * 0.146;\n#include <opaque_fragment>')
- }
+ if(!textured&&group!=='catchlight')m.onBeforeCompile=clothSheen
  return m
 }
 export function makeCrewModel(scene,id){

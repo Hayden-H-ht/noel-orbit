@@ -1,4 +1,5 @@
-import {T,tau,PI,v,group,add,glow,mat,mesh,lit,texture,clamp,smooth,sin,cos,ring,ball} from './world.js'
+import * as T from 'three'
+import {tau,PI,v,group,add,glow,mat,mesh,lit,texture,clamp,smooth,sin,cos,ring,ball} from './world.js'
 import {star} from './cabin.js'
 
 // The tiny feedback sprites stay in hand space and share geometry and a single texture.

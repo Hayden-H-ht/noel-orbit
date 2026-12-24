@@ -1,4 +1,5 @@
-import {T,PI,tau,cos,sin,clamp,smooth,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,cos,sin,clamp,smooth,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,combine} from './world.js'
 import {grid,rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice} from './joinery.js'
 import {walnut,rosewood,ebony,oak,flute,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,forest,railLight,vaultLight,accentLight,holly,sugar,evergreen,oxblood,cherry,pine,sprout,moss,starPath,circle,round,flake,weave} from './interior-finishes.js'
 import {opening} from './observatory.js'
@@ -149,6 +150,9 @@ export function stern(root,fixtures){
  foliage(p,t=>v((t-.5)*4.56,3.45+.065*cos(2*PI*t)-.118*cos(4*PI*t),.357),52,.86)
  bow(p,0,3.438,.463,.85)
  for(let i of [-1,1])bow(p,i*2.21,3.299,.427,.55)
+ fixtures.blinds=bindShutters(lug,shutters)
+}
+export function bindShutters(lug,shutters){
  let open=true,u=1
  function animate(dt,reset=false){
   if(reset){open=true;u=1}
@@ -164,6 +168,6 @@ export function stern(root,fixtures){
    g.visible=q<.993
   }
  }
- fixtures.blinds={animate,flip(){open=!open;return open},get open(){return open},get amount(){return u}}
  animate(0,true)
+ return {shutters,animate,flip(){open=!open;return open},get open(){return open},get amount(){return u}}
 }

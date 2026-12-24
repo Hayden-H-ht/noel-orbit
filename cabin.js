@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,abs,rand,v,group,mesh,ball,tube,lit,glow,patch,lamp,scene,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,abs,rand,v,group,mesh,ball,tube,lit,glow,patch,lamp,scene,combine} from './world.js'
 import {contactLight,lightRig} from './lighting.js'
 import {exterior} from './spaceframe.js'
 import {upperShell,gimbal} from './planetarium.js'
@@ -46,7 +47,7 @@ function sides(){
 export function room(renderer,editable=false){
  for(const _ of buildCabin(renderer,editable)){}
 }
-export function* buildCabin(renderer,editable=false){
+export function* assembleCabin(editable=false){
  deck(hull);upperShell(hull)
  yield 16
  gimbal(hull,fixtures);bridge(hull,fixtures)
@@ -55,20 +56,27 @@ export function* buildCabin(renderer,editable=false){
  yield 31
  fixtures.skin=exterior(hull,editable)
  yield 38
- fixtures.lights=lightRig(fixtures.skin)
- fixtures.lights.init(renderer)
  patch(hull,-.35,-2.85,4.7,3.15,0x3167af,.34)
  patch(hull,1,-.85,2.4,3,0xff8c30,.28)
- for(let i=0;i<13;i++){
- let x=rand()*2.5+.44;patch(hull,x,rand()*2.42-.12,.17+rand()*.37,1.01+rand()*1.82,0xff9e3e,.048)
- }
+ fixtures.sunlight=Array.from({length:13},()=>patch(hull,0,0,1,1,0xff9e3e,.048))
  patch(hull,-2.78,.86,2.43,2.76)
  for(let g of fixtures.socks)combine(g,true)
  batchGlows(hull)
  yield 43
  // Preserve hierarchy for the independent model, batch static geometry during play.
  if(!editable)combine(hull,true)
+}
+export function lightCabin(renderer){
+ fixtures.lights=lightRig(fixtures.skin)
+ fixtures.lights.init(renderer)
+ for(const o of fixtures.sunlight){
+  o.position.x=rand()*2.5+.44;o.position.z=rand()*2.42-.12
+  o.scale.set(.17+rand()*.37,1.01+rand()*1.82,1)
+ }
  contactLight(hull,false)
  for(const sock of fixtures.socks)contactLight(sock)
-
+}
+export function* buildCabin(renderer,editable=false){
+ yield* assembleCabin(editable)
+ lightCabin(renderer)
 }

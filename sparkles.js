@@ -1,4 +1,5 @@
-import {T,scene,camera,v,clamp,cos,sin,tau,add,group,glow} from './world.js'
+import * as T from 'three'
+import {scene,camera,v,clamp,cos,sin,tau,add,group,glow} from './world.js'
 
 // A shell is authored once. Ribbons and their loose embers use the same drag
 // integral so the trail remains continuous even when the frame rate changes.

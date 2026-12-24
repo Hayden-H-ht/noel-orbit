@@ -1,6 +1,7 @@
-import {T,PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,releaseForms} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,camera,combine,clamp,smooth,cosmos,ready,releaseForms} from './world.js'
 import {giftSparks} from './gift-sparks.js'
-import {cabinEntry,setGift} from './cabin-box.js'
+import {cabinEntry,setGift,primeCabinPaint,warmRig,discardRig} from './cabin-box.js'
 import {preparePantry} from './keepsakes.js'
 import {contactLight} from './lighting.js'
 import {buildCabin,floatAll,star,fixtures} from './cabin.js'
@@ -13,8 +14,9 @@ import {prepareStockings,stockingToy,isStocking,focusStockings} from './surprise
 import {festival} from './sparkles.js'
 import {colliders,resolve} from './contact.js'
 import {magic} from './events.js'
-import {useUploads,prepareShaders,queuePrograms,primePrograms,primeTransfer} from './upload.js'
+import {useUploads,prepareShaders,queuePrograms,primePrograms,primeTransfer,primeCarton} from './upload.js'
 import {pipeline} from './finish.js'
+import {adoptCabin} from './cabin-loader.js'
 import {parcelMotion,resetParcel,releaseAt,foldEnd} from './parcel.js'
 import {wishes} from './crew-effects.js'
 import {friendship} from './friendship.js'
@@ -72,19 +74,33 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
    renderer.initTexture(tex);staged.add(tex)
   }
  }
- if(boarding)for(const pending of ready)pending.then(initMap).catch(()=>{})
+ let queued=0
+ function stageImages(){
+  if(boarding)while(queued<ready.length)ready[queued++].then(initMap).catch(()=>{})
+ }
+ stageImages()
  if(boarding)await boarding(10)
  if(finishFabrics)finishFabrics()
- for(const amount of buildCabin(renderer))if(boarding)await boarding(amount)
+ const assembleTree=boarding&&await adoptCabin(renderer)
+ if(!assembleTree){
+  for(const amount of buildCabin(renderer))if(boarding)await boarding(amount)
+ }
  if(boarding)await boarding(49)
- makeTree(shake)
+ const treeBuilt=makeTree(shake,assembleTree)
  if(boarding)await boarding(55)
  gifts(open);popmartGifts(open)
+ stageImages()
  if(boarding)await boarding(61)
  bedroom(()=>play('bed'),drawer,play,notify,await pantry)
+ if(treeBuilt)await treeBuilt
+ stageImages()
  releaseForms()
  if(boarding)await boarding(66)
  for(const root of [tree,duvet,fixtures.berth,fixtures.cabinet,fixtures.bear,...drawers.map(d=>d.o),...presents.map(p=>p.o)])contactLight(root)
+ // Keep animated decorations, toys, particles, fabric and lights live.
+ if(boarding)film.fixed([fixtures.hull,tree,fixtures.berth,fixtures.cabinet,...presents.map(p=>p.o)],
+  [fixtures.skin,fixtures.gimbal,fixtures.orrery,fixtures.chimes,fixtures.orbitCharm,fixtures.crystal.o,
+   fixtures.sleeper,fixtures.star,...fixtures.clock,...fixtures.socks,...fixtures.blinds.shutters.map(x=>x.g)])
  let spark=null,burst=null,age=10,smallBurst=false
  const seed=Float64Array.from({length:1400*6},rand)
  function prepareBurst(){
@@ -363,10 +379,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
    const id=p.ticket??=album.reserve(false,p.wind?DRAWER_POOL:GIFT_POOL)
    return cabinEntry(id)
   },
-  warmLegacy(p){
-   const id=p.reserved.legacyId
-   prepareFigure(id).catch(()=>{})
-  },
+  warmLegacy(p){warmRig(p.reserved.legacyId)},
   revealLegacy(entry,b,p){
    const id=entry.legacyId
    p.ticket=null
@@ -472,8 +485,8 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  // or waits for this pass, including when first launched through a link.
  function standby(){
   if(hands.on||friend.on||document.hidden)return
-  prepareBurst();prepareEffects()
-  hands.readyBag(true)
+  prepareBurst();prepareEffects();primeCabinPaint()
+  hands.readyBag(true,cabinEntry(0))
   requestAnimationFrame(()=>{
    if(hands.on||friend.on||document.hidden)return
    hands.readyBag(false)
@@ -658,6 +671,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  renderer.domElement.addEventListener('webglcontextrestored',()=>{effects=false;refreshRoom();requestAnimationFrame(standby)})
  window.addEventListener('noel-hand-open',refreshRoom)
  window.addEventListener('noel-hand-close',refreshRoom)
+ let borrowed=null
  function draw(photo=false,stamp){
  focusStockings(active,held,camera)
  space(now,events.chart)
@@ -677,7 +691,9 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  const refresh=!!(photo||demo||mix>0||jolt<1.7||fireworks.playing||events.moving||
   active.some(b=>b!==held&&b.vel.lengthSq()>.035)||drawers.some(d=>d.k>0&&d.k<1))
  const visitor=visiting()
- if(!visitor?.o.visible)return film.draw(front,fireworks.energy,now,refresh,stamp)
+ const loan=visitor?.o.visible?visitor.o:null
+ if(borrowed!==loan){borrowed=loan;refreshRoom()}
+ if(!loan)return film.draw(front,fireworks.energy,now,refresh,stamp)
  const shadow=visitor.shadow,cast=shadow?.visible
  visitor.o.visible=false
  if(shadow)shadow.visible=false
@@ -688,6 +704,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  }
  }
  function refill(){
+ discardRig()
  document.getElementById('meetSanta').hidden=true
  friend.taste.close(true);recallSerial++;hands.clear();events.cancelStocking()
  wish.clear();age=10
@@ -758,6 +775,18 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   const busy=()=>hands.on||friend.on||friend.taste.active
   if(!busy())film.prepareBackdrop()
   film.idleFabrics(handView,busy)
+  const queue=[
+   ()=>primeCarton(presents.find(p=>p.star)?.wrap),
+   ()=>primeCarton(presents.find(p=>p.wind)?.wrap),
+   ()=>hands.primeBag(false),
+   ()=>hands.primeBag(true)
+  ]
+  function next(){
+   if(busy()||document.hidden||renderer.getContext().isContextLost())return
+   queue.shift()()
+   if(queue.length)requestAnimationFrame(next)
+  }
+  requestAnimationFrame(next)
  }
  return {fireworks,display,recital,resize,step,draw,idleFabrics,visiting,reset,gravity,album,popAlbum,hands,recallPop,events,partner,refill,toss,wish,friend,recall,hunt,hide,get held(){return held},get welcoming(){return welcome},get buddyId(){return buddyId},get zero(){return zero},get active(){return active},get count(){return count},actions:{open,prepareBurst,pop,shake,drawer,bed:()=>duvet.userData.hot.fn()},get spark(){return !!spark}}
 }

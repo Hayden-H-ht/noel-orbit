@@ -1,4 +1,5 @@
-import {T,v,add,PI,clamp,sin,smooth} from './world.js'
+import * as T from 'three'
+import {v,add,PI,clamp,sin,smooth} from './world.js'
 import {figure,crew} from './figures.js'
 import {dressParcel,resetParcel,parcelMotion,releaseAt,foldEnd} from './parcel.js'
 import {wishes} from './crew-effects.js'

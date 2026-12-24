@@ -1,0 +1,66 @@
+{
+  "clouds4k.jpg": {
+    "source": "efd3ee3a5bb08692fd4f2fcb0c5bdfcc86c29c73ab7264e2a3c8d383d6235fda",
+    "tiles": [
+      {
+        "file": "sky/clouds4k-front.jpg",
+        "x": 1536,
+        "width": 2048,
+        "bytes": 1386691,
+        "sha256": "5bcabe78449abd080a1561ebc1d47ec2e228320141845858037d625e9e336b90"
+      },
+      {
+        "file": "sky/clouds4k-east.jpg",
+        "x": 3584,
+        "width": 512,
+        "bytes": 374888,
+        "sha256": "ada25e2ab383f79055ba681bab1cfd83410621140837fdb3d9a966147260c3d3"
+      },
+      {
+        "file": "sky/clouds4k-west.jpg",
+        "x": 0,
+        "width": 1536,
+        "bytes": 1122260,
+        "sha256": "ba67c1cc49ebcf20f8d639dd76be98de0e9e9841f266da92deb92ccc80108ca3"
+      }
+    ]
+  },
+  "earth4k.jpg": {
+    "source": "a97c3e490e2b4ebdf07b79417fe5a997387d081d4741db9a3f04def90b93b402",
+    "tiles": [
+      {
+        "file": "sky/earth4k-front.jpg",
+        "x": 1536,
+        "width": 2048,
+        "bytes": 716350,
+        "sha256": "f62fa5f699a069f562bb71ff1c07d1c248bdba9d9f372ffb5faf2b7588aa0519"
+      },
+      {
+        "file": "sky/earth4k-east.jpg",
+        "x": 3584,
+        "width": 512,
+        "bytes": 133870,
+        "sha256": "ac84d1f2439e21846160ec51250d6a56492f51147a84525ad6b10cbb0a0d3385"
+      },
+      {
+        "file": "sky/earth4k-west.jpg",
+        "x": 0,
+        "width": 1536,
+        "bytes": 461397,
+        "sha256": "3c18875d0a73d07c0452ae5adae8332dee7e90250f2d386dd874dfa122c54161"
+      }
+    ]
+  },
+  "earth_lights_2048.png": {
+    "source": "0564fa57f5fade2f65e56d3ad59b3c6bf5e32c44f60370a3e46fd367b0cabaee",
+    "tiles": [
+      {
+        "file": "sky/city.webp",
+        "x": 0,
+        "width": 2048,
+        "bytes": 301548,
+        "sha256": "168b291b0b4fb3ac44adfd3f36187aa31ecfecefc76d06cf6d0ce8a802805102"
+      }
+    ]
+  }
+}

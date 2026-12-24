@@ -40,7 +40,7 @@ kbd{font:12px monospace;border:1px solid #f2e7d455;background:#ffffff12;color:#f
 #toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(58px,12vh,96px));bottom:auto;max-width:94vw;white-space:normal;text-align:center;width:max-content;pointer-events:none}
 @media(orientation:portrait){#toast.over-tray{top:calc(env(safe-area-inset-top) + clamp(78px,12vh,96px))}}
 #auto{bottom:6%;pointer-events:auto}
-#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .25s;z-index:8}
+#boot{background:radial-gradient(ellipse at center,#35211c,#080913 65%);display:grid;place-content:center;text-align:center;letter-spacing:.23em;color:var(--gold);transition:opacity .15s;z-index:8}
 #boot svg{width:74px;height:74px;margin:0 auto 20px;animation:orbit 3s ease-in-out infinite}
 #boot small{font-size:11px;letter-spacing:.1em;opacity:.72;line-height:1.8;margin:11px auto 0}
 #boarding{width:190px;max-width:65vw;height:4px;appearance:none;border:0;background:#ddbe8826;color:#ffe2a0;border-radius:5px;overflow:hidden;margin:15px auto 0}
@@ -423,6 +423,13 @@ body:has(#rescue:not([hidden])) .hints{display:none}
 #trailHint{display:block;margin-top:3px;font-size:11px;color:#efc889}
 #boxTrail button{height:37px;width:37px;font:24px Georgia;padding:0}
 #boxTrail #trailExit{font:18px Arial}
+/* Keep the HUD laid out across a handoff. Hidden controls have no
+   pointer, keyboard or accessibility targets, and take up no flow space. */
+#inHand[hidden]{display:block!important;visibility:hidden}
+#pal[hidden]{display:flex!important;visibility:hidden}
+#handTools[hidden]{display:grid!important;visibility:hidden;position:absolute;bottom:0}
+#inHand,#pal{contain:layout style}
+#inHand[hidden] #ripGuide i:after{animation:none!important}
 #inHand{position:fixed;inset:0;z-index:5;color:#fff4e1;pointer-events:none;text-align:center;text-shadow:0 2px 14px #12081494;background:linear-gradient(180deg,#130a15a6,transparent 27%,transparent 68%,#160e1dd4);--safe:calc(clamp(16px,3.4vh,42px) + env(safe-area-inset-bottom))}
 #handArea{position:absolute;inset:0;pointer-events:auto;cursor:grab;touch-action:none;outline:none}
 #handArea:active{cursor:grabbing}
@@ -569,8 +576,11 @@ body.tasting main,body.tasting #pal,body.tasting #boxTrail,body.tasting #inHand{
 #noteFrom{letter-spacing:.17em;color:#84432f}
 #christmasFilm{background:#150e19;color:#ffefd6}
 #christmasFilm video{width:100%;background:#09070c;display:block;margin:12px auto;object-fit:contain;border-radius:10px;max-height:60dvh;aspect-ratio:1.003;touch-action:manipulation}
-#christmasFilm a,#clipState{color:var(--gold);font-size:12px}
+#clipState{color:var(--gold);font-size:12px}
+#clipState:empty{display:none}
 #christmasFilm button,#cabinNote button{padding:9px 17px;border:1px solid #ffde9d43;color:#ffebc5;background:#492e27;border-radius:22px;margin:4px}
+#christmasFilm #filmClose{width:auto;flex:none}
+#christmasFilm #playAgain{width:min(100%,160px);margin:4px auto}
 #christmasFilm>div{display:flex;gap:5px;align-items:center;justify-content:space-between}
 #cabinNote #noteClose{color:#512310;background:transparent;border-color:#88531d8a}
 @media(max-height:500px){#christmasFilm{padding:8px 14px}#christmasFilm video{height:51dvh;margin:4px auto}#christmasFilm button{padding:6px 12px}#clipState:empty{display:none}#clipState{margin:3px}}
@@ -697,7 +707,7 @@ body:has(#concertPanel:not([hidden])) #findBoxes{display:none}
  <div><strong>圣诞老人的小放映室</strong><button id="filmClose">关闭</button></div>
  <video id="santaClip" playsinline controls preload="none" aria-label="又是一年圣诞季 Merry Christmas"></video>
  <p id="clipState" role="status"></p>
- <div><a href="https://www.douyin.com/video/7719083972505343055" target="_blank" rel="noopener noreferrer">爱吃小火锅🍲 · 原作 ↗</a><button id="playAgain">重播</button></div>
+ <button id="playAgain">重播</button>
 </dialog>
 <dialog id="help" aria-labelledby="guideTitle">
 <div class="guideTitle"><h2 id="guideTitle">星夜号 · 飞船说明</h2><button id="helpClose" aria-label="关闭指南">×</button></div>

@@ -1,4 +1,5 @@
-import {T,v,group,mesh,clamp,smooth,PI,sin,cos} from './world.js'
+import * as T from 'three'
+import {v,group,mesh,clamp,smooth,PI,sin,cos} from './world.js'
 import {recipe,bitten} from './bites.js'
 
 const $=id=>document.getElementById(id)

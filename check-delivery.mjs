@@ -14,6 +14,38 @@ const hash=path=>createHash('sha256').update(fs.readFileSync(path)).digest('hex'
 const ref=path=>path+'?v='+hash(path).slice(0,12)
 assert(page.includes('src="'+ref('flight.js')+'"'),'The launch script does not match this build')
 assert(!page.includes('id="meshFile"'),'A public game must never ask for a local model')
+assert(page.includes(ref('hull.js')),'The cabin worker must match the public script')
+const film=page.match(/<dialog id="christmasFilm"[\s\S]*?<\/dialog>/)?.[0]
+assert(film?.includes('id="filmClose"')&&film.includes('id="playAgain"'))
+assert(!/<a\b|原作/.test(film),'No attribution overlay in the cinema controls')
+const manifest=JSON.parse(read('sky/manifest.json'))
+const filters=JSON.parse(read('sky/mip7.json'))
+const routes=JSON.parse(boot.match(/^window\.noelSky=({.*?});/)[1])
+assert.equal(Object.keys(routes).length,3)
+for(const [source,{source:digest,tiles}] of Object.entries(manifest)){
+ assert.equal(hash(source),digest,source)
+ const route=routes[ref(source)]
+ assert.equal(route?.length,tiles.length)
+ for(const [i,part] of tiles.entries()){
+  assert.equal(hash(part.file),part.sha256,part.file)
+  assert.equal(fs.statSync(part.file).size,part.bytes)
+  assert.equal(route[i].url,ref(part.file))
+  assert.equal(route[i].x,part.x)
+  assert.equal(route[i].width,part.width)
+ }
+ let x=0
+ for(const tile of tiles.slice().sort((a,b)=>a.x-b.x)){
+  assert.equal(tile.x,x,source+' has a gap or overlap')
+  x+=tile.width
+ }
+ assert.equal(x,tiles.length===1?2048:4096)
+ if(tiles.length>1){
+  assert.deepEqual([tiles[0].x,tiles[0].width],[1536,2048])
+  assert.equal(filters[source].source,digest)
+  assert.equal(route[0].filter,filters[source].pixels)
+  assert.equal(Buffer.from(route[0].filter,'base64').length,source==='clouds4k.jpg'?512:1536)
+ }
+}
 for(const path of ['fabrics.js','weave.js','music.mp3','packaging/08.jpg']){
  assert(boot.includes(ref(path)),path+' is not versioned with its content')
  assert(!page.includes(ref(path)),path+' should be loaded by the game')
@@ -57,7 +89,15 @@ for(const file of ['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.
  assert(boot.includes(ref(file)),file+' must have a versioned fetch')
  assert(!page.includes(ref(file)),file+' must not compete with the launch script')
 }
-assert(!boot.includes('noelAfterBoot')&&!page.includes('noelAfterBoot'),'All sky textures must arrive before opening gifts')
+const firstMaps=JSON.parse(boot.match(/for\(const path of (\[.*?\])\)\{jobs\.set/)[1])
+assert.equal(new Set(firstMaps).size,firstMaps.length,'Do not download a launch map twice')
+for(const [source,parts] of Object.entries(routes)){
+ assert(firstMaps.includes(parts[0].url),'The visible map must start loading with the cabin')
+ assert(!firstMaps.includes(source),'Only fall back to the whole map on error')
+ assert(parts.slice(1).every(p=>!firstMaps.includes(p.url)),'The rear must wait for the first frame')
+}
+assert(firstMaps.includes(ref('moon2k.jpg')))
+for(let i=1;i<=8;i++)assert(firstMaps.includes(ref('packaging/0'+i+'.jpg')))
 const oldFiles=[]
 for(const folder of ['crew','stockings','wind']){
  for(const file of fs.readdirSync(folder))if(file.endsWith('.glb'))oldFiles.push(folder+'/'+file)

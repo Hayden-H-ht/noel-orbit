@@ -1,4 +1,5 @@
-import {T,PI,tau,smooth,clamp,group,box,mesh,plane,tube,ball,mat,v,texture} from './world.js'
+import * as T from 'three'
+import {PI,tau,smooth,clamp,group,box,mesh,plane,tube,ball,mat,v,texture} from './world.js'
 import {printBag,makePattern} from './pouch-pattern.js'
 import {fabricThread,fromBitmap} from './surface.js'
 import {windShape} from './wind-print.js'

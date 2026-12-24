@@ -9,6 +9,7 @@
     "test:celebration": "node check-celebration.mjs",
     "build:instruments": "node concert-models.mjs",
     "build:gestures": "node concert-motion.mjs",
+    "build:sky": "node sky-parts.mjs",
     "build": "node build.mjs --web",
     "build:library": "node build.mjs --library ../NoelOrbit-local",
     "build:web": "node build.mjs --web"

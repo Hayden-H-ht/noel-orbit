@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {surfaceLight} from './portrait-light.js'
+import {clothSheen} from './crew-models.js'
 
 // WebGL can link a shader and still defer compiling its native input layout
 // until the first real draw. Exercise one triangle per fabric layout into a
@@ -31,6 +32,28 @@ export function fabricPass(renderer,{scene,camera},format,pins){
    sample.position.set(-.3,-.3,0)
    samples.push(sample)
   }
+ }
+
+ // The incoming companion uses the floating-point cabin rig while its
+ // full portrait travels. The vertex colours, uncompressed normals and
+ // UVs require a different native input layout from either fabric above.
+ // Draw one triangle for each finish now, without decoding another toy.
+ const guest=new T.BufferGeometry()
+ guest.setAttribute('position',new T.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3))
+ guest.setAttribute('normal',new T.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3))
+ guest.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(9).fill(1),3))
+ guest.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1],2))
+ guest.setAttribute('skinIndex',skinIndex)
+ guest.setAttribute('skinWeight',skinWeight)
+ guest.setIndex([0,1,2])
+ layouts.push(guest)
+ for(const [map,sheen] of [[null,true],[null,false],[swatch,false]]){
+  const finish=new T.MeshPhongMaterial({side:T.DoubleSide,map,emissiveMap:map,vertexColors:!map})
+  if(sheen)finish.onBeforeCompile=clothSheen
+  const sample=new T.SkinnedMesh(guest,finish)
+  sample.bind(rig,new T.Matrix4());sample.frustumCulled=false
+  sample.position.set(-.3,-.3,0)
+  samples.push(sample)
  }
 
  let disposed=false

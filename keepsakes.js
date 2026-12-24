@@ -1,4 +1,5 @@
-import {T,PI,tau,mesh,mat,lit,ball,box,group,glow,brass,shiny,scene,sin,cos,smooth} from './world.js'
+import * as T from 'three'
+import {PI,tau,mesh,mat,lit,ball,box,group,glow,brass,shiny,scene,sin,cos,smooth} from './world.js'
 import {star} from './cabin.js'
 import {sweets,servings} from './pantry.js'
 import {pantryThread} from './surface.js'

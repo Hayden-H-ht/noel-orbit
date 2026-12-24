@@ -1,4 +1,5 @@
-import {T,scene,add,point} from './world.js'
+import * as T from 'three'
+import {scene,add,point} from './world.js'
 import {illuminate} from './interior-finishes.js'
 
 // One sun through the skylight. The room shell receives its shadow but does

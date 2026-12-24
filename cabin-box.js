@@ -1,8 +1,11 @@
-import {T} from './world.js'
+import * as T from 'three'
 import {crew,figure,shortLabels,prepareFigure} from './figures.js'
 import {firstWind,hiddenId} from './wind.js'
 import {bindWind} from './wind-rig.js'
 import {rigCrew} from './joints.js'
+import {clothSheen} from './crew-models.js'
+import {blueCap,blueFlower} from './outfit.js'
+import {prepareShaders,stagePortrait} from './upload.js'
 import {detailSlot,reserveDetail} from './closeup.js'
 import {hingedGift,parcelMotion,resetParcel} from './parcel.js'
 import sheet from './crew.webp'
@@ -45,6 +48,43 @@ export function cabinCard(entry,photo){
  return {key:'crew-'+legacyId,legacyId,series,number:id.slice(-2),name:cn,en,wind,photo,
   rare:type===2,category:type===2?'隐藏款':'常规款',note:wind?'风止之处 · 异形角色卡':'星愿小队 · 节日收藏卡'}
 }
+// Link the rigged paper-box preview variants while boarding. This
+// requests no figure files. The cloth meshes and UVs come from the box.
+export function primeCabinPaint(){
+ const sample=new T.Group(),geometry=new T.BufferGeometry(),map=new T.Texture()
+ map.colorSpace=T.SRGBColorSpace
+ for(const [skin,vertexColors,print,sheen]of [[1,1,0,1],[1,1,0,0],[1,0,1,0],[0,0,1,0],[0,0,0,0]]){
+  const material=new T.MeshPhongMaterial({vertexColors:!!vertexColors,side:T.DoubleSide,
+   map:print?map:null,emissiveMap:print?map:null})
+  if(sheen)material.onBeforeCompile=clothSheen
+  sample.add(skin?new T.SkinnedMesh(geometry,material):new T.Mesh(geometry,material))
+ }
+ prepareShaders(sample)
+ geometry.dispose();map.dispose()
+ for(const item of sample.children)item.material.dispose()
+}
+let staged
+function buildRig(id){
+ const model=figure(id)
+ return {model,rig:id<firstWind?rigCrew(model,id):bindWind(model.children[0],id)}
+}
+const edition=id=>id===0?blueFlower():id===15?blueCap():false
+export function discardRig(){
+ if(!staged)return
+ staged.job.abort()
+ staged.rig?.dispose()
+ staged=null
+}
+export function warmRig(id){
+ if(staged?.id===id&&staged.edition===edition(id))return
+ discardRig()
+ const entry=staged={id,edition:edition(id),job:new AbortController()}
+ prepareFigure(id).then(()=>{
+  if(staged!==entry||edition(id)!==entry.edition)return
+  Object.assign(entry,buildRig(id))
+  return stagePortrait(entry.model,entry.job.signal)
+ }).catch(()=>{if(entry===staged)discardRig()})
+}
 export async function cabinModel(a,current){
  const id=a.entry.legacyId
  const preview=prepareFigure(id)
@@ -52,12 +92,20 @@ export async function cabinModel(a,current){
  let model,rig,detail
  try{
   await preview
-  // Start the detail download on the initiating tap, but never clone and
-  // bind the whole skeleton in the tap's microtask when preview is cached.
-  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
   if(!current())return
-  model=figure(id)
-  rig=a.entry.star?rigCrew(model,id):bindWind(model.children[0],id)
+  if(staged?.id===id&&staged.model&&staged.edition===edition(id)){
+   model=staged.model;rig=staged.rig
+   a.preview=staged.job
+   staged=null
+  }else{
+   discardRig()
+   // The original portrait is already downloading. Leave the first frame
+   // for the lid and fingers if the visitor skipped the guided approach.
+   await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+   if(!current())return
+   const built=buildRig(id)
+   model=built.model;rig=built.rig
+  }
   detail=detailSlot(model,id,rig)
  }finally{unpin();a.unpin=null}
  const height=model.userData.height||.663
@@ -66,7 +114,7 @@ export async function cabinModel(a,current){
  model.userData.width=.577
  model.userData.middle=height*.5-.278
  const rare=a.entry.type===2
- a.cabin={detail,model,pose(time,dt,turn,nod,reduce){
+ a.cabin={detail,model,rig,pose(time,dt,turn,nod,reduce){
   if(!rig)return
   const pulse=time%(8.1+.362*(id%6))
   const hi=Math.min(1,Math.max(0,(pulse-.09)*3.1))*Math.min(1,Math.max(0,((rare?2.57:1.95)-pulse)*2))*(time>pulse?.47:1)

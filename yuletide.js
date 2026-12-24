@@ -41,7 +41,8 @@ export function treeRibbons(tree,existing){
  }
 }
 
-import {T,v as vec,glow,mesh,lit,shiny} from './world.js'
+import * as T from 'three'
+import {v as vec,glow,mesh,lit,shiny} from './world.js'
 import {goldFoil,champagne as goldPlate,warm} from './interior-finishes.js'
 export function treeJewels(tree,radial){
  const pearl=lit(0xffcf74);pearl.color.multiplyScalar(1.937)

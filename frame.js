@@ -1,4 +1,5 @@
-import {T,camera} from './world.js'
+import * as T from 'three'
+import {camera} from './world.js'
 import {fixtures} from './cabin.js'
 import {movePlayer} from './contact.js'
 import {rates,roll} from './collection.js'

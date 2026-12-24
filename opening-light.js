@@ -1,4 +1,4 @@
-import {T} from './world.js'
+import * as T from 'three'
 
 // One static batch for glints, flecks of foil and curled paper. The seam
 // starts the clock. No new materials, buffers or particle objects on reveal.

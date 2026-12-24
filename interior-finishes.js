@@ -1,4 +1,5 @@
-import {T,PI,tau,cos,sin,clamp,mat,lit,texture} from './world.js'
+import * as T from 'three'
+import {PI,tau,cos,sin,clamp,mat,lit,texture} from './world.js'
 import {dice} from './joinery.js'
 const rng=dice(81031)
 const wrap=tex=>{tex.wrapS=tex.wrapT=T.RepeatWrapping;return tex}
@@ -67,3 +68,4 @@ export function illuminate(k){
  for(const [m,a] of [[railLight,[0xffd794,0x7ae9ff,0xff91bb,0x627c98]],[vaultLight,[0xffecc1,0xc0f6ff,0xffc9d6,0x526283]],[accentLight,[0xffb957,0x679ddf,0xf9558b,0x65482e]]])m.color.setHex(a[k])
 }
 export const plankTexture=long
+export const cabinMaps={long,cross,satin,ribbon,reflections,pebbles}

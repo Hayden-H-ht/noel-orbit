@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,v,group,mat,lit,box,tube,glow,mesh,cyl,texture,plane,point,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,v,group,mat,lit,box,tube,glow,mesh,cyl,texture,plane,point,combine} from './world.js'
 import {grid,rod,stud,lathe,dice,ellipsoid,polarRing,seal,panel,bezel,platform} from './joinery.js'
 import {goldFoil,champagne,brass,welt,copper,rosewood,pewter,claret,deepTeal,evergreen,oxblood,holly,milk,railLight,accentLight,pine,sprout,moss,cherry,starPath,weave,gunmetal,ebony,circle} from './interior-finishes.js'
 const amber=lit(0xffc450);amber.color.multiplyScalar(1.95)

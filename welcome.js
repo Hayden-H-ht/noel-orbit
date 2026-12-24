@@ -1,4 +1,5 @@
-import {T,v,sin,cos,smooth,camera} from './world.js'
+import * as T from 'three'
+import {v,sin,cos,smooth,camera} from './world.js'
 import {figure} from './figures.js'
 import {hiddenId,firstWind} from './wind.js'
 import {detailSlot} from './closeup.js'

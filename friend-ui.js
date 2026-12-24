@@ -95,14 +95,16 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
  })
  call.onclick=()=>{if(!unavailable())game.recall()}
  let panelState='',palState=''
+ const rejoin=$('palReturn'),detailLabel=$('palDetail')
+ function hide(el,value){if(el.hidden!==value)el.hidden=value}
  function refresh(){
-  const active=stage.on&&!unavailable()
-  $('palReturn').hidden=!active||!game.hands.playing
-  $('palDetail').hidden=!active
+  const blocked=unavailable(),active=stage.on&&!blocked
+  hide(rejoin,!active||!game.hands.playing)
+  hide(detailLabel,!active)
   const pair=stage.guestId!=null&&stage.guestId>=0
   const detail=stage.fine?(pair?(stage.guestFine?'250 万面 × 2':'250 万面 · 伙伴载入中'):'250 万面'):game.hands.quality||'高清载入中'
-  if($('palDetail').textContent!==detail)$('palDetail').textContent=detail
-  search.hidden=!hunt.body||unavailable()
+  if(active&&detailLabel.textContent!==detail)detailLabel.textContent=detail
+  hide(search,!hunt.body||blocked)
   document.body.classList.toggle('seeking',!search.hidden)
   if(!search.hidden){
    const msg=hunt.message(),label=hunt.label+'　'+hunt.progress+'/3'
@@ -111,8 +113,8 @@ export function friendUI({game,renderer,play,release,aiming,unavailable}){
    $('callOut').classList.toggle('on',hunt.helped)
    $('seekName').classList.toggle('near',!!hunt.close)
   }
-  call.hidden=!!hunt.body||active||unavailable()||!!game.held||(!game.album.seen.size&&!game.popAlbum.seen.size)
-  rail.hidden=!active
+  hide(call,!!hunt.body||active||blocked||!!game.held||(!game.album.seen.size&&!game.popAlbum.seen.size))
+  hide(rail,!active)
   const hidden=!active||stage.id!==15||menu||stage.guestId!=null||stage.taste.active
   if(panelState!==hidden){$('concertPanel').hidden=hidden;panelState=hidden}
   const invited=!!game.held?.invited

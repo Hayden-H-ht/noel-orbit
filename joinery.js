@@ -1,6 +1,7 @@
 // Section profiles for the cabin. Local XY is the show face, +Z is out.
 import {vertexNormals} from './vertex-normals.js'
-import {shared,T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,mat,lit,texture,glow} from './world.js'
+import * as T from 'three'
+import {shared,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,mat,lit,texture,glow} from './world.js'
 import {dice} from './textiles.js'
 export {dice}
 export const rnd=dice(2109)
@@ -143,8 +144,8 @@ export function seal(p,m,r,h,x,y,z,points=8,inner=.38){
 export function cornerBolts(p,m,w,h,x,y,z,r=.014){
  for(const a of [-1,1])for(const b of [-1,1])stud(p,m,r,x+a*w*.5,y+b*h*.5,z,.01,6)
 }
-export function words(p,w,h,x,y,z,lines,base=null,width=768,litText=false){
- const tex=texture(width,Math.max(68,Math.round(width*h/w)),(c,W,H)=>{
+export function letterMap(width,height,lines,base){
+ return texture(width,height,(c,W,H)=>{
   if(base){c.fillStyle=base;c.fillRect(0,0,W,H)}
   c.textAlign='center';c.textBaseline='middle'
   for(const [t,x,y,s,color='#ffdb96',style='bold',font='Arial, Microsoft YaHei, sans-serif'] of lines){
@@ -152,6 +153,13 @@ export function words(p,w,h,x,y,z,lines,base=null,width=768,litText=false){
    c.fillText(t,W*x,H*y,W*.965)
   }
  })
+}
+export function words(p,w,h,x,y,z,lines,base=null,width=768,litText=false){
+ const args=[width,Math.max(68,Math.round(width*h/w)),lines,base]
+ // Browser and worker glyph rasterisation can differ on transparent signs.
+ const local=typeof document==='undefined'&&!base
+ const tex=local?new T.Texture():letterMap(...args)
+ if(local)tex.userData.letters=args
  const opt={map:tex,alphaTest:base?0:.29,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}
  return plane(p,litText?lit(0xffffff,opt):mat(0xffffff,opt),w,h,x,y,z)
 }

@@ -1,5 +1,6 @@
 import {winterShelf} from './winter-shelf.js'
-import {T,PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,patch,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,cos,sin,clamp,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,patch,combine} from './world.js'
 import {grid,rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice} from './joinery.js'
 import {walnut,rosewood,ebony,oak,flute,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,forest,railLight,vaultLight,accentLight,holly,sugar,evergreen,oxblood,cherry,pine,sprout,moss,starPath,circle,round,flake,weave} from './interior-finishes.js'
 const rand=dice(271224)

@@ -2,6 +2,7 @@ import {galaxy} from './galaxy.js'
 import {skylight} from './skylight.js'
 import * as T from 'three'
 import {roundPanel} from './round-panel.js'
+import {firstHemisphere} from './sky-stream.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import earthURL from './earth4k.jpg'
 import lightsURL from './earth_lights_2048.png'
@@ -142,7 +143,8 @@ export function combine(p,indexed=false){
  }
 }
 export function texture(w,h,draw){
- let a=document.createElement('canvas');a.width=w;a.height=h;draw(a.getContext('2d'),w,h)
+ let a=typeof document==='undefined'?new OffscreenCanvas(w,h):document.createElement('canvas')
+ a.width=w;a.height=h;draw(a.getContext('2d'),w,h)
  let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;t.anisotropy=12;return t
 }
 const radial=(stops)=>texture(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);stops.forEach(([t,a])=>g.addColorStop(t,'rgba(255,255,255,'+a+')'));c.fillStyle=g;c.fillRect(0,0,128,128)})
@@ -165,6 +167,7 @@ const env=texture(512,256,c=>{
  for(let i=0;i<60;i++){c.fillStyle='#ffedb4';c.fillRect(rand()*512,rand()*168,rand()*10,rand()*9)}
 })
 env.mapping=T.EquirectangularReflectionMapping
+export const studioMaps={halo,soft,env}
 export const shiny=color=>mat(color,{specular:0xfff8ee,shininess:90,envMap:env,combine:T.AddOperation,reflectivity:.32})
 export const candy=shiny(0xe20824),brass=shiny(0xffab1d),teal=shiny(0x087779)
 export function point(p,c,i,d,...xyz){return add(p,new T.PointLight(c,i,d,1.65),...xyz)}
@@ -177,41 +180,46 @@ export function shipTexture(url){
  // image threads. The HTMLImageElement overload can synchronously decode
  // an entire 4K map on the UI thread even when it returns a promise.
  const remote=/^https?:/.test(new URL(url,document.baseURI).protocol)
- async function decode(target){
-  let payload
+ const route=remote&&globalThis.noelSky?.[url]
+ const parts=route?.length>1?route:null
+ async function decode(target,asCanvas=!!parts,payload=null){
   const jobs=globalThis.noelMaps
   if(remote&&jobs?.has(target)){
    const pending=jobs.get(target)
    jobs.delete(target)
    if(!jobs.size)delete globalThis.noelMaps
    payload=await pending
+   if(!payload&&route)throw Error('Sky tile could not be fetched')
   }
   if(!payload&&remote&&globalThis.fetch){
-   const response=await fetch(target,{mode:'cors',credentials:'same-origin'})
+   const response=await fetch(target,{mode:'cors',credentials:'same-origin',priority:parts?'low':'auto'})
    if(!response.ok)throw Error('贴图请求失败 '+response.status)
    payload=await response.blob()
   }
   if(payload&&globalThis.createImageBitmap&&globalThis.ImageDecoder){
    try{
-    const bitmap=await createImageBitmap(payload,{imageOrientation:'flipY',premultiplyAlpha:'none'})
-    tex.flipY=false
+    const bitmap=await createImageBitmap(payload,{imageOrientation:asCanvas?'none':'flipY',premultiplyAlpha:'none'})
+    tex.flipY=asCanvas
     return bitmap
    }catch{}
   }
   const src=payload?URL.createObjectURL(payload):target
   try{
    const element=await new T.ImageLoader().loadAsync(src)
+   tex.flipY=true
    if(element.decode)try{await element.decode()}catch{}
    return element
   }finally{if(payload)URL.revokeObjectURL(src)}
  }
  const transfer=new Promise((resolve,reject)=>{
   function fetchImage(attempt=0){
-   const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:url
-   decode(target).then(bitmap=>{
-    tex.image=bitmap;tex.needsUpdate=true;resolve(tex)
-   },()=>{
-    if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
+   const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:route?route[0].url:url
+   decode(target,!!parts&&!attempt).then(bitmap=>{
+    tex.image=parts&&!attempt?firstHemisphere(tex,parts,bitmap,url,decode):bitmap
+    tex.needsUpdate=true;resolve(tex)
+   }).catch(()=>{
+    if(route&&!attempt)fetchImage(1)
+    else if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
     else reject(Object.assign(Error('船舱图片加载失败'),{boarding:true}))
    })
   }

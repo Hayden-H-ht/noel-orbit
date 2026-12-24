@@ -1,6 +1,7 @@
 // One unit is the carton width. Seven photographs are from pp.2–8.
 // The eighth is the official Between Places single-carton photograph.
-import {T,PI,group,box,plane,mat,mesh,combine,shipTexture,smooth} from './world.js'
+import * as T from 'three'
+import {PI,group,box,plane,mat,mesh,combine,shipTexture,smooth} from './world.js'
 import {surface} from './surface.js'
 import {pictures} from 'noel:assets'
 import {POP_MART_SERIES} from './pop-catalog.js'
@@ -51,8 +52,8 @@ const adhesive=mat(0xf5e6c8,{specular:0xb99861,transparent:true,opacity:.69,dept
 const shots=[]
 export function boxPhoto(s){
  return shots[s]??=(()=>{
-  // Packaging textures keep their full resolution but upload after the room
-  // becomes interactive so they cannot delay the first scene.
+  // Each series shares one full-resolution photo. shipTexture joins the
+  // existing request, and the first cabin frame waits for all eight.
   const map=shipTexture(pictures['packaging/0'+(s+1)+'.jpg'])
   map.colorSpace=T.SRGBColorSpace
   return mat(0xffffff,{map,specular:0x151414,shininess:16,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.16})

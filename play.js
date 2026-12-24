@@ -1,5 +1,7 @@
-import {T,camera,v,clamp,smooth,PI,sin,cos} from './world.js'
+import * as T from 'three'
+import {camera,v,clamp,smooth,PI,sin,cos} from './world.js'
 import {primePrograms} from './upload.js'
+import {completeSky} from './sky-stream.js'
 import {collectionUI} from './album.js'
 import {friendUI} from './friend-ui.js'
 import {automatic} from './model-bytes.js'
@@ -89,7 +91,7 @@ function boarding(n){
  const root=$('boot'),meter=$('boarding')
  if(root.hidden||root.dataset.error)return
  meter.hidden=false
- if(n<meter.value)return
+ if(n<=meter.value)return
  meter.value=n
  const title=n<49?'正在准备船舱':n<61?'正在点亮圣诞树':n<73?'正在摆放礼物':n<90?'正在展开星图':'正在点亮星夜号'
  const label=root.querySelector('span')
@@ -475,6 +477,17 @@ async function main(){
  function reveal(){
  if(auto){$('auto').style.opacity=1;hiddenAt=performance.now()+2200}
  }
+ // A press gives the selected carton one gesture's head start. Only
+ // prepare its paper, card and cabin rig. Release still performs the full
+ // hit test, and only a real pick can start the large portrait download.
+ const parcelAt=new Map(presents.map(p=>[p.o,p]))
+ function anticipate(x,y){
+  if(out||follow||game.held||game.friend.on||game.friend.taste.active||trackSeries>=0)return
+  camera.updateMatrixWorld()
+  ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},camera)
+  const hit=ray.intersectObjects(presents.filter(p=>p.o.visible).map(p=>p.o),false)[0]
+  if(hit)game.hands.warm(parcelAt.get(hit.object))
+ }
  canvas.onpointerdown=e=>{
  if(game.hands.on)return
  if(auto){stop();return}
@@ -483,6 +496,7 @@ async function main(){
  if(pal.dismiss())return
  const here=game.friend.pick(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight)
  canvas.setPointerCapture(e.pointerId)
+ if(!here)anticipate(e.clientX,e.clientY)
  const plush=game.held?.stocking&&find(e.clientX,e.clientY)===game.held.o.userData.hot?game.held:null
  drag={id:e.pointerId,here,plush,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false}
  }
@@ -687,11 +701,13 @@ async function main(){
  if(!lost&&firstDraw){
   firstDraw=false
   boarding(100);$('boot').style.opacity=0
+  completeSky(renderer,()=>game.hands.on||game.friend.on||game.friend.taste.active||
+   trackSeries>=0||follow||drag,()=>out||flight||auto)
   hideBoot=setTimeout(()=>{
    if(lost)return
    $('boot').hidden=true
    requestAnimationFrame(game.idleFabrics)
-  },280)
+  },164)
  }
  schedule()
  }

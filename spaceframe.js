@@ -1,4 +1,5 @@
-import {T,PI,tau,cos,sin,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,cos,sin,v,group,mesh,box,ring,plane,cyl,tube,mat,lit,texture,glow,combine} from './world.js'
 import {grid,rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice,batchGlows} from './joinery.js'
 import {champagne,walnut,brass,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,railLight,starPath,circle} from './interior-finishes.js'
 import {arch,opening} from './observatory.js'

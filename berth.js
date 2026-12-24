@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,abs,v,group,box,mesh,cyl,ring,plane,mat,lit,texture,glow,tube,patch,point,combine,scene} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,abs,v,group,box,mesh,cyl,ring,plane,mat,lit,texture,glow,tube,patch,point,combine,scene} from './world.js'
 import {grid,panel,rim,bezel,platform,seal,ellipsoid,lathe,stud,polarRing,rod,words,cornerBolts,shade,dice} from './joinery.js'
 import {walnut,rosewood,oak,flute,ebony,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,steel,gunmetal,rubber,claret,leather,lagoon,railLight,vaultLight,accentLight,holly,sugar,evergreen,oxblood,hide,wool,starPath,circle,flake,weave} from './interior-finishes.js'
 const rng=dice(120319)

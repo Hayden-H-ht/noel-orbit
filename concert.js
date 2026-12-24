@@ -1,4 +1,5 @@
-import {T,v,clamp,sin,cos,PI,smooth} from './world.js'
+import * as T from 'three'
+import {v,clamp,sin,cos,PI,smooth} from './world.js'
 import {getProp,keyboardPose} from './concert-props.js'
 import {prepareShaders,stagePortrait} from './upload.js'
 import cues from './media/gestures.bin'

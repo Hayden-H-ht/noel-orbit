@@ -69,7 +69,7 @@ function transfer(items){
   for(const {geo,first,count} of items)geo.setDrawRange(first,count)
  }
 }
-async function stageBuffers(model,signal){
+async function stageBuffers(model,signal,scene,view){
  if(!renderer||!model||warmed.has(model))return
  const id=version
  const work=[],maps=new Map(),geometries=new Set()
@@ -95,7 +95,7 @@ async function stageBuffers(model,signal){
   // Keep the GL program work off the decoder's completion task. The
   // first upload still uses exactly the same frame as before.
   const start=performance.now()
-  if(link){prepareShaders(model);link=false}
+  if(link){prepareShaders(model,scene,view);link=false}
   if(textures.length){
    do{renderer.initTexture(textures.shift())}while(textures.length&&performance.now()-start<1.25)
    if(performance.now()-start>1.5)continue
@@ -112,9 +112,30 @@ async function stageBuffers(model,signal){
  }
  warmed.add(model)
 }
-export function stagePortrait(model,signal){
+// A single pixel with the actual carton geometry and materials primes VAOs
+// as well as shader programs. Do not move the physical box out of the cabin.
+export function primeCarton(...roots){
+ if(!renderer||!handStage||renderer.getContext().isContextLost())return
+ const {scene,camera}=handStage,pass=new T.Group()
+ for(const root of roots)root?.traverse(o=>{
+  if(!o.isMesh||o.isSkinnedMesh)return
+  const mesh=new T.Mesh(o.geometry,o.material)
+  mesh.frustumCulled=false
+  pass.add(mesh)
+ })
+ const previous=renderer.getRenderTarget()
+ try{
+  scene.add(pass)
+  renderer.setRenderTarget(target)
+  renderer.render(scene,camera)
+ }finally{
+  scene.remove(pass)
+  renderer.setRenderTarget(previous)
+ }
+}
+export function stagePortrait(model,signal,scene,view){
  if(!renderer)return Promise.resolve()
- const job=queue.then(()=>stageBuffers(model,signal))
+ const job=queue.then(()=>stageBuffers(model,signal,scene,view))
  queue=job.catch(()=>{})
  return job
 }
@@ -160,6 +181,13 @@ export async function prepareWrapping(pack,alive,roots=[pack.bag,pack.card,pack.
  }
 }
 export function stageLighting(layer){handStage=layer}
+export function variant(o,m,scene,skin=!!o.isSkinnedMesh){
+ const g=o.geometry
+ return [o.isInstancedMesh?'instances':o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
+   m.side,m.transparent,!!m.map,!!m.emissiveMap,!!m.alphaTest,m.vertexColors,g?.attributes?.color?.itemSize,
+   m.envMap?.mapping,m.combine,!!m.bumpMap,!!m.normalMap,!!m.alphaMap,!!m.specularMap,
+   scene.id,skin,!!g?.attributes?.tangent,m.flatShading,m.fog,m.premultipliedAlpha,m.alphaHash,m.alphaToCoverage,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
+}
 export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camera){
  if(!renderer||!root||!scene||!view||renderer.getContext().isContextLost())return
  const group=new T.Group(),keys=[]
@@ -171,10 +199,7 @@ export function prepareShaders(root,scene=handStage?.scene,view=handStage?.camer
   // The wind portrait receives its authored skeleton on the live
   // copy. Its shared source already has the final joint attributes.
   const skin=!!o.isSkinnedMesh||!!g?.attributes?.skinWeight
-  const signature=[o.isInstancedMesh?'instances':o.type==='Sprite'?'sprite':o.isPoints?'points':'mesh',m.type,m.customProgramCacheKey(),
-   m.side,m.transparent,!!m.map,!!m.emissiveMap,!!m.alphaTest,m.vertexColors,g?.attributes?.color?.itemSize,
-   m.envMap?.mapping,m.combine,!!m.bumpMap,!!m.normalMap,!!m.alphaMap,!!m.specularMap,
-   scene.id,skin,g?.morphAttributes?.position?.length,m.vertexShader,m.fragmentShader].join('|')
+  const signature=variant(o,m,scene,skin)
   if(prepared.has(signature))return
   const material=template(m)
   prepared.set(signature,material);keys.push(signature)

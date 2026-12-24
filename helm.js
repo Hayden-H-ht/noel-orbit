@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,v,group,box,mesh,cyl,plane,lit,mat,glow,texture,tube,combine} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,v,group,box,mesh,cyl,plane,lit,mat,glow,texture,tube,combine} from './world.js'
 import {rim,bezel,panel,platform,stud,ellipsoid,rod,lathe,polarRing,seal,cornerBolts,words,shade,dice} from './joinery.js'
 import {walnut,rosewood,ebony,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,bottle,steel,gunmetal,rubber,claret,warm,milk,signal,chilly,ruby,leather,cognac,lagoon,railLight,vaultLight,accentLight,starPath,circle,round} from './interior-finishes.js'
 import {gauge,binnacle} from './brassworks.js'
@@ -112,7 +113,13 @@ function exitSign(p,fixtures){
  bezel(g,brass,1.128,.402,.11,.029,.05,0,0,.042)
  rim(g,signal,1.072,.351,.09,.012,0,0,.065)
  panel(g,dialInk,1.044,.326,.036,0,0,.058,.086,.016,9)
- plane(g,lit(0xffffff,{alphaTest:.3,map:texture(1024,304,(c,w,h)=>{
+ const map=typeof document==='undefined'?new T.Texture():exitMap()
+ if(typeof document==='undefined')map.userData.exit=true
+ plane(g,lit(0xffffff,{alphaTest:.3,map}),1.047,.326,0,0,.078)
+ combine(g,true)
+}
+export function exitMap(){
+ return texture(1024,304,(c,w,h)=>{
   round(c,0,0,w,h,76);c.clip()
   const gr=c.createLinearGradient(0,0,0,h)
   gr.addColorStop(0,'#12545c');gr.addColorStop(.48,'#08343c');gr.addColorStop(1,'#052636')
@@ -123,8 +130,7 @@ function exitSign(p,fixtures){
   c.fillStyle=ivory;c.font='bold 170px Microsoft YaHei, sans-serif';c.fillText('出 舱',359,188)
   c.fillStyle=cool;c.font='bold 35px Consolas, monospace';c.fillText('E V A   /   0 1',373,256)
   for(let i=0;i<3;i++){c.fillStyle=i===0?'#91ffe5':'#54aeab';c.fillRect(862,88+i*50,72,26)}
- })}),1.047,.326,0,0,.078)
- combine(g,true)
+ })
 }
 export function bridge(root,fixtures){
  const h=group(root,0,2.139,-3.968);h.name='03 • Bay window'

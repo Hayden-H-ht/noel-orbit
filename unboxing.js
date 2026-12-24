@@ -1,13 +1,14 @@
-import {T,PI,clamp,smooth,v,mesh,plane,lit,group,camera as cabin} from './world.js'
+import * as T from 'three'
+import {PI,clamp,smooth,v,mesh,plane,lit,group,camera as cabin} from './world.js'
 import {contentsOf,warmScene,loadPopModel,loadDetail,disposeModel,cardData,portrait,setAttachments} from './popmart.js'
 import {automatic,localLibrary,online} from './model-bytes.js'
 import {rigPendant,poseHeld,releaseRig} from './pop-rig.js'
 import {pendantActor} from './pop-actor.js'
 import {pendantAct} from './pop-acts.js'
 import {cardArt,showCard,cardOpen} from './card-library.js'
-import {cabinCard,cabinModel,starPhoto,setGift,restoreGift,giftRibbon,liftGift} from './cabin-box.js'
+import {discardRig,cabinCard,cabinModel,starPhoto,setGift,restoreGift,giftRibbon,liftGift} from './cabin-box.js'
 import {openLid,resetPopBox,tearCarton} from './carton.js'
-import {stageLighting,stagePortrait,prepareShaders,prepareWrapping} from './upload.js'
+import {stageLighting,stagePortrait,prepareShaders,prepareWrapping,primeCarton} from './upload.js'
 import {showLoop} from './wind-rig.js'
 import {openingLight} from './opening-light.js'
 import {packContents,preparePouch} from './pouch.js'
@@ -52,6 +53,22 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  function resize(w,h){
   aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix()
  }
+ // Lay out the ribbon/tear instructions while the panel is hidden. Nothing
+ // here selects a ticket or prints the identity of an unopened figure.
+ function caption(id,text){
+  const el=$(id)
+  if(el.textContent!==text)el.textContent=text
+ }
+ function header(entry){
+  caption('handSeries',entry.series)
+  caption('handStamp',entry.id.slice(0,2)+'   /   09')
+  $('handStamp').dataset.rare='false'
+ }
+ function primeHeader(entry){
+  if(live||!ui.hidden)return
+  header(entry)
+  instruction({entry,phase:'sealed'})
+ }
  function activate(entry,p=null){
   const a=live={entry,p,age:0,time:0,phase:p?'fetching':'held',caught:false,pull:0,side:0,
     tilt:.07,yaw:-.257,saved:false,hardware:true,accessory:true,props:true,door:0,inside:0,storage:0,
@@ -59,18 +76,18 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   document.body.classList.add('unboxing')
   ui.hidden=false;ui.dataset.step=a.phase
   $('hover').hidden=true;$('toast').style.opacity=0
-  $('handSeries').textContent=entry.series
-  $('handTitle').textContent=p?(entry.star?'解开丝带':'撕开纸盒'):entry.cn
+  header(entry)
+  if(!p)caption('handTitle',entry.cn)
   $('handItems').hidden=true;$('handTools').hidden=true
-  $('handStamp').textContent=entry.id.slice(0,2)+'   /   09'
-  $('handStamp').dataset.rare='false'
   $('handItems').textContent=''
   $('handQuality').textContent=''
   $('handQuality').classList.remove('hi')
   $('handClose').title=p?'放回原处':'轻放回舱'
   $('handClose').setAttribute('aria-label',$('handClose').title)
-  main.hidden=!p;main.style.setProperty('--progress','0%')
-  status.textContent=p?'拖动可以转动盒身':'拖动旋转，滚轮或双指缩放'
+  if(!p){
+   main.hidden=true
+   status.textContent='拖动旋转，滚轮或双指缩放'
+  }
   window.dispatchEvent(new Event('noel-hand-open'))
   return a
  }
@@ -129,8 +146,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  function instruction(a){
   const bag=a.phase==='bag',cord=bag&&contentsOf(a.entry).cord
   main.hidden=false
-  $('handTitle').textContent=bag?(cord?'松开抽绳':'撕开内袋'):a.entry.star?'解开丝带':'撕开纸盒'
-  status.textContent=bag?(cord?'横向拉开袋口的抽绳':'沿袋口横向滑动撕开'):a.entry.star?'横向拉开蝴蝶结':'沿封条横向滑动撕开'
+  caption('handTitle',bag?(cord?'松开抽绳':'撕开内袋'):a.entry.star?'解开丝带':'撕开纸盒')
+  caption('handStatus',bag?(cord?'横向拉开袋口的抽绳':'沿袋口横向滑动撕开'):a.entry.star?'横向拉开蝴蝶结':'沿封条横向滑动撕开')
   main.style.setProperty('--progress','0%')
   main.dataset.side='1';main.setAttribute('aria-valuenow','0')
   ui.dataset.tug='false'
@@ -200,19 +217,28 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    if(entry.star){
     giftRibbon(p,0,1)
    }else{openLid(p,0);tearCarton(p,0)}
+   const item=legacy?cabinModel(a,current):loadPopModel(entry)
+   if(automatic&&!legacy)requestDetail(a)
+   // The actor starts loading immediately. For a direct pick without a
+   // guided approach, let the first lift draw before printing the card.
+   if(legacy&&staged?.entry!==entry){
+    item.catch(()=>{})
+    await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+    if(!current())return
+   }
    const kit=a.kit=packagingFor(entry)
    staged=null
    const shell=kit.shell.then(pack=>{if(current())placeWrapping(a,pack)})
-   const item=legacy?cabinModel(a,current):loadPopModel(entry)
-   if(automatic&&!legacy)requestDetail(a)
    const contents=Promise.all([shell,item]).then(([,model])=>{
     if(!current())return
     a.pack.insert(model)
     // Rigging changes the skinning shader. Prepare the final rig, not
     // just the asset as it came from the scene loader. Keep this work
     // off the critical path of both gestures.
-    a.preview=new AbortController()
-    stagePortrait(model,a.preview.signal).catch(()=>{})
+    if(!a.preview){
+     a.preview=new AbortController()
+     stagePortrait(model,a.preview.signal).catch(()=>{})
+    }
     if(a.hi)putInside(a)
    })
    await Promise.all([contents,kit.front])
@@ -242,7 +268,8 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
  }
  // Only the two common cloth patterns are preheated. No ticket, model
  // or card is chosen and the artwork is generated entirely on the device.
- function readyBag(star){
+ function readyBag(star,example){
+  if(example&&!staged)primeHeader(example)
   const type=star?'star':'wind'
   if(live||folded.has(type)||staged&&pouchType(staged.entry)===type)return
   const entry={[type]:true}
@@ -256,16 +283,23 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
    return prepareWrapping(pack,()=>folded.get(type)===pack)
   }).catch(()=>{})
  }
+ // The folded sleeves use morph target textures, which WebGL creates on
+ // the first draw. Prepare those textures separately from the tear gesture.
+ function primeBag(star){
+  const pack=folded.get(star?'star':'wind')
+  if(!live&&pack)primeCarton(pack.bag,pack.card,pack.packet)
+ }
  function warm(p){
   const net=navigator.connection
   if(!online||live||document.hidden||navigator.onLine===false||net?.saveData||/2g/.test(net?.effectiveType))return
-  if(!p.o.visible||p.popOpening)return
+  if(!p.o.visible||p.popOpening||p.reserved&&staged?.entry===p.reserved)return
   p.reserved??=reserve(p)
+  primeHeader(p.reserved)
   packagingFor(p.reserved)
   if(p.star&&!p.gift)setGift(p)
   prepareShaders(p.wrap)
   prepareShaders(shadePlane)
-  if(p.pool==='pop')warmScene(p.reserved)
+  if(p.pool==='pop'){discardRig();warmScene(p.reserved)}
   else warmLegacy(p)
  }
  function pick(p){
@@ -285,9 +319,6 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   socket.visible=true
   step(0)
   play('drawer');prepare(a)
-  prepareShaders(p.wrap)
-  if(!reduce)prepareShaders(greeting.warm())
-  prepareShaders(shadePlane)
  }
  function pull(a,delta,side){
   if(!a||!['sealed','bag'].includes(a.phase)||!delta)return
@@ -656,7 +687,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   ui.hidden=true
   window.dispatchEvent(new Event('noel-to-stage'))
   if(a.entry.wind)a.b.loopVisible=a.hardware
-  friend.enter(a.b,a.actor)
+  friend.enter(a.b,a.actor,a.cabin)
   return true
  }
  function backToHands(){
@@ -837,7 +868,7 @@ export function makeHands({play,acquire,drop,record,friend,reserve,warmLegacy,re
   e.preventDefault()
   return true
  }
- return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,readyBag,
+ return {scene,camera,pick,warm,inspect,step,resize,key,beginPlay,backToHands,readyBag,primeBag,
    get on(){return !!live&&!live.playing},get playing(){return !!live?.playing},
    get quality(){return !live?'':live.cabin?live.cabin.detail.ready?'250 万面':live.cabin.detail.loading?'高清载入中':'高清待重试':live.hi?'250 万面':live.request?'高清 '+(live.progress>.98?'解码中':Math.floor(100*live.progress)+'%'):live.error?'高清待重试':'舱内网格'},
    get precise(){return !!(live?.hi||live?.cabin?.detail.ready)},get phase(){return live?.phase},releaseTouch(){fingers.clear();pointer=null},clear:(transfer=false)=>{fingers.clear();staged?.dispose();staged=null;return reset(live,transfer)}}

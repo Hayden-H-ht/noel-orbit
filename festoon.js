@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,v,group,mat,lit,box,tube,glow,mesh,cyl,texture} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,v,group,mat,lit,box,tube,glow,mesh,cyl,texture} from './world.js'
 import {grid,rod,stud,lathe,dice,ellipsoid,polarRing,seal,panel} from './joinery.js'
 import {goldFoil,champagne,brass,welt,copper,rosewood,pewter,claret,deepTeal,evergreen,oxblood,holly,milk,railLight,accentLight,pine,sprout,moss,cherry,starPath,weave} from './interior-finishes.js'
 import {polestar} from './planetarium.js'

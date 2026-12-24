@@ -1,4 +1,5 @@
-import {T,PI,tau,sin,cos,clamp,smooth,v,group,mesh,mat,shiny,texture,box,cyl,ball,tube,ring,combine,glow} from './world.js'
+import * as T from 'three'
+import {PI,tau,sin,cos,clamp,smooth,v,group,mesh,mat,shiny,texture,box,cyl,ball,tube,ring,combine,glow} from './world.js'
 
 import {surface} from './surface.js'
 import {families} from './gift-paper.js'

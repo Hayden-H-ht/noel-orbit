@@ -1,4 +1,5 @@
-import {T,group,v,mesh,cos,sin,tau,smooth} from './world.js'
+import * as T from 'three'
+import {group,v,mesh,cos,sin,tau,smooth} from './world.js'
 import {dice} from './joinery.js'
 
 // Sky directions are measured in ship coordinates. Nothing is pasted onto the glass.

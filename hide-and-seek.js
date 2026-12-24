@@ -1,4 +1,5 @@
-import {T,PI,clamp,smooth,v,scene,camera,group,glow,ring,lit,cos,sin,rand} from './world.js'
+import * as T from 'three'
+import {PI,clamp,smooth,v,scene,camera,group,glow,ring,lit,cos,sin,rand} from './world.js'
 import {star} from './cabin.js'
 import {crew} from './figures.js'
 

@@ -4,7 +4,7 @@ import {texture,ready} from './world.js'
 import {paintSurface} from './textiles.js'
 
 const jobs=new Map()
-let worker,stopTimer
+let worker,stopTimer,food,served=false
 function shutdown(){
  worker?.terminate()
  worker=null
@@ -12,7 +12,7 @@ function shutdown(){
 }
 function finish(key,bitmap){
  const job=jobs.get(key)
- if(!job){bitmap?.close?.();bitmap?.bitmap?.close?.();return}
+ if(!job){bitmap?.close?.();bitmap?.bitmap?.close?.();bitmap?.flip?.close?.();return}
  jobs.delete(key)
  job(bitmap)
  if(!jobs.size)stopTimer=setTimeout(shutdown,8000)
@@ -28,32 +28,48 @@ function start(){
  worker.onmessage=({data})=>finish(data.key,data.pattern||data.food||data.bitmap)
  worker.onerror=e=>{e.preventDefault();fallback()}
  worker.onmessageerror=fallback
+ // The first material is requested while modules initialize. Give the
+ // drawer geometry a head start before the long queue of painted panels.
+ if(!served&&!food)food=reserveFood()
 }
 
-export function pantryThread(){
- if(!surfaceURL||!globalThis.Worker)return Promise.resolve(null)
+function reserveFood(){
  const key='pantry'
  return new Promise(resolve=>{
   const timer=setTimeout(()=>finish(key),7000)
   jobs.set(key,data=>{clearTimeout(timer);resolve(data)})
-  try{start();worker.postMessage({key})}catch{fallback()}
+  try{worker.postMessage({key})}catch{finish(key)}
  })
+}
+export function pantryThread(){
+ if(!surfaceURL||!globalThis.Worker)return Promise.resolve(null)
+ try{start()}catch{fallback()}
+ const result=food||(worker&&reserveFood())
+ served=true;food=null
+ return result||Promise.resolve(null)
 }
 
 export function surface(key,w,h,seed,panel){
  const paint=c=>panel?printPanel(c,panel):paintSurface(c,key,seed)
  if(!surfaceURL||!globalThis.Worker||!globalThis.OffscreenCanvas)return texture(w,h,paint)
- const tex=texture(w,h,()=>{})
+ // Don't allocate and upload a blank fabric while the worker paints.
+ // The real image is installed before the first visible draw.
+ const tex=texture(1,1,()=>{})
  ready.push(new Promise((resolve,reject)=>{
   const timer=setTimeout(fallback,25000)
   jobs.set(key,bitmap=>{
    clearTimeout(timer)
-   const ctx=tex.image.getContext('2d')
    try{
-    if(bitmap){ctx.drawImage(bitmap,0,0);bitmap.close()}
-    else paint(ctx)
+    if(bitmap?.flip){tex.image=bitmap.flip;tex.flipY=false}
+    else if(bitmap)tex.image=fromBitmap(bitmap)
+    else{
+     const canvas=document.createElement('canvas')
+     canvas.width=w;canvas.height=h
+     paint(canvas.getContext('2d'))
+     tex.image=canvas
+    }
     tex.needsUpdate=true
-    resolve()
+    resolve(tex)
    }catch(error){reject(error)}
   })
   try{
