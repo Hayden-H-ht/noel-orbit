@@ -81,6 +81,67 @@ for(const [source,{source:digest,tiles,width}] of Object.entries(manifest)){
   assert.equal(Buffer.from(route[0].filter,'base64').length,source==='clouds4k.jpg'?2048:6144)
  }
 }
+// Every byte in the packs must come from its versioned original.
+const payload=head.match(/\}\)\((\[\[.*?\]\],\[\[.*?\]\])\)<\/script>/)
+assert(payload,'Missing streaming texture manifest')
+const [jobs,groups]=JSON.parse('['+payload[1]+']')
+assert.equal(jobs.length,12)
+assert.equal(groups.length,3)
+const seen=new Set()
+for(const [url,order]of groups){
+ const path=url.split('?')[0],bytes=fs.readFileSync(path)
+ assert.equal(url,ref(path))
+ let start=0
+ for(const [index,size,type]of order){
+  assert(!seen.has(index))
+  seen.add(index)
+  const [original,canvas]=jobs[index],file=original.split('?')[0]
+  assert.equal(original,ref(file))
+  assert.equal(type,file.endsWith('.webp')?'image/webp':'image/jpeg')
+  assert.equal(canvas,file.endsWith('-face.jpg'))
+  assert.deepEqual(bytes.subarray(start,start+size),fs.readFileSync(file))
+  start+=size
+ }
+ assert.equal(start,bytes.length)
+}
+assert.equal(seen.size,jobs.length)
+// Run the actual worker decoder with arbitrary chunk boundaries, then
+// break each transfer mid-image and verify only missing files are fetched.
+const workerSource=head.slice(head.indexOf(' async function request(path,flipY,blob)'),head.indexOf(' const waiting=new Map()'))
+for(const split of [false,true]){
+ const replies=new Map(),requests=[]
+ const expected=split?groups.flatMap(([,order])=>order.slice(1).map(([i])=>jobs[i][0])):[]
+ const mock=async path=>{
+  const [name]=path.split('?')
+  const bytes=fs.readFileSync(name)
+  requests.push(path)
+  if(!name.endsWith('.bin'))return new Response(bytes)
+  const group=groups.find(([url])=>url===path)
+  const size=split?group[1][0][1]+13:bytes.length
+  let start=0
+  return new Response(new ReadableStream({pull(ctrl){
+   if(start>=size){ctrl.close();return}
+   const next=Math.min(size,start+31783)
+   ctrl.enqueue(bytes.subarray(start,next));start=next
+  }}))
+ }
+ let resolve
+ const promise=new Promise(done=>{resolve=done})
+ const receive=runInNewContext(workerSource+';receive',{Blob,fetch:mock,postMessage([path,blob]){
+  replies.set(path,blob)
+  if(replies.size===jobs.length)resolve()
+ }})
+ receive({data:{files:jobs,groups}})
+ let timer
+ try{
+  await Promise.race([promise,new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('Missing launch images')),5000)})])
+ }finally{clearTimeout(timer)}
+ assert.deepEqual(requests.sort(),[...groups.map(([url])=>url),...expected].sort())
+ for(const [url]of jobs){
+  const pixels=Buffer.from(await replies.get(url).arrayBuffer())
+  assert(pixels.equals(fs.readFileSync(url.split('?')[0])),url)
+ }
+}
 assert(boot.includes(ref('fabrics.js'))&&page.includes(ref('fabrics.js')),'Share the same fabric worker during and after boarding')
 assert(head.includes(ref('fabrics.js'))&&head.includes(ref('hull.js')),'Start the pantry and cabin while streaming the page')
 const packed=JSON.parse(head.match(/\}\)\(\.\.\.(\[.*?\])\)<\/script>/)[1])
@@ -136,7 +197,7 @@ for(const file of ['clouds4k.jpg','earth4k.jpg','earth_lights_2048.png','moon2k.
  assert(boot.includes(ref(file)),file+' must have a versioned fetch')
  assert(!head.includes(ref(file)),file+' is a fallback only')
 }
-const firstJobs=JSON.parse(head.match(/\}\)\((\[\[.*?\]\])\)<\/script>/)[1])
+const firstJobs=jobs
 const firstMaps=firstJobs.map(([url])=>url)
 assert.equal(firstMaps.length,12)
 for(const [url,canvas] of firstJobs){

@@ -92,14 +92,16 @@ function startCabin(url,surfaceURL,hullSource,fabricSource){
 // On a long-distance connection the HTML can be arriving for several
 // hundred milliseconds. Stream the original artwork and decode each
 // response independently during that time. No speculative model loads.
-function loadMaps(files){
+function loadMaps(files,groups){
  if(!window.fetch)return
  const jobs=window.noelMaps=new Map()
- async function request(path,flipY){
+ async function request(path,flipY,blob){
   try{
-   const response=await fetch(path,{priority:'low',credentials:'same-origin'})
-   if(!response.ok)return null
-   const blob=await response.blob()
+   if(!blob){
+    const response=await fetch(path,{priority:'low',credentials:'same-origin'})
+    if(!response.ok)return null
+    blob=await response.blob()
+   }
    if(globalThis.createImageBitmap&&globalThis.ImageDecoder){
     try{
      const bitmap=await createImageBitmap(blob,{imageOrientation:flipY?'none':'flipY',premultiplyAlpha:'none'})
@@ -109,13 +111,48 @@ function loadMaps(files){
    return blob
   }catch{return null}
  }
- // A separate task queue lets the browser continue reading and decoding
- // while the main thread links shaders. Only transfer the original pixels.
- function receive({data}){
-  for(const [path,canvas] of data)request(path,canvas).then(answer=>{
+ // Three independent responses let the browser reuse the site's CDN
+ // connection. As each original file arrives it goes straight into
+ // decode, without a second copy or waiting for the rest of the pack.
+ function receive({data:{files,groups}}){
+  async function deliver(index,blob){
+   const [path,flipY]=files[index]
+   const answer=await request(path,flipY,blob)
    try{postMessage([path,answer],answer?.bitmap?[answer.bitmap]:[])}
    catch{answer?.bitmap?.close();postMessage([path,null])}
-  })
+  }
+  async function unpack(url,order){
+   let cursor=0,reader
+   try{
+    const response=await fetch(url,{priority:'low',credentials:'same-origin'})
+    if(!response.ok||!response.body)return
+    const length=Number(response.headers.get('Content-Length'))
+    if(length&&!response.headers.has('Content-Encoding')&&
+       length!==order.reduce((total,[,bytes])=>total+bytes,0))return
+    reader=response.body.getReader()
+    let chunks=[],count=0
+    while(cursor<order.length){
+     const {value,done}=await reader.read()
+     if(done)break
+     for(let start=0;start<value.length&&cursor<order.length;){
+      const [index,size,type]=order[cursor]
+      const take=Math.min(size-count,value.length-start)
+      chunks.push(value.subarray(start,start+take))
+      count+=take;start+=take
+      if(count===size){
+       deliver(index,new Blob(chunks,{type}))
+       cursor++;chunks=[];count=0
+      }
+     }
+    }
+   }catch{}finally{
+    reader?.releaseLock()
+    // Recover a truncated transfer from the ordinary, versioned files.
+    // Never redownload a completed image or wait for a second full pack.
+    for(;cursor<order.length;cursor++)deliver(order[cursor][0])
+   }
+  }
+  for(const [url,order]of groups)unpack(url,order)
  }
  const waiting=new Map()
  for(const [url,canvas] of files){
@@ -133,7 +170,7 @@ function loadMaps(files){
   for(const [path,{resolve,canvas}]of waiting)resolve(request(path,canvas))
   waiting.clear()
  }
- if(window.Worker&&window.createImageBitmap&&window.ImageDecoder){
+ if(window.Worker&&window.ReadableStream&&/^https?:$/.test(location.protocol)){
   try{
    const js=String(request)+';self.onmessage='+receive
    href=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
@@ -147,7 +184,10 @@ function loadMaps(files){
    }
    thread.onmessageerror=retry
    thread.onerror=e=>{e.preventDefault();retry()}
-   thread.postMessage(Array.from(waiting,([path,job])=>[path,job.canvas]))
+   thread.postMessage({
+    files:Array.from(waiting,([path,job])=>[path,job.canvas]),
+    groups:groups.map(([src,order])=>[new URL(src,document.baseURI).href,order])
+   })
    timeout=setTimeout(retry,25000)
    return
   }catch{}
@@ -182,6 +222,23 @@ function skyFiles(){
   }
  }
  return out
+}
+// Concatenate existing files only. Keep the eight carton prints together
+// so updating one never invalidates a cached sky, and vice versa.
+function launchGroups(files){
+ const group=(name,indices)=>{
+  const path='sky/'+name+'.bin'
+  const chunks=[],order=[]
+  for(const i of indices){
+   const src=files[i][0].split('?')[0]
+   const data=fs.readFileSync(src)
+   chunks.push(data)
+   order.push([i,data.length,src.endsWith('.webp')?'image/webp':'image/jpeg'])
+  }
+  write(path,Buffer.concat(chunks))
+  return [versioned(path),order]
+ }
+ return [group('earth',[0,1]),group('moon',[3,2]),group('cartons',boxes.map((_,i)=>4+i))]
 }
 function assets(offline,sidecars=false){
  return {name:'noel-assets',setup(api){
@@ -277,7 +334,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
   const url=versioned(f),tiles=parts[url]
   return [tiles?.[0].url||url,!!(tiles?.length>1)]
  })
- const queue='<script>('+loadMaps+')('+JSON.stringify(first)+')</script>'
+ const queue='<script>('+loadMaps+')('+JSON.stringify(first)+','+JSON.stringify(launchGroups(first))+')</script>'
  const code='window.noelSky='+JSON.stringify(parts)+';\n'+(await bundle('play.js',false)).replace(/[ \t]+$/gm,'')
  write('flight.js',code)
  const script='<script data-build="'+versioned('flight.js')+'">'+code+'</script>'
