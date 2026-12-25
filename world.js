@@ -216,16 +216,46 @@ export function shipTexture(url){
    return element
   }finally{if(payload)URL.revokeObjectURL(src)}
  }
- const transfer=new Promise((resolve,reject)=>{
+ // A slow or interrupted sky-map request must not prevent the cabin from
+ // becoming interactive. Use a tiny procedural fallback for the first frame,
+ // then keep retrying the original immutable map in the background.
+ function fallbackMap(){
+  const canvas=document.createElement('canvas');canvas.width=4;canvas.height=2
+  const c=canvas.getContext('2d'),moon=/moon/i.test(url),earth=/earth/i.test(url)
+  const gradient=c.createLinearGradient(0,0,0,2)
+  gradient.addColorStop(0,moon?'#172042':earth?'#0d2040':'#08132d')
+  gradient.addColorStop(1,moon?'#050711':earth?'#020812':'#01030b')
+  c.fillStyle=gradient;c.fillRect(0,0,4,2)
+  tex.image=canvas;tex.needsUpdate=true
+ }
+ const transfer=new Promise(resolve=>{
+  let settled=false
+  const apply=bitmap=>{
+   tex.image=parts?firstHemisphere(tex,parts,bitmap,url,decode):bitmap
+   tex.needsUpdate=true
+  }
+  function retryInBackground(){
+   if(!remote)return
+   let rounds=0
+   const retry=()=>{
+    const target=route?route[0].url:url
+    decode(target,!!parts).then(bitmap=>apply(bitmap)).catch(()=>{
+     if(rounds++<5)setTimeout(retry,3500*(rounds+1))
+    })
+   }
+   setTimeout(retry,4000)
+  }
+  function finish(bitmap){
+   if(bitmap)apply(bitmap)
+   else{fallbackMap();retryInBackground()}
+   if(!settled){settled=true;resolve(tex)}
+  }
   function fetchImage(attempt=0){
    const target=attempt?url+(url.includes('?')?'&':'?')+'attempt='+attempt:route?route[0].url:url
-   decode(target,!!parts&&!attempt).then(bitmap=>{
-    tex.image=parts&&!attempt?firstHemisphere(tex,parts,bitmap,url,decode):bitmap
-    tex.needsUpdate=true;resolve(tex)
-   }).catch(()=>{
+   decode(target,!!parts&&!attempt).then(finish).catch(()=>{
     if(route&&!attempt)fetchImage(1)
     else if(attempt<2&&!url.startsWith('data:'))setTimeout(()=>fetchImage(attempt+1),500*2**attempt)
-    else reject(Object.assign(Error('船舱图片加载失败'),{boarding:true}))
+    else finish(null)
    })
   }
   fetchImage()
