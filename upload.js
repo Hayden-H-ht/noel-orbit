@@ -38,7 +38,13 @@ export function primePrograms(boot=false){
 }
 export function useUploads(host){
  renderer=host
- host.domElement.addEventListener('webglcontextlost',()=>{version++;pending.clear();for(const m of prepared.values())if(!m.isShaderMaterial)m.dispose();prepared.clear();target.dispose();material.dispose()})
+ host.domElement.addEventListener('webglcontextlost',()=>{
+  version++
+  if(swatch){swatch.rig.dispose();swatch.buffer.dispose();swatch=null}
+  pending.clear()
+  for(const m of prepared.values())if(!m.isShaderMaterial)m.dispose()
+  prepared.clear();target.dispose();material.dispose()
+ })
 }
 // Link the buffer transfer pass before a first portrait arrives. All
 // geometry will still use the original material on the visible pass.
@@ -52,17 +58,45 @@ export function primeTransfer(){
  finally{stage.background=null;g.dispose()}
 }
 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+// Some mobile drivers finish a pipeline on the first indexed draw, even
+// after link completion. Exercise each real portrait buffer with its own
+// program during staging. These single triangles never reach the screen.
+let swatch
+function swatchPass(){
+ if(!swatch){
+  // One neutral palette covers both the nine-joint wind suit and
+  // the twenty-two-joint crew rig. No live actor is reparented.
+  const rig=new T.Skeleton(Array.from({length:22},()=>new T.Bone()))
+  const lights=new T.Group()
+  for(const l of handStage.scene.children)if(l.isLight)lights.add(l.clone())
+  const hdr=renderer.extensions.has('EXT_color_buffer_float')
+  const buffer=new T.WebGLRenderTarget(1,1,{
+   samples:hdr?Math.min(4,renderer.capabilities.maxSamples):0,
+   type:hdr?T.HalfFloatType:T.UnsignedByteType,depthTexture:new T.DepthTexture(1,1)
+  })
+  swatch={rig,lights,buffer}
+ }
+ return swatch
+}
 function transfer(items){
  const old=renderer.getRenderTarget()
  try{
-  renderer.setRenderTarget(target)
-  for(const item of items){
-   const {geo}=item,proxy=new T.Mesh(geo,material)
+  const test=handStage&&items.some(item=>item.ink)&&swatchPass()
+  if(test)stage.add(test.lights)
+  renderer.setRenderTarget(test?test.buffer:target)
+  for(const {geo,ink,first} of items){
+   const proxy=ink?new T.SkinnedMesh(geo,ink):new T.Mesh(geo,material)
+   if(ink){
+    proxy.bind(test.rig,proxy.matrixWorld)
+    // These proxies are only sorted for a single hidden draw. Never
+    // reskin the whole garment on the CPU to infer a sorting centre.
+    proxy.boundingSphere=geo.boundingSphere||new T.Sphere()
+   }
    proxy.frustumCulled=false
-   geo.setDrawRange(0,0)
+   geo.setDrawRange(first,ink?3:0)
    stage.add(proxy)
   }
-  renderer.render(stage,camera)
+  renderer.render(stage,test?handStage.camera:camera)
  }finally{
   renderer.setRenderTarget(old)
   stage.clear()
@@ -82,7 +116,9 @@ async function stageBuffers(model,signal,scene,view){
   geometries.add(geo)
   const a=Object.values(geo.attributes)
   const bytes=a.reduce((n,b)=>n+b.array.byteLength,geo.index?.array.byteLength||0)
-  work.push({geo,bytes,first:geo.drawRange.start,count:geo.drawRange.count})
+  const ink=handStage&&geo.attributes.skinWeight&&geo.attributes.skinIndex&&geo.index?.count>=3&&
+   m.isMeshPhongMaterial&&m.customProgramCacheKey().startsWith('orbit-')?m:null
+  work.push({geo,ink,bytes,first:geo.drawRange.start,count:geo.drawRange.count})
  })
  work.sort((a,b)=>b.bytes-a.bytes)
  const textures=[...maps.values()]

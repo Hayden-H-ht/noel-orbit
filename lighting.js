@@ -39,6 +39,39 @@ export function lightRig(outside){
  const front=point(scene,0x71cfff,4.6,5.61,0,2.6,-3.75)
  point(scene,0xff8129,2.37,4,2.07,.52,-1.4)
  let renderer
+ // Recheck the original shadow casters on the maintenance tick. The
+ // shadow map uses a fixed light camera, so turning the player's view
+ // alone never changes it. Moving props still take the live path.
+ const casters=[]
+ let cursor=0,changed=false
+ function inspect(o){
+  if(!o.castShadow||!o.isMesh)return
+  const g=o.geometry,m=o.material
+  if(o.isSkinnedMesh||o.morphTargetInfluences||o.customDepthMaterial||Array.isArray(m)){
+   changed=true
+   return
+  }
+  let last=casters[cursor]
+  if(!last)casters[cursor]=last={matrix:new T.Matrix4()}
+  cursor++
+  const positions=g.attributes.position?.version,instances=o.instanceMatrix?.version
+  const mask=m.alphaTest?m.map?.version:null
+  if(last.mesh!==o||last.shape!==g||last.positions!==positions||last.instances!==instances||
+     last.version!==m.version||last.visible!==m.visible||last.ink!==m||last.mask!==mask||
+     last.alpha!==m.alphaMap?.version||!last.matrix.equals(o.matrixWorld)){
+   changed=true
+   last.mesh=o;last.shape=g;last.positions=positions;last.instances=instances
+   last.version=m.version;last.visible=m.visible;last.mask=mask
+   last.ink=m;last.alpha=m.alphaMap?.version;last.matrix.copy(o.matrixWorld)
+  }
+ }
+ function needsRefresh(){
+  cursor=0;changed=false
+  scene.updateMatrixWorld()
+  scene.traverseVisible(inspect)
+  if(cursor!==casters.length){casters.length=cursor;changed=true}
+  return changed
+ }
  return {
   init(r){
    renderer=r
@@ -73,14 +106,17 @@ export function lightRig(outside){
   update(now,moving){
    // Reuse the light-space depth image when only the viewer or the sky changes.
    if(!renderer.shadowMap.enabled)return
-   if(now===0||now>=nextRefresh||(!moving&&wasMoving)||moving&&(!phone||now-lastMoving>=1/30)){
+   if(now===0||(!moving&&wasMoving)||moving&&(!phone||now-lastMoving>=1/30)){
     lastMoving=now
     sun.shadow.needsUpdate=true
+    nextRefresh=now+.45
+   }else if(now>=nextRefresh){
+    if(needsRefresh())sun.shadow.needsUpdate=true
     nextRefresh=now+.45
    }
    wasMoving=moving
   },
-  dirty(){sun.shadow.needsUpdate=true},
+  dirty(){casters.length=0;sun.shadow.needsUpdate=true},
   view(inside){
    // Exterior modules only exist outside the pressure shell.
    outside.visible=!inside

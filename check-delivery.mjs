@@ -9,6 +9,7 @@ import {POP_MART_CATALOG} from './pop-catalog.js'
 import {unzip} from './unpack.js'
 import * as T from 'three'
 import {clipHull,hullBounds} from './hull-view.js'
+import {skyLayout,planet} from './sky-layout.js'
 
 const read=path=>fs.readFileSync(path,'utf8')
 const page=read('index.html'),boot=read('flight.js')
@@ -23,6 +24,26 @@ assert(page.includes(ref('hull.js')),'The cabin worker must match the public scr
 const film=page.match(/<dialog id="christmasFilm"[\s\S]*?<\/dialog>/)?.[0]
 assert(film?.includes('id="filmClose"')&&film.includes('id="playAgain"'))
 assert(!/<a\b|原作/.test(film),'No attribution overlay in the cinema controls')
+// Verify the worker payload after an actual ownership transfer, including
+// the stitch, index order and UVs of the three full-size spheres.
+{
+ const layout=skyLayout()
+ const transfers=[]
+ for(const group of [...layout.layers,layout.dust,layout.chart,layout.earth,layout.air,layout.moon]){
+  for(const array of Object.values(group))if(ArrayBuffer.isView(array))transfers.push(array.buffer)
+ }
+ const received=structuredClone(layout,{transfer:transfers})
+ assert.deepEqual(received.layers.map(layer=>layer.a.length/3),[12500,3100,450])
+ assert.equal(received.dust.p.length,21700*3)
+ assert.equal(received.draws,2*(12500+3100+450)+8*21700)
+ for(const [name,radius,width]of [['earth',49,144],['air',52.4,144],['moon',4.16,128]]){
+  const expected=new T.SphereGeometry(radius,width,96),actual=planet(received[name])
+  expected.computeBoundingSphere()
+  for(const key of ['position','normal','uv'])assert.deepEqual(actual.attributes[key].array,expected.attributes[key].array)
+  assert.deepEqual(actual.index.array,expected.index.array)
+  assert(actual.boundingSphere.equals(expected.boundingSphere))
+ }
+}
 const manifest=JSON.parse(read('sky/manifest.json'))
 const filters=JSON.parse(read('sky/filter.json'))
 const routes=JSON.parse(boot.match(/^window\.noelSky=({.*?});/)[1])

@@ -75,8 +75,8 @@ function install(data,tree,spruce){
   if(key!=='hull')live[key]=Array.isArray(id)?id.map(node):node(id)
  }
  if(data.room){
-  const {frames,quilt,props}=data.room
-  live.furniture={frames:frames.map(node),quilt:materials[quilt],
+  const {frames,quilt,cloth,props}=data.room
+  live.furniture={frames:frames.map(node),quilt:materials[quilt],cloth:geometry[cloth],
    ...Object.fromEntries(Object.entries(props).map(([k,i])=>[k,node(i)]))}
  }
  live.blinds=bindShutters(live.compass,data.shutters.map(([i,y,index,s])=>({g:node(i),y,index,s})))

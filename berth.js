@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {PI,tau,sin,cos,abs,v,group,box,mesh,cyl,ring,plane,mat,lit,texture,glow,tube,patch,point,combine,scene} from './world.js'
+import {clamp,smooth,PI,tau,sin,cos,abs,v,group,box,mesh,cyl,ring,plane,mat,lit,texture,glow,tube,patch,point,combine,scene} from './world.js'
 import {grid,panel,rim,bezel,platform,seal,ellipsoid,lathe,stud,polarRing,rod,words,cornerBolts,shade,dice} from './joinery.js'
 import {walnut,rosewood,oak,flute,ebony,brass,champagne,copper,pewter,welt,porcelain,enamel,deepTeal,steel,gunmetal,rubber,claret,leather,lagoon,railLight,vaultLight,accentLight,holly,sugar,evergreen,oxblood,hide,wool,starPath,circle,flake,weave} from './interior-finishes.js'
 const rng=dice(120319)
@@ -167,6 +167,41 @@ export function quiltCloth(){
  const bump=texture(512,512,(c,w,h)=>{c.fillStyle='#eeeeee';c.fillRect(0,0,w,h);weave(c,w,h,.55,4)})
  bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(3,2.5)
  return mat(0xfffcf8,{name:"Fair Isle",map:fabric,bumpMap:bump,bumpScale:.0019,side:T.DoubleSide,specular:0x130e0b,shininess:12})
+}
+// Both the first pose and later gestures use the same cloth equation.
+// The worker can prepare the first set of normals and bounds in parallel.
+export function newQuilt(){
+ const quilt=new T.PlaneGeometry(1,1,68,84)
+ shapeQuilt(quilt,0)
+ return quilt
+}
+export function shapeQuilt(blanketGeo,k){
+ const a=blanketGeo.attributes.position
+ for(let j=0;j<85;j++)for(let i=0;i<69;i++){
+ const u=i/34-1,t=j/84,side=clamp((abs(u)-.753)/.247),end=clamp((t-.793)/.207)
+ // The fold travels along fabric length. A smooth turn doubles the cloth back on itself.
+ const s=t*2.28,lag=.074*u+.036*cos(5*u),phase=clamp(k+lag*sin(PI*k))
+ const lifting=sin(PI*phase),progress=smooth((phase-.07)/.87)
+ const foldAt=-.19+1.048*progress+.021*u*progress
+ const d=s-foldAt,rad=.082+.092*lifting
+ const turn=Math.sqrt(d*d+rad*rad),flap=.5*(1-d/turn)
+ const x=u*1.3-Math.sign(u)*side**2*.24+lifting*.038*sin(5*u+4*t)
+ const z=-.382+foldAt+turn-.282*end*end
+ const loft=.312*Math.exp(-((x/.379)**2)-((z/.406)**4))
+ const ripple=.013*sin(18*u+2*sin(10*t))+.009*cos(37*t+9*u)+.008*sin(39*u+12*t)
+ const rise=lifting*(.25+.107*(1-u*u))*(.32+.68*flap)*Math.exp(-Math.max(0,d)*2.7)
+ const foldHeight=flap*(.146+.024*cos(7*u+17*t))+.072*Math.exp(-((d/.12)**2))*progress
+ const hem=.043*Math.exp(-((t-.023)**2)/.00063)
+ const diamond=Math.abs(sin((i/8.46+j/12.0)*PI)*sin((i/8.46-j/12.0)*PI))
+ const quiltPuff=.0165*diamond**.81*smooth((.68-t)*12)
+ const ridges=.005*sin(62*u+1.7*cos(t*9))*(.3+smooth((t-.61)*12))
+ const bedroll=.017*Math.exp(-((t-.654)**2)/.00064)
+ const crease=.029*sin(26*t+2.63*sin(3.98*u)+u)*sin(PI*t)+.023*cos(11*u+3.78*sin(7*t))+.016*sin(18*u+29*t+1.72*sin(19*t))
+ const gathering=1-.68*progress
+ const y=.791+gathering*(crease+ripple+quiltPuff+ridges)+Math.max(loft,rise)+foldHeight+hem+bedroll-.397*Math.max(side**2*(1-.57*flap),end**2)
+ a.setXYZ(j*69+i,x,y,z)
+ }
+ blanketGeo.computeBoundingSphere();blanketGeo.computeVertexNormals();a.needsUpdate=true
 }
 // A soft cord runs along each moving edge. Its vertices follow the same grid as the fabric.
 export function binding(g,geo,cols,rows){

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {PI,tau,sin,cos,abs,rand,pick,v,add,group,box,mesh,ball,cyl,ring,tube,plane,mat,lit,shiny,glow,patch,point,texture,ivory,bronze,dark,red,wood,gold,lamp,mint,candy,teal,brass,scene,combine,clamp,smooth} from './world.js'
 import {surface} from './surface.js'
-import {furniture,binding,fringe} from './berth.js'
+import {furniture,binding,fringe,shapeQuilt,newQuilt} from './berth.js'
 import {starGifts,cartons,ribbonViews} from './gift-layout.js'
 import {wrappedGift} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
@@ -74,32 +74,7 @@ let lastFold
 export function bend(k){
  if(k===lastFold)return
  lastFold=k
- const a=blanketGeo.attributes.position
- for(let j=0;j<85;j++)for(let i=0;i<69;i++){
- const u=i/34-1,t=j/84,side=clamp((abs(u)-.753)/.247),end=clamp((t-.793)/.207)
- // The fold travels along fabric length. A smooth turn doubles the cloth back on itself.
- const s=t*2.28,lag=.074*u+.036*cos(5*u),phase=clamp(k+lag*sin(PI*k))
- const lifting=sin(PI*phase),progress=smooth((phase-.07)/.87)
- const foldAt=-.19+1.048*progress+.021*u*progress
- const d=s-foldAt,rad=.082+.092*lifting
- const turn=Math.sqrt(d*d+rad*rad),flap=.5*(1-d/turn)
- const x=u*1.3-Math.sign(u)*side**2*.24+lifting*.038*sin(5*u+4*t)
- const z=-.382+foldAt+turn-.282*end*end
- const loft=.312*Math.exp(-((x/.379)**2)-((z/.406)**4))
- const ripple=.013*sin(18*u+2*sin(10*t))+.009*cos(37*t+9*u)+.008*sin(39*u+12*t)
- const rise=lifting*(.25+.107*(1-u*u))*(.32+.68*flap)*Math.exp(-Math.max(0,d)*2.7)
- const foldHeight=flap*(.146+.024*cos(7*u+17*t))+.072*Math.exp(-((d/.12)**2))*progress
- const hem=.043*Math.exp(-((t-.023)**2)/.00063)
- const diamond=Math.abs(sin((i/8.46+j/12.0)*PI)*sin((i/8.46-j/12.0)*PI))
- const quiltPuff=.0165*diamond**.81*smooth((.68-t)*12)
- const ridges=.005*sin(62*u+1.7*cos(t*9))*(.3+smooth((t-.61)*12))
- const bedroll=.017*Math.exp(-((t-.654)**2)/.00064)
- const crease=.029*sin(26*t+2.63*sin(3.98*u)+u)*sin(PI*t)+.023*cos(11*u+3.78*sin(7*t))+.016*sin(18*u+29*t+1.72*sin(19*t))
- const gathering=1-.68*progress
- const y=.791+gathering*(crease+ripple+quiltPuff+ridges)+Math.max(loft,rise)+foldHeight+hem+bedroll-.397*Math.max(side**2*(1-.57*flap),end**2)
- a.setXYZ(j*69+i,x,y,z)
- }
- blanketGeo.computeBoundingSphere();blanketGeo.computeVertexNormals();a.needsUpdate=true;hemStep?.();knotStep?.(k)
+ shapeQuilt(blanketGeo,k);hemStep?.();knotStep?.(k)
 }
 // Maximum support under a loose object's footprint, including the moving doubled hem.
 export function mattress(p,r){
@@ -115,7 +90,7 @@ export function mattress(p,r){
  return h
 }
 export function bedroom(clickBed,clickDrawer,play,notify,pantry){
- const {frames,quilt,berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine}=fixtures.furniture||furniture()
+ const {frames,quilt,cloth,berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine}=fixtures.furniture||furniture()
  delete fixtures.furniture
  scene.add(berth,bear);floating(bear,.98)
  Object.assign(fixtures,{berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine})
@@ -124,10 +99,11 @@ export function bedroom(clickBed,clickDrawer,play,notify,pantry){
  patch(scene,-2.48,-1.29,.6,.85,0x090308,.57,.662)
  patch(scene,-1.94,-1.81,.79,.65,0x090308,.42,.662)
  patch(scene,-2.46,-1.14,3.75,4.55)
- lastFold=undefined
- blanketGeo=new T.PlaneGeometry(1,1,68,84)
+ lastFold=0
+ blanketGeo=cloth||newQuilt()
  duvet.name='Quilt • moving Fair Isle hem'
- mesh(duvet,blanketGeo,quilt);hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo);bend(0)
+ mesh(duvet,blanketGeo,quilt);hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo)
+ hemStep();knotStep(0)
  hit(duvet,()=>fold?'盖好被子':'掀开被子',()=>{fold=!fold;clickBed()})
  scene.add(cabinet)
  for(const [j,d]of frames.entries()){

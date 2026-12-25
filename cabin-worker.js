@@ -1,6 +1,7 @@
+import {skyLayout} from './sky-layout.js'
 import {Group,Texture} from 'three'
 import {hullBounds} from './hull-view.js'
-import {furniture} from './berth.js'
+import {furniture,newQuilt} from './berth.js'
 import {packParcel} from './parcel.js'
 import {assembleTree} from './evergreen.js'
 import {assembleCabin,fixtures} from './cabin.js'
@@ -91,7 +92,7 @@ function pack(root,topper,spruce){
  // double-sided. Keep that authored change on the live materials too.
  const {root:suite,frames,quilt,...props}=furniture()
  suite.traverse(encode)
- const room={frames:frames.map(id),quilt:paint(quilt),
+ const room={frames:frames.map(id),quilt:paint(quilt),cloth:geometry(newQuilt()),
   props:Object.fromEntries(Object.entries(props).map(([key,o])=>[key,id(o)]))}
  const sides=Object.fromEntries(Object.entries(paints).map(([key,m])=>[key,m.side]))
  const parcel={root:nodes.length,...packParcel(encode,geometry,reference)}
@@ -99,6 +100,12 @@ function pack(root,topper,spruce){
 }
 
 try{
+ const layout=skyLayout()
+ const buffers=[]
+ for(const section of [...layout.layers,layout.dust,layout.chart,layout.earth,layout.air,layout.moon]){
+  for(const data of Object.values(section))if(ArrayBuffer.isView(data))buffers.push(data.buffer)
+ }
+ self.postMessage({layout},buffers)
  for(const step of assembleCabin()){}
  pack(fixtures.hull)
  self.onmessage=({data:{plan,position}})=>{

@@ -3,6 +3,8 @@ import {Box3,Frustum,Matrix4} from 'three'
 // Large opaque batches follow the order of the original ship sections.
 // Store conservative bounds in the worker, without reordering any indices.
 const stride=768*3
+const sections=new WeakSet()
+export function isSection(mesh){return sections.has(mesh)}
 export function hullBounds(mesh){
  const g=mesh.geometry
  if(!mesh.isMesh||mesh.children.length||mesh.userData.keep||mesh.material.transparent||
@@ -29,6 +31,7 @@ export function hullBounds(mesh){
 // between the first and last potentially visible run in one draw call.
 // The temporary range never affects ray tests, shadows or other cameras.
 export function clipHull(mesh,limits){
+ sections.add(mesh)
  const boxes=[]
  for(let i=0;i<limits.length;i+=6){
   const bounds=new Box3()

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {isSection} from './hull-view.js'
 
 // The contact shadows are coplanar quads with a shared falloff. Leave
 // visibility and opacity under the control of each separate parcel.
@@ -42,7 +43,12 @@ export function parcelShades(scene,parcels){
 
 // A closed drawer or a hidden carton may contain hundreds of leaves.
 // Retain the unmodified world matrices until a visible ancestor moves.
-export function fixedTransforms(scene){
+export function fixedTransforms(scene,hull){
+ // The cabin and its baked structural meshes never move in ship space.
+ // Keep the controls, tree, lights and movable furniture on normal updates.
+ function stand(o){o.updateMatrix();o.matrixAutoUpdate=false}
+ stand(scene);stand(hull)
+ for(const mesh of hull.children)if(isSection(mesh))stand(mesh)
  const native=T.Object3D.prototype.updateMatrixWorld
  function update(force){
   if(!this.visible){

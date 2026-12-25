@@ -746,7 +746,7 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  if(boarding)await boarding(73)
  reset()
  if(boarding){
-  fixedTransforms(scene)
+  fixedTransforms(scene,fixtures.hull)
   fixtures.lights.quality(boarding.quality)
   fixtures.lights.view(true)
  }
@@ -761,6 +761,10 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
   if(!boarding)return
   await film.warm()
   queuePrograms();primePrograms(true);primeTransfer()
+  // Let decoded worker images already in the event queue arrive before
+  // submitting a second cabin pass. A slower connection still uses the
+  // remaining download time to prepare the actual geometry.
+  if(loaded<ready.length)await new Promise(resolve=>setTimeout(resolve,0))
   if(loaded<ready.length&&!renderer.getContext().isContextLost()){
    film.prime()
    fixtures.lights.dirty()

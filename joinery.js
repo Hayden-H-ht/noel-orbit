@@ -156,8 +156,10 @@ export function letterMap(width,height,lines,base){
 }
 export function words(p,w,h,x,y,z,lines,base=null,width=768,litText=false){
  const args=[width,Math.max(68,Math.round(width*h/w)),lines,base]
- // Browser and worker glyph rasterisation can differ on transparent signs.
- const local=typeof document==='undefined'&&!base
+ // Some engines have different worker glyph rasterisation on transparent
+ // signs. Only use the tested offscreen text path on Chromium.
+ const local=typeof document==='undefined'&&!base&&
+  !globalThis.navigator?.userAgentData?.brands?.some(b=>b.brand==='Chromium')
  const tex=local?new T.Texture():letterMap(...args)
  if(local)tex.userData.letters=args
  const opt={map:tex,alphaTest:base?0:.29,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}

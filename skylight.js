@@ -1,6 +1,5 @@
 import * as T from 'three'
-import {group,v,mesh,cos,sin,tau,smooth} from './world.js'
-import {dice} from './joinery.js'
+import {group,mesh} from './world.js'
 
 // Sky directions are measured in ship coordinates. Nothing is pasted onto the glass.
 // An overhead curtain and a second, lower arc behind the aft observation windows.
@@ -73,50 +72,14 @@ const starFX=`
   float r=exp(-d*5.5)+.39*exp(-77.*abs(p.x*p.y))*max(0.,1.-d);
   gl_FragColor=vec4(light,r);
  }`
-// Asterisms in an illustrative chart above the observer, north toward the bridge.
-const lines=[
- [[-.256,-.426],[-.19,-.393],[-.132,-.472],[-.067,-.424],[.013,-.514]],
- [[.008,-.102],[.093,-.068],[.186,-.088],[.256,-.064],[.344,-.122],[.285,-.232],[.196,-.2],[.256,-.064]],
- [[-.248,-.201],[-.084,-.152],[-.162,-.054],[-.19,-.039],[-.218,-.024],[-.296,.12],[-.093,.149],[-.162,-.054]],
- [[-.248,-.201],[-.218,-.024]],
- [[.056,.134],[.145,.202],[.267,.132],[.175,.077],[.056,.134],[.143,.262]]
-]
-export function skylight(scene){
+export function skylight(scene,{seg,a,b,c,cursor}){
  const dome=group(scene),time={value:0},chart={value:0}
  const opts={transparent:true,depthWrite:false,blending:T.AdditiveBlending}
  const mat=new T.ShaderMaterial({...opts,side:T.BackSide,uniforms:{time,chart},vertexShader,fragmentShader})
  const shell=mesh(dome,new T.SphereGeometry(490,56,36),mat)
  shell.renderOrder=-2
- const capacity=3*(10420+lines.reduce((n,line)=>n+line.length,0))
- const seg=[],a=new Float32Array(capacity),b=new Float32Array(capacity),c=new Float32Array(capacity),rng=dice(147627)
- const direction=v(),light=new T.Color()
- let cursor=0
- const hue=[0x8fdcff,0xffebb6,0xd4dcff,0x7fbaff,0xffe7eb].map(x=>new T.Color(x))
- function star(x,y,z,size,l,charted=0){
-  direction.set(x,y,z).normalize().multiplyScalar(342).toArray(a,cursor)
-  b[cursor]=size;b[cursor+1]=rng()*6.28;b[cursor+2]=charted
-  light.copy(hue[Math.floor(rng()*hue.length)]).multiplyScalar(l).toArray(c,cursor)
-  cursor+=3
- }
- for(let i=0;i<10420;i++){
-  const z=rng()*1.95-.975
-  const x=(rng()+rng()+rng()-1.5)*.45+.075-.32*z
-  const y=Math.sqrt(1-x*x-z*z)
-  if(!(y>.46))continue
-  const s=rng()**12
-  star(x,y,z,1+s*1.83+9*(s>.992),(.067+.587*s)*smooth((y-.46)*4))
- }
- for(const line of lines){
-  let last=null
-  for(const [x,z] of line){
-   const dir=v(x,Math.sqrt(1-x*x-z*z),z).multiplyScalar(345)
-   if(last)seg.push(...last.toArray(),...dir.toArray())
-   star(...dir.toArray(),2.2+1.3*rng(),1,1)
-   last=dir
-  }
- }
  const strokes=new T.BufferGeometry()
- strokes.setAttribute('position',new T.Float32BufferAttribute(seg,3))
+ strokes.setAttribute('position',new T.BufferAttribute(seg,3))
  const joined=new T.LineSegments(strokes,new T.LineBasicMaterial({...opts,color:0xb4edff,opacity:0}))
  dome.add(joined)
  const stars=new T.BufferGeometry()

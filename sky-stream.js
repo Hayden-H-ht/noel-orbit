@@ -5,10 +5,10 @@ import {Texture,Vector2,Box2} from 'three'
 // Each destination is the original full-size native texture. UVs, sampling,
 // shading and the interactive scene are independent of the transport.
 const pending=[]
-function raster(w,h){
+function raster(w,h,software=false){
  const c=document.createElement('canvas')
  c.width=w;c.height=h
- const ctx=c.getContext('2d',{alpha:false})
+ const ctx=c.getContext('2d',{alpha:false,willReadFrequently:software})
  if(!ctx)throw Error('No 2D texture context')
  return ctx
 }
@@ -47,27 +47,37 @@ function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 // source canvas even for a small WebGL subregion, so also limit the
 // actual source of each background upload to 512 KiB.
 async function install(renderer,{ctx,tex,size},image,part,slot){
- const tile=raster(1024,128),source=new Texture(tile.canvas)
+ // An accelerated drawImage of even one crop can upload the entire
+ // decoded 4K image. Crop into a small CPU surface first. Both the
+ // context-restoration copy and the actual texture then use that tile.
+ const tile=raster(1024,128,true),source=new Texture(tile.canvas)
  const at=new Vector2(),region=new Box2(),mipmaps=tex.generateMipmaps
+ let cost=0
  try{
-  await slot()
-  paint(ctx,image,part)
+  check(image,part.width,part.height)
   for(const area of part.areas){
    const [x,y,width,height]=area
    for(let row=0;row<height;row+=128)for(let col=0;col<width;col+=1024){
-    await slot()
-    if(renderer.getContext().isContextLost()){tex.needsUpdate=true;return}
+    await slot(cost)
+    const started=performance.now()
+    if(renderer.getContext().isContextLost()){
+     paint(ctx,image,part)
+     tex.needsUpdate=true
+     return
+    }
     const w=Math.min(1024,width-col),h=Math.min(128,height-row)
     // WebGL unpacks from the bottom when the destination uses flipY.
     tile.drawImage(image,x+col-part.x,y+row-part.y,w,h,0,128-h,w,h)
+    ctx.drawImage(tile.canvas,0,128-h,w,h,x+col,y+row,w,h)
     region.min.set(0,0);region.max.set(w,h)
     at.set(x+col,size/2-y-row-h)
     tex.generateMipmaps=mipmaps&&row+h===height&&col+w===width&&area===part.areas.at(-1)
     try{renderer.copyTextureToTexture(source,tex,region,at)}
     finally{tex.generateMipmaps=mipmaps}
+    cost=performance.now()-started
    }
   }
- }finally{image.close?.();tile.canvas.width=1}
+ }finally{image.close?.();source.dispose();tile.canvas.width=1}
 }
 // Low priority alone does not prevent a large JPEG from competing with
 // the first portrait on a slow connection. Yield at a stream boundary,
@@ -115,7 +125,13 @@ export function completeSky(renderer,busy,travelling){
  // The front includes more than a minute of cloud motion even at the
  // edge of the viewport. A trip outside always takes precedence.
  const defer=()=>busy()&&!travelling()&&performance.now()-start<60000
- async function slot(){
+ async function slot(cost=0){
+  // On slower devices leave free frames between expensive tile copies.
+  // Never throttle an excursion, or risk falling behind cloud rotation.
+  if(cost>2&&!travelling()&&performance.now()-start<35000){
+   await frame()
+   if(cost>5&&!travelling())await frame()
+  }
   await frame()
   while(defer())await delay(130)
  }

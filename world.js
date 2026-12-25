@@ -1,3 +1,4 @@
+import {planet,skyLayout} from './sky-layout.js'
 import {dice} from './textiles.js'
 import {galaxy} from './galaxy.js'
 import {skylight} from './skylight.js'
@@ -66,7 +67,7 @@ function bakeNormals(src,dest,start,m){
   dest[k++]=x*w;dest[k++]=y*w;dest[k++]=z*w
  }
 }
-function batchIndexed(parts,inv){
+export function batchIndexed(parts,inv){
  const first=parts[0].geometry,attrs=Object.keys(first.attributes)
  if(!attrs.includes('position')||attrs.some(key=>!['position','normal','uv','color'].includes(key)))return
  let size=0,total=0
@@ -238,17 +239,16 @@ const load=shipTexture
 export function cosmos(combineLights){
  scene.background=new T.Color(0x030713)
  const stars=group(scene)
+ const early=globalThis.noelCabin?.layout
+ const layout=early?.seed===rand.state()?early:skyLayout(rand.state())
+ if(early)delete globalThis.noelCabin.layout
+ rand.skip(layout.draws)
  for(let i=0;i<3;i++){
- const n=[12500,3100,450][i],a=new Float32Array(n*3),b=new Float32Array(n*3)
- const dir=v(),shade=new T.Color(),colours=[0xa8c6ff,0xffdfb6,0xffffff,0x78afff].map(c=>new T.Color(c))
- for(let k=0;k<n;k++){
-  dir.randomDirection().multiplyScalar(410).toArray(a,3*k)
-  shade.copy(pick(colours)).multiplyScalar(.34+rand()*.65).toArray(b,3*k)
- }
+ const {a,b}=layout.layers[i]
  let g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.BufferAttribute(b,3))
  stars.add(new T.Points(g,new T.PointsMaterial({vertexColors:true,size:[.85,1.56,2.1][i],sizeAttenuation:false,transparent:true,opacity:[.48,.78,1][i]})))
  }
- const sky=galaxy(stars,rand),ceiling=skylight(stars)
+ const sky=galaxy(stars,layout.dust),ceiling=skylight(stars,layout.chart)
  const lights=combineLights?group(stars):stars
  for(let i=0;i<38;i++)glow(lights,0x9bccff,2+rand()*4,rand()*310-155,rand()*140-60,-150,.6)
  if(combineLights){
@@ -278,12 +278,12 @@ export function cosmos(combineLights){
  col+=mix(vec3(.06,1.,.79),vec3(.62,.21,1.),smoothstep(.70,.79,lat))*curtain*(1.-l*.85);
  col+=vec3(.63,.18,1.)*pow(edge,5.)*(.5+.5*sin(x*6.+t*.3));
  gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(1.54)),1.);}`})
- const earth=mesh(scene,new T.SphereGeometry(49,144,96),earthMat,-20,-35,-96)
+ const earth=mesh(scene,planet(layout.earth),earthMat,-20,-35,-96)
  earth.rotation.z=-.45;earth.rotation.order='ZXY';earth.rotation.x=-.43
- mesh(scene,new T.SphereGeometry(52.4,144,96),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
+ mesh(scene,planet(layout.air),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
  vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 p;void main(){vec3 e=cameraPosition-vec3(-20.,-35.,-96.); float d=length(cross(e,normalize(e-p)))-49.;gl_FragColor=vec4(mix(vec3(.035,.68,1.),vec3(.48,.16,1.),.5+.5*sin(.18*p.x)),exp(-max(d,0.)*1.46)*.92);}`}),-20,-35,-96)
- const moon=mesh(scene,new T.SphereGeometry(4.16,128,96),new T.ShaderMaterial({uniforms:{rock:{value:load(moonURL)}},
+ const moon=mesh(scene,planet(layout.moon),new T.ShaderMaterial({uniforms:{rock:{value:load(moonURL)}},
  vertexShader:`varying vec3 n,e;varying vec2 u;void main(){
  vec4 p=modelMatrix*vec4(position,1.);n=mat3(modelMatrix)*normal;e=cameraPosition-p.xyz;u=uv;gl_Position=projectionMatrix*viewMatrix*p;}`,
  fragmentShader:`varying vec3 n,e;varying vec2 u;uniform sampler2D rock;

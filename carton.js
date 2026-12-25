@@ -1,7 +1,7 @@
 // One unit is the carton width. Seven photographs are from pp.2–8.
 // The eighth is the official Between Places single-carton photograph.
 import * as T from 'three'
-import {PI,group,box,plane,mat,mesh,combine,shipTexture,smooth} from './world.js'
+import {PI,batchIndexed,shared,group,box,plane,mat,mesh,combine,shipTexture,smooth} from './world.js'
 import {surface} from './surface.js'
 import {pictures} from 'noel:assets'
 import {POP_MART_SERIES} from './pop-catalog.js'
@@ -72,14 +72,41 @@ function reverse(s,contents){
 }
 function wing(parent,sign,h,d){
  const o=group(parent,sign*.489,h-.02,0)
- const path=new T.Shape()
- const q=d*.472,t=.32
- path.moveTo(0,-q);path.lineTo(.245,-q+.02);path.quadraticCurveTo(t,-q+.035,t,-q+.093)
- path.lineTo(t,q-.11);path.quadraticCurveTo(t,q-.048,t-.042,q-.034);path.lineTo(0,q);path.closePath()
- const piece=mesh(o,new T.ExtrudeGeometry(path,{depth:.012,bevelEnabled:false}),dust)
+ // The two hinges move independently but bend the same cut of stock.
+ const shape=shared('flap'+d,()=>{
+  const path=new T.Shape()
+  const q=d*.472,t=.32
+  path.moveTo(0,-q);path.lineTo(.245,-q+.02);path.quadraticCurveTo(t,-q+.035,t,-q+.093)
+  path.lineTo(t,q-.11);path.quadraticCurveTo(t,q-.048,t-.042,q-.034);path.lineTo(0,q);path.closePath()
+  return new T.ExtrudeGeometry(path,{depth:.012,bevelEnabled:false})
+ })
+ const piece=mesh(o,shape,dust)
  piece.rotation.x=-PI*.5
  piece.scale.x=-sign
  return o
+}
+// The closed lid and the carton walls share the same paper and print.
+// Each pair can use one draw until the hinge moves. Keep the original
+// panels to open the lid and the independent hinges on every carton.
+function foldedShell(carton,walls,lid,sheet,series){
+ carton.updateWorldMatrix(true,true)
+ const inverse=carton.matrixWorld.clone().invert()
+ const pairs=[]
+ for(const material of [stock,sheet]){
+  const parts=[walls,lid].map(root=>root.children.find(o=>o.material===material))
+  if(parts.includes(undefined))continue
+  const together=shared('folded-'+series+'-'+material.id,()=>batchIndexed(parts,inverse))
+  if(together)pairs.push({parts,batch:mesh(carton,together,material)})
+ }
+ let open
+ return moving=>{
+  if(open===moving)return
+  open=moving
+  for(const {parts,batch} of pairs){
+   batch.visible=!moving
+   for(const o of parts)o.visible=moving
+  }
+ }
 }
 export function makePopBox(parent,s,size){
  const {h,d,pins,trim}=packaging[s]
@@ -97,8 +124,8 @@ export function makePopBox(parent,s,size){
  box(walls,edge,.956,.016,d-.03,0,.026,0)
  // Folded glue lap on inside edge.
  box(walls,dust,.091,h-.054,.004,-.436,h/2,-back+.015)
- mesh(walls,photoPlane(1,h,[A,B,C,D]),sheet,0,h/2,back+.0009)
- mesh(walls,photoPlane(d,h,[B,F,G,C]),sheet,.5009,h/2,0).rotation.y=PI/2
+ mesh(walls,shared('photo0-'+s,()=>photoPlane(1,h,[A,B,C,D])),sheet,0,h/2,back+.0009)
+ mesh(walls,shared('photo1-'+s,()=>photoPlane(d,h,[B,F,G,C])),sheet,.5009,h/2,0).rotation.y=PI/2
  plane(walls,reverse(s,true),1,h,0,h/2,-back-.0009).rotation.y=PI
  plane(walls,reverse(s,false),d,h,-.5009,h/2,0).rotation.y=-PI/2
  const bottom=group(walls,0,-.0014,0)
@@ -108,7 +135,7 @@ export function makePopBox(parent,s,size){
  const lid=group(carton,0,h,-back)
  lid.name='Top flap'
  box(lid,stock,1,.012,d,0,.006,back)
- mesh(lid,photoPlane(1,d,[E,F,B,A],3.5),sheet,0,.013,back).rotation.x=-PI/2
+ mesh(lid,shared('photo2-'+s,()=>photoPlane(1,d,[E,F,B,A],3.5)),sheet,0,.013,back).rotation.x=-PI/2
  const tuck=group(lid,0,.006,d-.027)
  box(tuck,dust,.89,.184,.009,0,-.084,0,.004)
  box(tuck,stock,.839,.048,.009,0,-.182,0,.004)
@@ -123,7 +150,9 @@ export function makePopBox(parent,s,size){
  const seal=group(tear)
  box(seal,adhesive,.207,.004,.111,0,.053,-.058,.0018)
  box(seal,adhesive,.207,.047,.005,0,.029,-.002,.0018)
- return {wrap,carton,lid,tuck,tabs,tear,strip,seal,inner,boxHeight:h,boxDepth:d}
+ const panels=foldedShell(carton,walls,lid,sheet,s)
+ panels(false)
+ return {wrap,carton,lid,tuck,tabs,tear,strip,seal,inner,panels,boxHeight:h,boxDepth:d}
 }
 export function tearCarton(p,t,side=1,fall=0){
  p.strip.set(t,side,fall)
@@ -134,6 +163,7 @@ export function tearCarton(p,t,side=1,fall=0){
  }
 }
 export function openLid(p,t,side=1){
+ p.panels(t>0)
  for(const o of p.inner)o.visible=t>0
  const unfold=smooth(t/.607),sides=smooth((t-.219)/.496)
  tearCarton(p,1,side,smooth(t/.361))

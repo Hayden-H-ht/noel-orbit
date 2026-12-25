@@ -61,7 +61,11 @@ function startCabin(url,surfaceURL,hullSource,fabricSource){
   const timer=setTimeout(()=>done(null),9500)
   try{
    w=thread(url,hullSource,'星夜号 · 船舱装配')
-   w.onmessage=e=>done(e.data)
+   w.onmessage=({data})=>{
+    if(data?.layout){
+     if(window.noelCabin)window.noelCabin.layout=data.layout
+    }else done(data)
+   }
    w.onmessageerror=()=>done(null)
    w.onerror=e=>{e.preventDefault();done(null)}
   }catch{done(null)}
@@ -154,7 +158,12 @@ function prepareCamera(){
  try{
   const canvas=document.getElementById('room')
   const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:'high-performance'})
-  gl?.getExtension('KHR_parallel_shader_compile')
+  // Request the same capabilities as the renderer while the main
+  // program is still arriving. First-time driver discovery can block.
+  if(gl)for(const extension of ['KHR_parallel_shader_compile','EXT_color_buffer_float',
+   'WEBGL_clip_cull_distance','OES_texture_float_linear','EXT_color_buffer_half_float',
+   'WEBGL_multisampled_render_to_texture','WEBGL_render_shared_exponent',
+   'EXT_texture_filter_anisotropic'])gl.getExtension(extension)
  }catch{}
 }
 function versioned(file){return file+'?v='+digest(fs.readFileSync(file)).slice(0,12)}
