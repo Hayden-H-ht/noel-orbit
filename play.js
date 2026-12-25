@@ -4,7 +4,7 @@ import {primePrograms} from './upload.js'
 import {completeSky} from './sky-stream.js'
 import {collectionUI} from './album.js'
 import {friendUI} from './friend-ui.js'
-import {automatic} from './model-bytes.js'
+import {automatic,online} from './model-bytes.js'
 import {logbook} from './navigation.js'
 import {movePlayer,bedHeight} from './contact.js'
 import {fixtures} from './cabin.js'
@@ -22,7 +22,7 @@ window.addEventListener('noel-stage-song',e=>{
  if(recital)track.pause()
  else if(!muted&&!document.hidden)track.play().catch(()=>{})
 })
-track.preload='none';track.src=mp3
+track.preload='none'
 track.loop=true;track.volume=.57
 function chime(key,manual=false){
  const instrument=manual&&typeof key==='number'&&!preference
@@ -74,7 +74,7 @@ function chime(key,manual=false){
 }
 function sound(){
  muted=!muted
- if(!muted){audio??=new AudioContext();audio.resume();if(!recital)track.play().catch(()=>{})}else track.pause()
+ if(!muted){if(!track.src)track.src=mp3;audio??=new AudioContext();audio.resume();if(!recital)track.play().catch(()=>{})}else track.pause()
  $('sound').classList.toggle('on',!muted);$('waves').setAttribute('d',muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')
 }
 let messageTimer
@@ -86,6 +86,35 @@ function notify(text,prize,overTray=false){
  if(!text){clearTimeout(messageTimer);t.style.opacity=0;return}
  clearTimeout(messageTimer);$('toast').textContent=text;$('toast').style.opacity=1
  messageTimer=setTimeout(()=>$('toast').style.opacity=0,2400)
+}
+// Registration is optional. It cannot hold up the first playable
+// frame or a user's first interaction. Never claim local library pages.
+let registered=false
+function keepBoardingPass(){
+ if(registered||!online||!globalThis.isSecureContext||!('serviceWorker'in navigator))return
+ registered=true
+ const start=async()=>{
+  const packs=window.noelPacks
+  delete window.noelPacks
+  if(packs?.size)try{
+   const cache=await caches.open('noel-orbit:'+new URL('./',location.href).pathname+':handoff')
+   // The five application blocks are unchanged after parsing. Reuse
+   // only those bytes, never any player state or dynamic DOM markup.
+   const nodes=[...document.querySelectorAll('script:not([src]),head > style:first-of-type')]
+   if(nodes.length===5&&nodes[4].dataset.build&&nodes[2].tagName==='STYLE'){
+    const content=nodes.map(n=>n.textContent)
+    if(['startCabin','loadMaps',null,'prepareCamera'].every((name,i)=>!name||content[i].startsWith('(function '+name+'('))){
+     await cache.put(new URL('./',location.href),new Response(new Blob(content)))
+    }
+   }
+   for(const [url,body] of packs)await cache.put(url,new Response(body,{headers:{'Content-Type':'application/octet-stream'}}))
+  }catch{}finally{packs.clear()}
+  try{await navigator.serviceWorker.register('./boarding-sw.js',{scope:'./',updateViaCache:'none'})}catch{}
+ }
+ setTimeout(()=>{
+  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:3000})
+  else start()
+ },1500)
 }
 function boarding(n){
  const root=$('boot'),meter=$('boarding')
@@ -703,6 +732,7 @@ async function main(){
   hideBoot=setTimeout(()=>{
    if(lost)return
    $('boot').hidden=true
+   keepBoardingPass()
    requestAnimationFrame(game.idleFabrics)
   },164)
  }

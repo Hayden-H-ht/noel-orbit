@@ -110,6 +110,17 @@ ${includes}`)
   'const program = object.shipSurface===material&&scene.shipCamera===camera?shipProgram(camera,scene,geometry,material,object):setProgram(camera,scene,geometry,material,object);')
  change('function projectObject( object, camera, groupOrder, sortObjects ) {',
   'function projectObject( object, camera, groupOrder, sortObjects ) {\n if(object.shipBounds&&!_frustum.intersectsSphere(object.shipBounds))return;')
+ // The original star outfit uses skinIndex.x, leaving its authored
+ // weights inactive in the linked shader. Retain them on the CPU and
+ // let any future shader that reads them allocate the normal VBO.
+ change('attributes.update( geometryAttributes[ name ], gl.ARRAY_BUFFER );',
+  'if(!geometry.orbitSingleBone||name!=="skinWeight")attributes.update( geometryAttributes[ name ], gl.ARRAY_BUFFER );')
+ change('const attribute = attributes.get( geometryAttribute );',
+  `if(geometry.orbitSingleBone&&geometryAttribute===geometry.attributes.skinWeight){
+    geometry.orbitSingleBone=false
+    attributes.update(geometryAttribute,gl.ARRAY_BUFFER)
+   }
+   const attribute = attributes.get( geometryAttribute );`)
  change('updateBuffers = needsUpdate( object, geometry, program, index );',
  `const a=geometry.attributes
   if(object.shipSurface===material&&!forceUpdate&&state.shipReady===index&&

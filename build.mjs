@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {build} from 'esbuild'
+import {boardingCache} from './boarding-cache.mjs'
+import {replica,idleLimit,imageBytes} from './delivery-route.js'
 import {shipRenderer} from './ship-renderer.mjs'
 import {POP_MART_CATALOG} from './pop-catalog.js'
 
@@ -87,22 +89,19 @@ function startCabin(url,surfaceURL,hullSource,fabricSource){
   worker.onmessage=({data})=>{initial.food=data.food||null}
   worker.onmessageerror=abandon
   worker.onerror=e=>{e.preventDefault();abandon()}
-  worker.postMessage({key:'pantry'})
+  worker.postMessage({key:'pantry',prime:true})
  }catch{abandon()}
 }
 // On a long-distance connection the HTML can be arriving for several
 // hundred milliseconds. Stream the original artwork and decode each
 // response independently during that time. No speculative model loads.
-function loadMaps(files,groups){
+function loadMaps(files,groups,mirror,idleLimit,imageBytes){
  if(!window.fetch)return
  const jobs=window.noelMaps=new Map()
- async function request(path,flipY,blob){
+ async function request(path,flipY,blob,backup,hash,stalled){
   try{
-   if(!blob){
-    const response=await fetch(path,{priority:'low',credentials:'same-origin'})
-    if(!response.ok)return null
-    blob=await response.blob()
-   }
+   if(!blob)blob=await imageBytes(path,backup,hash,stalled)
+   if(!blob)return null
    if(globalThis.createImageBitmap&&globalThis.ImageDecoder){
     try{
      const bitmap=await createImageBitmap(blob,{imageOrientation:flipY?'none':'flipY',premultiplyAlpha:'none'})
@@ -115,26 +114,33 @@ function loadMaps(files,groups){
  // Three independent responses let the browser reuse the site's CDN
  // connection. As each original file arrives it goes straight into
  // decode, without a second copy or waiting for the rest of the pack.
- function receive({data:{files,groups}}){
-  async function deliver(index,blob){
-   const [path,flipY]=files[index]
-   const answer=await request(path,flipY,blob)
+ function receive({data:{files,groups,retain}}){
+  let activity=performance.now()
+  async function deliver(index,blob,stalled=false){
+   const [path,flipY,backup,hash]=files[index]
+   const answer=await request(path,flipY,blob,backup,hash,stalled)
    try{postMessage([path,answer],answer?.bitmap?[answer.bitmap]:[])}
    catch{answer?.bitmap?.close();postMessage([path,null])}
   }
   async function unpack(url,order){
-   let cursor=0,reader
+   let cursor=0,reader,stalled=false
+   const guard=idleLimit(null,3300)
    try{
-    const response=await fetch(url,{priority:'low',credentials:'same-origin'})
-    if(!response.ok||!response.body)return
+    const response=await fetch(url,{priority:'low',credentials:'same-origin',signal:guard.signal})
+    if(!response.ok)throw Error('Could not load launch pack')
+    if(!response.body)return
     const length=Number(response.headers.get('Content-Length'))
     if(length&&!response.headers.has('Content-Encoding')&&
        length!==order.reduce((total,[,bytes])=>total+bytes,0))return
     reader=response.body.getReader()
     let chunks=[],count=0
+    const copy=retain?[]:null
     while(cursor<order.length){
      const {value,done}=await reader.read()
      if(done)break
+     guard.pulse()
+     copy?.push(value)
+     if(performance.now()-activity>6000){activity=performance.now();postMessage([])}
      for(let start=0;start<value.length&&cursor<order.length;){
       const [index,size,type]=order[cursor]
       const take=Math.min(size-count,value.length-start)
@@ -146,19 +152,21 @@ function loadMaps(files,groups){
       }
      }
     }
-   }catch{}finally{
+    if(copy&&cursor===order.length)postMessage([null,{url,bytes:new Blob(copy)}])
+   }catch{stalled=true}finally{
+    guard.close()
     reader?.releaseLock()
     // Recover a truncated transfer from the ordinary, versioned files.
     // Never redownload a completed image or wait for a second full pack.
-    for(;cursor<order.length;cursor++)deliver(order[cursor][0])
+    for(;cursor<order.length;cursor++)deliver(order[cursor][0],null,stalled)
    }
   }
   for(const [url,order]of groups)unpack(url,order)
  }
  const waiting=new Map()
- for(const [url,canvas] of files){
+ for(const [url,canvas,hash] of files){
   const path=new URL(url,document.baseURI).href
-  jobs.set(url,new Promise(resolve=>waiting.set(path,{resolve,canvas})))
+  jobs.set(url,new Promise(resolve=>waiting.set(path,{resolve,canvas,hash,backup:mirror&&mirror+url.split('?')[0]})))
  }
  let thread,href,timeout
  function close(){
@@ -168,15 +176,21 @@ function loadMaps(files,groups){
  }
  function retry(){
   close()
-  for(const [path,{resolve,canvas}]of waiting)resolve(request(path,canvas))
+  for(const [path,{resolve,canvas,backup,hash}]of waiting)resolve(request(path,canvas,null,backup,hash))
   waiting.clear()
  }
  if(window.Worker&&window.ReadableStream&&/^https?:$/.test(location.protocol)){
   try{
-   const js=String(request)+';self.onmessage='+receive
+   const js=[idleLimit,imageBytes,request].join(';')+';self.onmessage='+receive
    href=URL.createObjectURL(new Blob([js],{type:'text/javascript'}))
    thread=new Worker(href,{name:'星夜号 · 星图与包装'})
+   // Some WebKit HTTP caches are not shared with installing service
+   // workers. Pass the exact compressed file bodies by Blob reference.
+   const retain=!window.ImageDecoder&&window.isSecureContext&&navigator.serviceWorker&&!navigator.serviceWorker.controller
+   if(retain)window.noelPacks=new Map()
    thread.onmessage=({data:[path,data]})=>{
+    if(!path&&data?.bytes){window.noelPacks?.set(data.url,data.bytes);return}
+    if(!path){clearTimeout(timeout);timeout=setTimeout(retry,25000);return}
     const job=waiting.get(path)
     if(!job){data?.bitmap?.close();return}
     job.resolve(data)
@@ -186,7 +200,8 @@ function loadMaps(files,groups){
    thread.onmessageerror=retry
    thread.onerror=e=>{e.preventDefault();retry()}
    thread.postMessage({
-    files:Array.from(waiting,([path,job])=>[path,job.canvas]),
+    retain:!!retain,
+    files:Array.from(waiting,([path,job])=>[path,job.canvas,job.backup,job.hash]),
     groups:groups.map(([src,order])=>[new URL(src,document.baseURI).href,order])
    })
    timeout=setTimeout(retry,25000)
@@ -215,7 +230,7 @@ function skyFiles(){
   if(digest(fs.readFileSync(source))!==item.source)throw Error('Rebuild sky tiles for '+source)
   out[versioned(source)]=item.tiles.map(({file,x,y,width,height,areas,sha256})=>{
    if(digest(fs.readFileSync(file))!==sha256)throw Error('Invalid sky tile '+file)
-   return {url:versioned(file),x,y,width,height,areas,size:item.width}
+   return {url:versioned(file),x,y,width,height,areas,size:item.width,sha256}
   })
   if(item.tiles.length>1){
    if(mip[source]?.source!==item.source)throw Error('Missing filter reference for '+source)
@@ -333,9 +348,11 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const parts=skyFiles()
  const first=images.map(f=>{
   const url=versioned(f),tiles=parts[url]
-  return [tiles?.[0].url||url,!!(tiles?.length>1)]
+  const link=tiles?.[0].url||url
+  return [link,!!(tiles?.length>1),digest(fs.readFileSync(link.split('?')[0]))]
  })
- const queue='<script>('+loadMaps+')('+JSON.stringify(first)+','+JSON.stringify(launchGroups(first))+')</script>'
+ const groups=launchGroups(first)
+ const queue='<script>('+loadMaps+')('+JSON.stringify(first)+','+JSON.stringify(groups)+',('+replica+')(),'+idleLimit+','+imageBytes+')</script>'
  const code='window.noelSky='+JSON.stringify(parts)+';\n'+(await bundle('play.js',false)).replace(/[ \t]+$/gm,'')
  write('flight.js',code)
  const script='<script data-build="'+versioned('flight.js')+'">'+code+'</script>'
@@ -343,8 +360,22 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const args=[...files.map(versioned),...files.map(f=>fs.readFileSync(f,'utf8'))]
  const hull='<script>('+startCabin+')(...'+JSON.stringify(args).replace(/<\/script/gi,'<\\/script')+')</script>'
  const camera='<script>('+prepareCamera+')()</script>'
- const main=shell.replace('<style>',()=>queue+hull+'<style>').replace('</canvas>','</canvas>'+camera).replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const main=shell.replace('<style>',()=>hull+queue+'<style>').replace('</canvas>','</canvas>'+camera).replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
+ const assets=[['./',digest(fs.readFileSync('index.html'))],...groups.map(([url])=>[url,digest(fs.readFileSync(url.split('?')[0]))])]
+ // WebKit can keep a separate HTTP cache for workers. Only include
+ // the small, immutable gaps between the programs/style, never duplicate
+ // the 1.8 MB launch code. Rebuild from those blocks only on first install.
+ const page=fs.readFileSync('index.html','utf8')
+ const layout=[]
+ let from=0
+ for(const match of page.matchAll(/(<(script|style)(?: [^>]+)?>)([\s\S]*?)<\/\2>/g)){
+  const at=match.index+match[1].length
+  layout.push([page.slice(from,at),Buffer.byteLength(match[3])])
+  from=at+match[3].length
+ }
+ layout.push([page.slice(from),0])
+ write('boarding-sw.js','('+boardingCache+')('+JSON.stringify(assets)+',\n'+JSON.stringify(layout)+')\n')
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">

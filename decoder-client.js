@@ -2,7 +2,7 @@ import {markInvalid} from './model-bytes.js'
 import {checkAbort} from './unpack.js'
 import {decodePortrait} from './decode-pendant.js'
 import {assemble} from './assemble.js'
-import {portraitScene} from './portrait-scene.js'
+import {portraitScene,bindPortrait} from './portrait-scene.js'
 import {decoderURL} from 'noel:assets'
 
 let worker=null,active=null,unavailable=false,releaseTimer=0
@@ -63,7 +63,13 @@ export async function threaded(bytes,entry,signal,preview=false){
   })
   try{
    checkAbort(signal)
-   return portraitScene(data)??await assemble(data)
+   const graph=preview?portraitScene(data):await bindPortrait(data,async()=>{
+    if(!globalThis.document?.hidden&&globalThis.requestAnimationFrame)await new Promise(requestAnimationFrame)
+    else if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(resolve=>setTimeout(resolve,0))
+    checkAbort(signal)
+   })
+   return graph??await assemble(data)
   }catch(error){
    for(const map of data.bitmaps||[])map.close()
    throw error

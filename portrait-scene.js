@@ -7,7 +7,28 @@ const components={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Arra
 const widths={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}
 const channels={POSITION:'position',NORMAL:'normal',COLOR_0:'color',TEXCOORD_0:'uv',JOINTS_0:'skinIndex',WEIGHTS_0:'skinWeight'}
 const allowed=new Set(['EXT_meshopt_compression','KHR_mesh_quantization','KHR_materials_specular','KHR_materials_clearcoat','KHR_materials_sheen','KHR_texture_transform'])
-export function portraitScene({json,views,prebound,bitmaps}){
+// Keep the small preview path synchronous. A second detailed character
+// can have dozens of skinned parts, all of which otherwise land in the
+// same worker message task. Build the identical graph in short slices.
+export function portraitScene(data){
+ const job=buildPortrait(data)
+ let result
+ do result=job.next();while(!result.done)
+ return result.value
+}
+export async function bindPortrait(data,pause){
+ const job=buildPortrait(data)
+ let deadline=performance.now()+2.5
+ for(;;){
+  const result=job.next()
+  if(result.done)return result.value
+  if(performance.now()>=deadline){
+   await pause()
+   deadline=performance.now()+2.5
+  }
+ }
+}
+function* buildPortrait({json,views,prebound,bitmaps}){
  const {nodes,accessors,bufferViews,meshes,skins=[],materials,scenes}=json
  // Gameplay drives the original bones through rigCrew, bindWind and
  // rigPendant. Standalone GLB animation clips stay in the files for export.
@@ -106,22 +127,25 @@ export function portraitScene({json,views,prebound,bitmaps}){
  const scene=new T.Group(),root=scenes[0],joints=new Set(skins.flatMap(s=>s.joints))
  if(root.name)scene.name=name(root.name)
  if(root.extras)Object.assign(scene.userData,root.extras)
- const group=nodes.map((n,i)=>{
+ const group=[]
+ for(let i=0;i<nodes.length;i++){
+  const n=nodes[i]
   let o
   if(n.mesh!=null){
    const parts=meshes[n.mesh].primitives
    if(parts.length===1)o=part(n.mesh,parts[0],n.skin)
    else{
     o=new T.Group()
-    for(const p of parts)o.add(part(n.mesh,p,n.skin))
+    for(const p of parts){o.add(part(n.mesh,p,n.skin));yield}
    }
   }else o=joints.has(i)?new T.Bone():new T.Object3D()
   if(n.name){o.name=name(n.name);o.userData.name=n.name}
   if(n.extras)Object.assign(o.userData,n.extras)
   if(n.translation)o.position.fromArray(n.translation)
   if(n.scale)o.scale.fromArray(n.scale)
-  return o
- })
+  group.push(o)
+  if(n.mesh!=null)yield
+ }
  for(let i=0;i<nodes.length;i++)if(nodes[i].children)for(const child of nodes[i].children)group[i].add(group[child])
  for(const index of root.nodes)scene.add(group[index])
  if(skins.length){

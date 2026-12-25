@@ -1,3 +1,4 @@
+import {imageBytes} from './delivery-route.js'
 import {planet,skyLayout} from './sky-layout.js'
 import {dice} from './textiles.js'
 import {galaxy} from './galaxy.js'
@@ -197,9 +198,8 @@ export function shipTexture(url){
    if(!payload&&route)throw Error('Sky tile could not be fetched')
   }
   if(!payload&&remote&&globalThis.fetch){
-   const response=await fetch(target,{mode:'cors',credentials:'same-origin',priority:parts?'low':'auto'})
-   if(!response.ok)throw Error('贴图请求失败 '+response.status)
-   payload=await response.blob()
+   payload=await imageBytes(target)
+   if(!payload)throw Error('贴图请求失败')
   }
   if(payload&&globalThis.createImageBitmap&&globalThis.ImageDecoder){
    try{

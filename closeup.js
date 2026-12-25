@@ -94,6 +94,7 @@ function decode(id,flower=blueFlower()){
      inks.set(m,surfaceLight(next,m,false,id>=16&&id<=22?"wind":id<=24?"crew":"still"))
     }
     o.material=inks.get(m);o.frustumCulled=false
+    if(o.isSkinnedMesh&&o.material.customProgramCacheKey().endsWith('-crew'))o.geometry.orbitSingleBone=true
    })
    try{await stagePortrait(scene,signal);checkAbort(signal)}
    catch(e){dispose(scene);throw e}

@@ -115,24 +115,35 @@ async function stageBuffers(model,signal,scene,view){
   if(!geo||geometries.has(geo))return
   geometries.add(geo)
   const a=Object.values(geo.attributes)
-  const bytes=a.reduce((n,b)=>n+b.array.byteLength,geo.index?.array.byteLength||0)
+  const bytes=a.reduce((n,b)=>n+(geo.orbitSingleBone&&b===geo.attributes.skinWeight?0:b.array.byteLength),geo.index?.array.byteLength||0)
   const ink=handStage&&geo.attributes.skinWeight&&geo.attributes.skinIndex&&geo.index?.count>=3&&
-   m.isMeshPhongMaterial&&m.customProgramCacheKey().startsWith('orbit-')?m:null
+   m.isMeshPhongMaterial&&(m.customProgramCacheKey().startsWith('orbit-')||
+    // A rehearsed Star Team partner also needs the actual preview VAO.
+    // The transfer-only shader would upload the buffers but leave that
+    // pipeline to be created on the first frame of the high five.
+    (scene&&o.isSkinnedMesh&&o.skeleton?.bones.length===22))?m:null
   work.push({geo,ink,bytes,first:geo.drawRange.start,count:geo.drawRange.count})
  })
  work.sort((a,b)=>b.bytes-a.bytes)
  const textures=[...maps.values()]
- let at=0,link=true,limit=(slow?4:9)*1048576
+ let at=0,link=true,postponed=false,limit=(slow?4:9)*1048576
  while(at<work.length||textures.length){
   checkAbort(signal)
-  await frame()
+  const stamp=await frame()
   checkAbort(signal)
   if(version!==id||renderer.getContext().isContextLost())return
   // Keep the GL program work off the decoder's completion task. The
   // first upload still uses exactly the same frame as before.
   const start=performance.now()
-  if(link){prepareShaders(model,scene,view);link=false}
+  if(link){
+   prepareShaders(model,scene,view);link=false
+   if(slow&&performance.now()-start>3)continue
+  }
   if(textures.length){
+   // A backdrop refresh and a mipmapped portrait texture needn't
+   // compete for the same frame. Yield at most once per texture.
+   if(slow&&performance.now()-stamp>15&&!postponed){postponed=true;continue}
+   postponed=false
    do{renderer.initTexture(textures.shift())}while(textures.length&&performance.now()-start<1.25)
    if(performance.now()-start>1.5)continue
   }
@@ -143,7 +154,7 @@ async function stageBuffers(model,signal,scene,view){
   }
   if(sum)transfer(work.slice(from,at))
   const duration=performance.now()-start
-  if(duration>4)limit=Math.max(1.5*1048576,limit*.69)
+  if(duration>4)limit=Math.max((slow?2.4:3)*1048576,limit*.73)
   else if(duration<1.35)limit=Math.min((slow?6:12)*1048576,limit*1.24)
  }
  warmed.add(model)

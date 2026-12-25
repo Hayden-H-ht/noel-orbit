@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {replica,idleLimit,imageBytes} from './delivery-route.js'
 import {bundle} from './build.mjs'
 import {gunzipSync} from 'node:zlib'
 import {POP_MART_CATALOG} from './pop-catalog.js'
@@ -82,9 +83,21 @@ for(const [source,{source:digest,tiles,width}] of Object.entries(manifest)){
  }
 }
 // Every byte in the packs must come from its versioned original.
-const payload=head.match(/\}\)\((\[\[.*?\]\],\[\[.*?\]\])\)<\/script>/)
+const payload=head.match(/\}\)\((\[\[.*?\]\],\[\[.*?\]\]),\(function replica\(/)
 assert(payload,'Missing streaming texture manifest')
 const [jobs,groups]=JSON.parse('['+payload[1]+']')
+const sw=read('boarding-sw.js').trim().split('\n')
+const offline=JSON.parse(sw.at(-2).slice(3,-1))
+const gaps=JSON.parse(sw.at(-1).slice(0,-1))
+const blocks=[...page.matchAll(/<(script|style)(?: [^>]+)?>([\s\S]*?)<\/\1>/g)].map(m=>m[2])
+assert.equal(blocks.length,5)
+assert.equal(gaps.map(([gap,len],i)=>{
+ const body=blocks[i]||''
+ assert.equal(Buffer.byteLength(body),len)
+ return gap+body
+}).join(''),page)
+assert.deepEqual(offline,[['./',hash('index.html')],...groups.map(([url])=>[url,hash(url.split('?')[0])])],
+ 'The recovery worker must pin exactly this launch and these packs')
 assert.equal(jobs.length,12)
 assert.equal(groups.length,3)
 const seen=new Set()
@@ -95,7 +108,8 @@ for(const [url,order]of groups){
  for(const [index,size,type]of order){
   assert(!seen.has(index))
   seen.add(index)
-  const [original,canvas]=jobs[index],file=original.split('?')[0]
+  const [original,canvas,sha]=jobs[index],file=original.split('?')[0]
+  assert.equal(sha,hash(file))
   assert.equal(original,ref(file))
   assert.equal(type,file.endsWith('.webp')?'image/webp':'image/jpeg')
   assert.equal(canvas,/-face\.(jpg|webp)$/.test(file))
@@ -107,7 +121,7 @@ for(const [url,order]of groups){
 assert.equal(seen.size,jobs.length)
 // Run the actual worker decoder with arbitrary chunk boundaries, then
 // break each transfer mid-image and verify only missing files are fetched.
-const workerSource=head.slice(head.indexOf(' async function request(path,flipY,blob)'),head.indexOf(' const waiting=new Map()'))
+const workerSource=head.slice(head.indexOf(' async function request(path,flipY,blob,'),head.indexOf(' const waiting=new Map()'))
 for(const split of [false,true]){
  const replies=new Map(),requests=[]
  const expected=split?groups.flatMap(([,order])=>order.slice(1).map(([i])=>jobs[i][0])):[]
@@ -127,11 +141,11 @@ for(const split of [false,true]){
  }
  let resolve
  const promise=new Promise(done=>{resolve=done})
- const receive=runInNewContext(workerSource+';receive',{Blob,fetch:mock,postMessage([path,blob]){
+ const receive=runInNewContext([idleLimit,imageBytes,workerSource,'receive'].join(';'),{Blob,performance,DOMException,setTimeout,clearTimeout,AbortController,fetch:mock,postMessage([path,blob]){
   replies.set(path,blob)
   if(replies.size===jobs.length)resolve()
  }})
- receive({data:{files:jobs,groups}})
+ receive({data:{files:jobs.map(([path,canvas,hash])=>[path,canvas,'',hash]),groups}})
  let timer
  try{
   await Promise.race([promise,new Promise((_,fail)=>{timer=setTimeout(()=>fail(Error('Missing launch images')),5000)})])
@@ -141,6 +155,50 @@ for(const split of [false,true]){
   const pixels=Buffer.from(await replies.get(url).arrayBuffer())
   assert(pixels.equals(fs.readFileSync(url.split('?')[0])),url)
  }
+}
+// Exercise the exact same sources used in the launch worker, including a
+// transient failure, an untrusted mirror response and an idle stream.
+{
+ const site='https://hayden-h-ht.github.io/noel-orbit/'
+ const context={location:{href:site},performance,crypto,Blob,AbortController,DOMException,setTimeout,clearTimeout}
+ const api=runInNewContext([replica,idleLimit,imageBytes,'({replica,idleLimit,imageBytes})'].join(';'),context)
+ const root=api.replica()
+ assert.match(root,/^https:\/\/cdn\.jsdelivr\.net\/gh\/Hayden-H-ht\/noel-orbit@[a-f0-9]{40}\/$/)
+ context.location.href=site.replace('noel-orbit/','other/')
+ assert.equal(api.replica(),'')
+ const name='packaging/01.jpg',url=ref(name),backup=root+name,bytes=fs.readFileSync(name)
+ for(const damaged of [false,true]){
+  const calls=[]
+  context.fetch=async path=>{
+   calls.push(path)
+   if(path===backup)return new Response(damaged?bytes.subarray(0,350):bytes)
+   return new Response(bytes)
+  }
+  const recovered=await api.imageBytes(url,backup,hash(name),true)
+  assert.deepEqual(calls,damaged?[backup,url]:[backup])
+  assert(bytes.equals(Buffer.from(await recovered.arrayBuffer())))
+ }
+ // Advance a fake clock. Healthy slow downloads run indefinitely, a
+ // silence aborts, and user cancellation wins over failover.
+ let now=0,timer
+ context.performance={now:()=>now}
+ context.setTimeout=fn=>(timer=fn)
+ context.clearTimeout=()=>{timer=null}
+ const guard=api.idleLimit(null,4000)
+ for(let i=0;i<5;i++){
+  now+=3200
+  guard.pulse()
+  timer()
+  assert(!guard.signal.aborted)
+ }
+ now+=4001;timer()
+ assert.equal(guard.signal.reason.name,'TimeoutError')
+ guard.close()
+ assert.equal(timer,null)
+ const user=new AbortController(),manual=api.idleLimit(user.signal,2000)
+ user.abort()
+ assert.equal(manual.signal.reason.name,'AbortError')
+ manual.close()
 }
 assert(boot.includes(ref('fabrics.js'))&&page.includes(ref('fabrics.js')),'Share the same fabric worker during and after boarding')
 assert(head.includes(ref('fabrics.js'))&&head.includes(ref('hull.js')),'Start the pantry and cabin while streaming the page')
@@ -327,7 +385,7 @@ class Inbox{
 }
 let fallback=0
 const environment={
- XMLHttpRequest:Inbox,Blob,crypto,DOMException,
+ XMLHttpRequest:Inbox,Blob,crypto,DOMException,performance,setTimeout,clearTimeout,AbortController,
  fetch:async(url,config)=>{
   assert.equal(url,ref(asset.file))
   assert.equal(config.cache,fallback++?'force-cache':'reload')
@@ -356,3 +414,44 @@ assert(Buffer.from(await readDetail()).equals(raw),'Fetch fallback must keep the
 assert.equal(fallback,2)
 console.log('PASS 85 download links, 425 views, progress, cancellation, retry and expanded gzip')
 console.log('PASS delivery, versioned helpers, bookmarks, 32 on-demand scene files and fallback gzip')
+
+// The public transport can recover from a stalled primary without
+// downloading both copies at once, including on a WebView without XHR.
+{
+ const site='https://hayden-h-ht.github.io/noel-orbit/'
+ let clock=0,stalls=[],cancelled=0
+ const env={...environment,location:{href:site},performance:{now:()=>clock}}
+ env.setTimeout=fn=>{stalls.push(fn);return fn}
+ env.clearTimeout=id=>{stalls=stalls.filter(x=>x!==id)}
+ const calls=[]
+ let blocked=true
+ env.fetch=(url,{signal})=>{
+  calls.push(url)
+  if(blocked){
+   blocked=false
+   return new Promise((ok,fail)=>signal.addEventListener('abort',()=>{
+    cancelled++
+    fail(signal.reason)
+   }))
+  }
+  return Promise.resolve(new Response(raw))
+ }
+ const api=runInNewContext(lib+'\nwire',env)
+ const transfer=api.readMesh(asset,'01-01',null,()=>{},'force-cache',true)
+ assert.deepEqual(calls,[ref(asset.file)])
+ clock=6000;stalls[0]()
+ assert(Buffer.from(await transfer).equals(raw))
+ assert.equal(cancelled,1)
+ assert.equal(calls.length,2)
+ assert.ok(calls[1].startsWith('https://cdn.jsdelivr.net/gh/Hayden-H-ht/noel-orbit@'))
+ assert.ok(calls[1].endsWith('/'+asset.file))
+ assert.equal(stalls.length,0)
+ const cancel=new AbortController()
+ blocked=true
+ const task=api.readMesh(asset,'01-01',cancel.signal,()=>{},'force-cache',true)
+ cancel.abort()
+ await assert.rejects(task,{name:'AbortError'})
+ assert.equal(calls.length,3)
+ assert.equal(stalls.length,0)
+}
+console.log('PASS progress watchdogs, verified CDN recovery and abort propagation')

@@ -1,5 +1,6 @@
 import {localLibrary,online} from 'noel:assets'
 import {unzip,checkAbort,checkDigest} from './unpack.js'
+import {replica,idleLimit} from './delivery-route.js'
 export {unzip,localLibrary,online}
 export const automatic=online||localLibrary
 
@@ -58,7 +59,7 @@ function receiveBlob(url,item,signal,progress){
   const fail=()=>reject(Error('无法读取 '+item.file+' ('+req.status+')'))
   req.onprogress=e=>{
    const total=e.total||item.bytes
-   if(total)progress(Math.min(.984,e.loaded/total))
+   progress(total?Math.min(.984,e.loaded/total):0)
   }
   req.onabort=()=>reject(signal?.reason??new DOMException('已取消','AbortError'))
   req.onerror=req.ontimeout=fail
@@ -82,6 +83,7 @@ async function packet(blob,item,signal){
 export async function readMesh(item,key,signal,progress,cache='default',packed=false){
  try{
   const data=await readChecked(item,key,signal,progress,refresh.has(item.file)?'reload':cache,packed)
+  checkAbort(signal)
   refresh.delete(item.file)
   return data
  }catch(error){
@@ -91,21 +93,39 @@ export async function readMesh(item,key,signal,progress,cache='default',packed=f
 }
 async function readChecked(item,key,signal,progress,cache,packed){
  checkAbort(signal)
- let data
- if(localLibrary)data=await sidecar(key,signal)
- else{
-  const url=item.file+'?v='+item.sha256.slice(0,12)
+ if(localLibrary){
+  const data=await sidecar(key,signal)
+  return verified(data,item,signal,packed)
+ }
+ const first=item.file+'?v='+item.sha256.slice(0,12)
+ try{return await download(first,item,signal,progress,cache,packed,false)}
+ catch(error){
+  // Caller cancellation is final. No duplicate GETs on a healthy link,
+  // and no scripts, user-selected files, songs or videos on this route.
+  checkAbort(signal)
+  const root=online&&replica()
+  if(!root||!item.sha256||!/^(?:cabin-detail|detail|crew|stockings|pendants|wind)\/[\w-]+\.glb(?:\.gz)?$/.test(item.file))throw error
+  return download(root+item.file,item,signal,progress,'default',packed,true)
+ }
+}
+async function download(url,item,parent,progress,cache,packed,alternate){
+ const watch=idleLimit(parent,alternate?9500:5200)
+ const {signal}=watch
+ const report=value=>{watch.pulse();progress?.(value)}
+ try{
+  checkAbort(signal)
+  let data
   const asBlob=packed&&globalThis.Blob?.prototype?.arrayBuffer
-  if(asBlob&&progress&&cache!=='reload'){
-   const download=receiveBlob(url,item,signal,progress)
+  if(asBlob&&cache!=='reload'){
+   const download=receiveBlob(url,item,signal,report)
    if(download)return packet(await download,item,signal)
   }
   // Reload must bypass a broken cache entry. It also remains possible
   // to play in embedded browsers that only implement fetch.
-  const res=await fetch(url,{signal,cache,priority:packed?'low':'auto'})
+  const res=await fetch(url,{signal,cache,priority:packed?'low':'auto',credentials:'same-origin',referrerPolicy:'no-referrer'})
+  watch.pulse()
   if(!res.ok)throw Error('无法读取 '+item.file+' ('+res.status+')')
-  if(asBlob&&!progress)return packet(await res.blob(),item,signal)
-  if(progress&&res.body){
+  if(res.body){
    // Stream directly into the final sized array whenever the stored
    // content encoding matches the manifest. No extra Blob and full copy.
    const reader=res.body.getReader()
@@ -123,12 +143,15 @@ async function readChecked(item,key,signal,progress,cache,packed){
      larger.set(bytes);bytes=larger
     }
     bytes.set(value,offset)
-    offset+=value.length;progress(Math.min(.984,offset/(expected||bytes.length)))
+    offset+=value.length;report(Math.min(.984,offset/(expected||bytes.length)))
    }
    data=bytes&&offset===bytes.length?bytes.buffer:bytes?.slice(0,offset).buffer
    if(!data?.byteLength)throw Error('空模型')
   }else data=await res.arrayBuffer()
- }
+  return verified(data,item,signal,packed)
+ }finally{watch.close()}
+}
+async function verified(data,item,signal,packed){
  checkAbort(signal)
  const isGzip=item.file.endsWith('.gz')&&new Uint8Array(data,0,1)[0]===31
  // A host may already have removed the gzip content encoding.
@@ -160,19 +183,11 @@ export function scenePool(files,make){
 export async function sceneBytes(item){
  if(ArrayBuffer.isView(item))return item.buffer.slice(item.byteOffset,item.byteOffset+item.byteLength)
  for(let attempt=0;attempt<3;attempt++){
-  const timeout=new AbortController()
-  let timer
-  const reset=()=>{
-   clearTimeout(timer)
-   timer=setTimeout(()=>timeout.abort(),45000)
-  }
-  reset()
   try{
-   return await readMesh(item,'',timeout.signal,reset,attempt?'reload':'force-cache')
+   return await readMesh(item,'',null,null,attempt?'reload':'force-cache')
   }catch(err){
-   clearTimeout(timer)
    if(attempt===2)throw Object.assign(Error('无法下载船舱模型 '+item.file,{cause:err}),{boarding:true})
    await new Promise(resolve=>setTimeout(resolve,550*(attempt+1)))
-  }finally{clearTimeout(timer)}
+  }
  }
 }

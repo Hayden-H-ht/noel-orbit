@@ -11,6 +11,7 @@ weave.js text eol=lf -diff linguist-generated=true
 fabrics.js text eol=lf -diff linguist-generated=true
 hull.js text eol=lf -diff linguist-generated=true
 index.html text eol=lf
+boarding-sw.js text eol=lf linguist-generated=true
 星夜号·轻量版.html text eol=lf
 星夜号·圣诞飞船.html text eol=lf
 *.mjs text eol=lf

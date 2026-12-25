@@ -1,4 +1,5 @@
 import {Texture,Vector2,Box2} from 'three'
+import {idleLimit,imageBytes,replica} from './delivery-route.js'
 
 // The launch image carries only the original texture blocks visible from
 // the cabin, including camera movement, rotation and the filtering margin.
@@ -90,29 +91,41 @@ async function backgroundImage(url,slot,defer){
  for(;;){
   await slot()
   const headers=offset?{Range:'bytes='+offset+'-'}:{}
-  const response=await fetch(url,{headers,priority:'low',credentials:'same-origin'})
-  if(!response.ok)throw Error('Missing sky tile')
-  if(response.status===206){
-   if(!response.headers.get('Content-Range')?.startsWith('bytes '+offset+'-'))throw Error('Sky range mismatch')
-  }else{offset=0;chunks.length=0}
-  if(!response.body)return response.blob()
-  const reader=response.body.getReader()
-  const end=offset+Number(response.headers.get('Content-Length')||Infinity)
+  const guard=idleLimit(null,5400)
   try{
-   for(;;){
-    const {done,value}=await reader.read()
-    if(done)return new Blob(chunks,{type:url.split('?')[0].endsWith('.webp')?'image/webp':'image/jpeg'})
-    chunks.push(value);offset+=value.byteLength
-    if(offset<end&&defer()){
-     await reader.cancel()
-     break
+   const response=await fetch(url,{headers,signal:guard.signal,priority:'low',credentials:'same-origin'})
+   if(!response.ok)throw Error('Missing sky tile')
+   if(response.status===206){
+    if(!response.headers.get('Content-Range')?.startsWith('bytes '+offset+'-'))throw Error('Sky range mismatch')
+   }else{offset=0;chunks.length=0}
+   if(!response.body)return response.blob()
+   const reader=response.body.getReader()
+   const end=offset+Number(response.headers.get('Content-Length')||Infinity)
+   try{
+    for(;;){
+     const {done,value}=await reader.read()
+     if(done)return new Blob(chunks,{type:url.split('?')[0].endsWith('.webp')?'image/webp':'image/jpeg'})
+     guard.pulse()
+     chunks.push(value);offset+=value.byteLength
+     if(offset<end&&defer()){
+      await reader.cancel()
+      break
+     }
     }
-   }
-  }finally{reader.releaseLock()}
+   }finally{reader.releaseLock()}
+  }finally{guard.close()}
  }
 }
 async function fetchPart(job,part,slot,defer){
- const data=await backgroundImage(part.url,slot,defer)
+ let data
+ try{data=await backgroundImage(part.url,slot,defer)}
+ catch(error){
+  const mirror=replica()
+  if(!mirror)throw error
+  await slot()
+  data=await imageBytes(part.url,mirror+part.url.split('?')[0],part.sha256,true)
+  if(!data)throw error
+ }
  await slot()
  const bitmap=await job.decode(part.url,true,data)
  try{check(bitmap,part.width,part.height);return bitmap}
