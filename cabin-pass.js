@@ -66,7 +66,7 @@ export function fixedTransforms(scene,hull,camera,presents,renderer){
   if(o.children.length&&o.updateMatrixWorld===native)o.updateMatrixWorld=update
   const m=o.material
   if(m&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.morphTargetInfluences&&
-   (m.isMeshPhongMaterial||m.isMeshBasicMaterial)&&!m.transparent)o.shipSurface=m
+   (m.isMeshPhongMaterial||m.isMeshBasicMaterial)&&(!m.transparent||m.side!==T.DoubleSide||m.forceSinglePass))o.shipSurface=m
  })
  for(const p of presents){
   const root=p.o

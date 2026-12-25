@@ -105,13 +105,48 @@ export function dreamBear(o,hit,play,notify){
  dots.push(t)
  }
  let awake=false,w=0,phase=0
- // The mattress needs only the lowest point. Project the same vertices
- // on world Y instead of allocating and extending a 3D box per substep.
+ // A sleeping breath changes only scale.y. Each vertex height is
+ // affine over the breath. A point above a known foot at both ends
+ // cannot touch the mattress at any intermediate scale. Keep every
+ // possible contact and project those exact vertices on each breath.
+ // A moving bear still needs its entire support surface.
  const parts=[]
  o.traverse(child=>{if(child.isMesh)parts.push(child)})
+ let soles
+ function contacts(){
+  const scale=o.scale.y
+  function ends(y){
+   o.scale.y=y
+   o.updateWorldMatrix(false,true)
+   return parts.map(m=>m.matrixWorld.elements.slice())
+  }
+  const a=ends(.825),b=ends(.855)
+  o.scale.y=scale
+  const near=[]
+  let goal=Infinity
+  for(let pass=0;pass<2;pass++)for(let k=0;k<parts.length;k++){
+   const p=parts[k].geometry.attributes.position
+   const l=a[k],h=b[k]
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+    const A=l[1]*x+l[5]*y+l[9]*z+l[13],B=h[1]*x+h[5]*y+h[9]*z+h[13]
+    if(!pass)goal=Math.min(goal,Math.max(A,B))
+    else if(Math.min(A,B)<=goal+1e-7)near.push({m:parts[k],x,y,z})
+   }
+  }
+  return near
+ }
  function bottom(){
+  if(w===0&&!soles)soles=contacts()
   o.updateWorldMatrix(false,true)
   let low=Infinity
+  if(w===0&&soles.length){
+   for(const {m,x,y,z} of soles){
+    const e=m.matrixWorld.elements
+    low=Math.min(low,e[1]*x+e[5]*y+e[9]*z+e[13])
+   }
+   return low
+  }
   for(const m of parts){
    const e=m.matrixWorld.elements,p=m.geometry.attributes.position
    const a=e[1],b=e[5],c=e[9],d=e[13]

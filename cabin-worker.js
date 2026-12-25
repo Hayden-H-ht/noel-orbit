@@ -1,9 +1,11 @@
+import {packBoards} from './board-stock.js'
 import {skyLayout} from './sky-layout.js'
 import {Group,Texture} from 'three'
 import {hullBounds} from './hull-view.js'
-import {furniture,newQuilt} from './berth.js'
+import {furniture,newQuilt,makeFringe} from './berth.js'
 import {packParcel} from './parcel.js'
-import {assembleTree} from './evergreen.js'
+import {assembleTree,treePosition,treePlan} from './evergreen.js'
+import {dice} from './textiles.js'
 import {assembleCabin,fixtures} from './cabin.js'
 import {swatches,paints} from './cabin-parts.js'
 
@@ -78,8 +80,8 @@ function pack(root,topper,spruce){
   return objects.get(o)
  }
  if(topper){
-  self.postMessage({nodes,geometries,materials,maps,topper:id(topper)},[...transfer])
-  return
+  const output={nodes,geometries,materials,maps,topper:id(topper)}
+  return ()=>self.postMessage(output,[...transfer])
  }
  const controls={}
  for(const [name,x]of Object.entries(fixtures)){
@@ -92,11 +94,17 @@ function pack(root,topper,spruce){
  // double-sided. Keep that authored change on the live materials too.
  const {root:suite,frames,quilt,...props}=furniture()
  suite.traverse(encode)
- const room={frames:frames.map(id),quilt:paint(quilt),cloth:geometry(newQuilt()),
+ // Tie the knots and compute the first pose on the same quilt grid.
+ // Keep the unrounded offsets for all subsequent gestures.
+ const cloth=newQuilt(),{g,data,knots}=makeFringe(cloth)
+ transfer.add(data.buffer)
+ const room={frames:frames.map(id),quilt:paint(quilt),cloth:geometry(cloth),
+  fringe:{geometry:geometry(g),data,knots},
   props:Object.fromEntries(Object.entries(props).map(([key,o])=>[key,id(o)]))}
  const sides=Object.fromEntries(Object.entries(paints).map(([key,m])=>[key,m.side]))
  const parcel={root:nodes.length,...packParcel(encode,geometry,reference)}
- self.postMessage({nodes,geometries,materials,maps,controls,shutters,globe,sides,parcel,room},[...transfer])
+ const boards=packBoards(geometry)
+ self.postMessage({nodes,geometries,materials,maps,controls,shutters,globe,sides,parcel,room,boards},[...transfer])
 }
 
 try{
@@ -108,12 +116,20 @@ try{
  self.postMessage({layout},buffers)
  for(const step of assembleCabin()){}
  pack(fixtures.hull)
- self.onmessage=({data:{plan,position}})=>{
-  try{
-   const tree=new Group(),spruce=new Texture()
-   tree.position.fromArray(position)
-   pack(tree,assembleTree(tree,spruce,plan),spruce)
-  }catch(e){self.postMessage({error:String(e)})}
+ // Build while the main bundle is still arriving or installing the
+ // cabin. The original stream draws in cosmos (38 lights and 3600
+ // particles) and the four draws per floor reflection precede the tree.
+ // Check both the seed and placement against the actual scene before
+ // transferring ownership. A custom layout uses its local plan.
+ const stream=dice(layout.seed)
+ stream.skip(layout.draws+38*3+3600*3+fixtures.sunlight.length*4)
+ const plan=treePlan(stream)
+ const tree=new Group(),spruce=new Texture()
+ tree.position.fromArray(treePosition)
+ const send=pack(tree,assembleTree(tree,spruce,plan),spruce)
+ self.onmessage=({data:{seed,position}})=>{
+  if(seed===plan.seed&&treePosition.every((v,i)=>v===position[i]))send()
+  else self.postMessage(null)
   self.close()
  }
 }catch(e){

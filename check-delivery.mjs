@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {replica,idleLimit,imageBytes} from './delivery-route.js'
 import {bundle} from './build.mjs'
+import {transformSync} from 'esbuild'
 import {gunzipSync} from 'node:zlib'
 import {POP_MART_CATALOG} from './pop-catalog.js'
 import {unzip} from './unpack.js'
@@ -178,6 +179,23 @@ for(const split of [false,true]){
   assert.deepEqual(calls,damaged?[backup,url]:[backup])
   assert(bytes.equals(Buffer.from(await recovered.arrayBuffer())))
  }
+ // Recover only the missing suffix from the source image. Check the
+ // range and every byte before accepting a shortened or merged body.
+ for(const mode of ['resume','bad range','bad tail','bad head','no range']){
+  const n=bytes.length,start=Math.floor(n*.41),calls=[]
+  const head=mode==='bad head'?Buffer.alloc(start):bytes.subarray(0,start)
+  context.fetch=async(path,{headers})=>{
+   calls.push([path,headers.Range])
+   if(!headers.Range||mode==='no range')return new Response(bytes)
+   const tail=mode==='bad tail'?Buffer.alloc(n-start):bytes.subarray(start)
+   return new Response(tail,{status:206,headers:{'Content-Range':'bytes '+(mode==='bad range'?1:start)+'-'+(n-1)+'/'+n}})
+  }
+  const blob=await api.imageBytes(url,backup,hash(name),true,{head:new Blob([head]),size:n,type:'image/jpeg'})
+  assert(bytes.equals(Buffer.from(await blob.arrayBuffer())))
+  const expected=[[url,'bytes='+start+'-']]
+  if(mode.startsWith('bad'))expected.push([backup,undefined])
+  assert.deepEqual(calls,expected)
+ }
  // Advance a fake clock. Healthy slow downloads run indefinitely, a
  // silence aborts, and user cancellation wins over failover.
  let now=0,timer
@@ -206,6 +224,11 @@ const packed=JSON.parse(head.match(/\}\)\(\.\.\.(\[.*?\])\)<\/script>/)[1])
 for(const [i,name]of ['hull.js','fabrics.js'].entries()){
  assert.equal(packed[i],ref(name))
  assert.equal(packed[i+2],read(name),'The embedded worker must match its fallback')
+}
+{
+ const value=JSON.stringify(read('weave.js'))
+ const {code}=transformSync('worker='+value,{target:'es2022',charset:'utf8',minify:true})
+ assert(boot.includes(code.trim().slice('worker='.length,-1)),'Missing matching bundled gift decoder')
 }
 for(const path of ['weave.js','music.mp3','packaging/08.jpg']){
  assert(boot.includes(ref(path)),path+' is not versioned with its content')

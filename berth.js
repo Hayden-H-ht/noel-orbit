@@ -340,15 +340,12 @@ export function drawerParts(d,i){
 
 // Tied fringe. Each knot is sampled along the same moving edge as the hem.
 // An indexed mesh keeps the entire row in two draw calls.
-export function fringe(duvet,geo){
- const pos=geo.attributes.position,root=group(duvet)
- root.name='Knotted fringe'
- const yarn=wool(0xf9d196)
+export function makeFringe(geo){
  const knots=[],seed=dice(827746)
- const data=[],idx=[],uv=[],tint=[]
+ const data=[],idx=[],uv=[]
  for(let i=0;i<67;i++){
   const x=i+1,id=84*69+x,phase=i*2.4,length=.141+seed()*.043
-  const first=tint.length
+  const first=data.length/3
   for(let k=0;k<7;k++){
    const n=k===0?10:5,b=(k-1)*tau/6,extra=.979+.062*seed()
    for(const [j,[r,y]] of [[.006,0],[.011,.017],[.015,.027],[.009,.042],[.008,.062],[.017,.101],[.021,length],[.014,length+.007],[.001,length+.009]].entries()){
@@ -357,7 +354,7 @@ export function fringe(duvet,geo){
      const q=r*(k===0?.92:.329)
      const t=data.length/3
      data.push(q*sin(a)+d*sin(b),-y*extra,q*cos(a)+d*cos(b))
-     uv.push(l/n,j/8);tint.push(id)
+     uv.push(l/n,j/8)
      if(j){
       const next=l+1===n?t-n+1:t+1
       idx.push(t-n,t,next,next,next-n,t-n)
@@ -365,25 +362,33 @@ export function fringe(duvet,geo){
     }
    }
   }
-  knots.push({start:first,end:tint.length,id,phase})
+  knots.push({start:first,end:data.length/3,id,phase})
  }
  const g=new T.BufferGeometry()
  g.setIndex(idx);g.setAttribute('position',new T.Float32BufferAttribute(data,3))
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- const m=mesh(root,g,yarn)
- m.raycast=()=>{}
- return k=>{
-  const a=g.attributes.position
+ const packed={g,data:new Float64Array(data),knots}
+ shapeFringe(geo,packed,0)
+ return packed
+}
+function shapeFringe(geo,{g,knots,data},k){
+  const pos=geo.attributes.position,a=g.attributes.position
   for(const {start,end,id,phase} of knots){
    const x=pos.getX(id),y=pos.getY(id),z=pos.getZ(id)
+   const swing=sin(phase+k*3),fall=.146+.105*cos(phase+k*2)
    for(let j=start;j<end;j++){
     const h=-data[j*3+1]
-    a.setXYZ(j,x+data[j*3]+.084*h*sin(phase+k*3),y-h,z+.012+data[j*3+2]+h*(.146+.105*cos(phase+k*2)))
+    a.setXYZ(j,x+data[j*3]+.084*h*swing,y-h,z+.012+data[j*3+2]+h*fall)
    }
   }
   if(!g.attributes.normal)g.computeVertexNormals()
   g.computeBoundingSphere();a.needsUpdate=true
- }
+}
+export function fringe(duvet,geo,packed=makeFringe(geo)){
+ const root=group(duvet)
+ root.name='Knotted fringe'
+ mesh(root,packed.g,wool(0xf9d196)).raycast=()=>{}
+ return k=>shapeFringe(geo,packed,k)
 }
 
 // Static components are independent of the sleep, lamp and drawer controls.

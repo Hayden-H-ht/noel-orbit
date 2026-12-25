@@ -125,6 +125,30 @@ export async function prepareDetail(id){
  if(!entry)return
  await entry.ready;entry.refs--;trim()
 }
+// One independent pose per original skin per actor. Object3D.clone
+// copies transforms, geometry and materials and still references the
+// source skeleton. Reconnect that skeleton to the actor's cloned bones
+// once, even when dozens of fabrics share it.
+function clonePortrait(source){
+ const result=source.clone(),bones=new Map(),bindings=new Map()
+ function collect(a,b){
+  if(a.isBone)bones.set(a,b)
+  for(let i=0;i<a.children.length;i++)collect(a.children[i],b.children[i])
+ }
+ collect(source,result)
+ let valid=true
+ result.traverse(o=>{
+  if(!o.isSkinnedMesh||!valid)return
+  const skin=o.skeleton
+  if(!bindings.has(skin)){
+   const joints=skin.bones.map(b=>bones.get(b))
+   if(joints.includes(undefined)){valid=false;return}
+   bindings.set(skin,new T.Skeleton(joints,skin.boneInverses))
+  }
+  o.bind(bindings.get(skin),o.bindMatrix)
+ })
+ return valid?result:clone(source)
+}
 export function detailSlot(container,id,rig){
  const base=container.children[0]
  let entry=null,copy=null,maps=null,revision=0
@@ -154,16 +178,11 @@ export function detailSlot(container,id,rig){
   entry?.ready.then(ready=>{
    if(token!==revision||!enabled)return
    if(!ready){release();return}
-   const mesh=clone(ready)
+   const mesh=clonePortrait(ready)
    if(rig&&id>=16&&id<=22)bindWind(mesh,id)
-   const pairs=[],shared=new Map()
+   const pairs=[]
    mesh.traverse(o=>{
     if(o.isSkinnedMesh){
-     // SkeletonUtils clones a skeleton for every material. All of these
-     // parts use the same authored inverse matrices and the same bones.
-     const id=o.userData.jointSet
-     if(!shared.has(id))shared.set(id,o.skeleton)
-     o.skeleton=shared.get(id)
      o.frustumCulled=false
      o.boundingSphere=o.geometry.boundingSphere.clone()
     }

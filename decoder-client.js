@@ -3,20 +3,32 @@ import {checkAbort} from './unpack.js'
 import {decodePortrait} from './decode-pendant.js'
 import {assemble} from './assemble.js'
 import {portraitScene,bindPortrait} from './portrait-scene.js'
-import {decoderURL} from 'noel:assets'
+import {decoderURL,decoderSource} from 'noel:assets'
 
 let worker=null,active=null,unavailable=false,releaseTimer=0
+let blobURL,external=false
 function release(){
  worker?.terminate()
  worker=null
+ if(blobURL){URL.revokeObjectURL(blobURL);blobURL=null}
  clearTimeout(releaseTimer)
 }
 export function warmDecoder(){
  if(unavailable||active||!decoderURL||!globalThis.Worker)return
  try{
   if(!worker){
-   worker=new Worker(decoderURL,{name:'星夜号 · 挂件解码'})
-   worker.onerror=e=>{e.preventDefault();unavailable=true;release()}
+   const options={name:'星夜号 · 挂件解码'}
+   if(!external&&decoderSource)try{
+    blobURL=URL.createObjectURL(new Blob([decoderSource],{type:'text/javascript'}))
+    worker=new Worker(blobURL,options)
+   }catch{external=true;release()}
+   if(!worker)worker=new Worker(decoderURL,options)
+   worker.onerror=e=>{
+    e.preventDefault()
+    if(blobURL)external=true
+    else unavailable=true
+    release()
+   }
   }
   clearTimeout(releaseTimer)
   releaseTimer=setTimeout(release,20000)
@@ -44,7 +56,12 @@ export async function threaded(bytes,entry,signal,preview=false){
     task.onmessage=task.onmessageerror=task.onerror=null
    }
    function fail(error){cleanup();release();reject(error)}
-   task.onerror=e=>{e.preventDefault();unavailable=true;fail(Error(e.message||'解码线程不可用'))}
+   task.onerror=e=>{
+    e.preventDefault()
+    if(blobURL)external=true
+    else unavailable=true
+    fail(Error(e.message||'解码线程不可用'))
+   }
    task.onmessageerror=()=>fail(Error('未能接收网格'))
    task.onmessage=({data})=>{
     if(data.error){

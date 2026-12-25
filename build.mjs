@@ -98,9 +98,9 @@ function startCabin(url,surfaceURL,hullSource,fabricSource){
 function loadMaps(files,groups,mirror,idleLimit,imageBytes){
  if(!window.fetch)return
  const jobs=window.noelMaps=new Map()
- async function request(path,flipY,blob,backup,hash,stalled){
+ async function request(path,flipY,blob,backup,hash,stalled,partial){
   try{
-   if(!blob)blob=await imageBytes(path,backup,hash,stalled)
+   if(!blob)blob=await imageBytes(path,backup,hash,stalled,partial)
    if(!blob)return null
    if(globalThis.createImageBitmap&&globalThis.ImageDecoder){
     try{
@@ -116,15 +116,15 @@ function loadMaps(files,groups,mirror,idleLimit,imageBytes){
  // decode, without a second copy or waiting for the rest of the pack.
  function receive({data:{files,groups,retain}}){
   let activity=performance.now()
-  async function deliver(index,blob,stalled=false){
+  async function deliver(index,blob,stalled=false,partial){
    const [path,flipY,backup,hash]=files[index]
-   const answer=await request(path,flipY,blob,backup,hash,stalled)
+   const answer=await request(path,flipY,blob,backup,hash,stalled,partial)
    try{postMessage([path,answer],answer?.bitmap?[answer.bitmap]:[])}
    catch{answer?.bitmap?.close();postMessage([path,null])}
   }
   async function unpack(url,order){
-   let cursor=0,reader,stalled=false
-   const guard=idleLimit(null,3300)
+   let cursor=0,reader,stalled=false,chunks=[],count=0
+   const guard=idleLimit(null,2250)
    try{
     const response=await fetch(url,{priority:'low',credentials:'same-origin',signal:guard.signal})
     if(!response.ok)throw Error('Could not load launch pack')
@@ -133,7 +133,6 @@ function loadMaps(files,groups,mirror,idleLimit,imageBytes){
     if(length&&!response.headers.has('Content-Encoding')&&
        length!==order.reduce((total,[,bytes])=>total+bytes,0))return
     reader=response.body.getReader()
-    let chunks=[],count=0
     const copy=retain?[]:null
     while(cursor<order.length){
      const {value,done}=await reader.read()
@@ -158,6 +157,10 @@ function loadMaps(files,groups,mirror,idleLimit,imageBytes){
     reader?.releaseLock()
     // Recover a truncated transfer from the ordinary, versioned files.
     // Never redownload a completed image or wait for a second full pack.
+    if(count){
+     const [index,size,type]=order[cursor++]
+     deliver(index,null,stalled,{head:new Blob(chunks,{type}),size,type})
+    }
     for(;cursor<order.length;cursor++)deliver(order[cursor][0],null,stalled)
    }
   }
@@ -262,10 +265,13 @@ function assets(offline,sidecars=false){
   api.onLoad({filter:/.*/,namespace:'noel'},()=>{
    const surfaces=offline?'':versioned('fabrics.js')
    const decoder=offline?'':versioned('weave.js')
+   // The decoder starts on a gift tap, without a separate round trip.
+   // Keep the ordinary URL for pages where Blob workers are restricted.
+   const weave=offline||sidecars?'':fs.readFileSync('weave.js','utf8')
    const urls=Object.fromEntries(localArt.map(f=>[f,offline?dataURI(f):f+'?v='+digest(fs.readFileSync(f)).slice(0,12)]))
    const imports=offline?POP_MART_CATALOG.map((m,i)=>"import m"+i+" from './"+m.scene.file+"'").join('\n'):''
    const lookup=offline?POP_MART_CATALOG.map((m,i)=>"'"+m.id+"':m"+i).join(','):''
-   return {contents:imports+'\nexport const surfaceURL='+JSON.stringify(surfaces)+',decoderURL='+JSON.stringify(decoder)+',online='+String(!offline&&!sidecars)+', localLibrary='+String(sidecars)+', pictures='+JSON.stringify(urls)+', inline={'+lookup+'}',resolveDir:process.cwd()}
+   return {contents:imports+'\nexport const surfaceURL='+JSON.stringify(surfaces)+',decoderURL='+JSON.stringify(decoder)+',decoderSource='+JSON.stringify(weave)+',online='+String(!offline&&!sidecars)+', localLibrary='+String(sidecars)+', pictures='+JSON.stringify(urls)+', inline={'+lookup+'}',resolveDir:process.cwd()}
   })
   if(!offline){
    // Emit versioned descriptors so only the selected toys are fetched.

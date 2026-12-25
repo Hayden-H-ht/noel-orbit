@@ -8,21 +8,23 @@ import {treeJewels,treeFoot,treeRibbons} from './yuletide.js'
 // Reserve the original random choices now, in their original order. A
 // background tree can then grow in parallel with the parcels and bed,
 // without changing any twigs, colors or subsequent draws in the scene.
-export function treePlan(){
+export const treePosition=[2.214,.014,-1.05]
+export function treePlan(rng=rand){
+ const seed=rng.state()
  const foliage=[],ornaments=[]
  for(let j=0;j<24;j++){
   const u=j/24,r=1.055*(1-u)+.085,n=6+Math.floor(15*(1-u))
   for(let k=0;k<n;k++){
-   const a=tau*(k/n+j*.381)+rand()*.14,y=.41+u*2.276,off=.06+rand()*.22
-   const len=r*(.87+rand()*.19)
-   foliage.push([a,y,off,len,PI*.5+.25-u*.91+rand()*.23,rand()-.5,PI*.36-u*.5+rand()*.3,(k%2?1:-1)*.88])
+   const a=tau*(k/n+j*.381)+rng()*.14,y=.41+u*2.276,off=.06+rng()*.22
+   const len=r*(.87+rng()*.19)
+   foliage.push([a,y,off,len,PI*.5+.25-u*.91+rng()*.23,rng()-.5,PI*.36-u*.5+rng()*.3,(k%2?1:-1)*.88])
   }
  }
  for(let i=0;i<87;i++)if(i%9!==2&&i%7!==0){
   const u=(i+.5)/87
-  ornaments[i]=[(.058+rand()*.046)*(1-u*.31),Math.floor(rand()*6)]
+  ornaments[i]=[(.058+rng()*.046)*(1-u*.31),Math.floor(rng()*6)]
  }
- return {foliage,ornaments}
+ return {seed,foliage,ornaments}
 }
 function branches(tree,spruce,plan){
  let leaves=mat(0xfffdeb,{map:spruce,alphaTest:.34,side:T.DoubleSide,specular:0x080b02})

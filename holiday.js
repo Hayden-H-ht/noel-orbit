@@ -5,7 +5,7 @@ import {furniture,binding,fringe,shapeQuilt,newQuilt} from './berth.js'
 import {starGifts,cartons,ribbonViews} from './gift-layout.js'
 import {wrappedGift} from './parcel.js'
 import {drawerContents,dreamBear} from './keepsakes.js'
-import {treePlan,assembleTree} from './evergreen.js'
+import {treePlan,treePosition,assembleTree} from './evergreen.js'
 import {floating,fixtures} from './cabin.js'
 import {POP_MART_SERIES} from './popmart.js'
 import {makePopBox} from './carton.js'
@@ -30,7 +30,7 @@ function packageHit(p){
   return false
  }
 }
-export const tree=group(scene,2.214,.014,-1.05)
+export const tree=group(scene,...treePosition)
 // Reserve every draw before the asynchronously painted needles. The
 // following branches, light strings and gifts keep their original seed.
 const spruce=surface('spruce',1024,1024,rand.state())
@@ -90,7 +90,7 @@ export function mattress(p,r){
  return h
 }
 export function bedroom(clickBed,clickDrawer,play,notify,pantry){
- const {frames,quilt,cloth,berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine}=fixtures.furniture||furniture()
+ const {frames,quilt,cloth,fringe:tied,berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine}=fixtures.furniture||furniture()
  delete fixtures.furniture
  scene.add(berth,bear);floating(bear,.98)
  Object.assign(fixtures,{berth,bear,sleeper:hidden,cabinet,readingLamp,shade,bulb,shine})
@@ -102,8 +102,8 @@ export function bedroom(clickBed,clickDrawer,play,notify,pantry){
  lastFold=0
  blanketGeo=cloth||newQuilt()
  duvet.name='Quilt • moving Fair Isle hem'
- mesh(duvet,blanketGeo,quilt);hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo)
- hemStep();knotStep(0)
+ mesh(duvet,blanketGeo,quilt);hemStep=binding(duvet,blanketGeo,69,85);knotStep=fringe(duvet,blanketGeo,tied)
+ hemStep()
  hit(duvet,()=>fold?'盖好被子':'掀开被子',()=>{fold=!fold;clickBed()})
  scene.add(cabinet)
  for(const [j,d]of frames.entries()){

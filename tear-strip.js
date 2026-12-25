@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {texture,mesh,mat,clamp,smooth,PI} from './world.js'
-const stamps=new Map()
+const stamps=new Map(),uncut=new Map()
 function ribbon(paper,ink,foil){
  const key=paper+ink+foil
  if(stamps.has(key))return stamps.get(key)
@@ -33,7 +33,9 @@ function ribbon(paper,ink,foil){
 // Progress moves a line of separation along the fixed edge. The lifted
 // length curls toward the hand while the untouched end stays on the box.
 export function peelStrip(parent,{width,height,ink='#694827',paper='#f5dfb8',foil=false}){
- const n=64,h=4,g=new T.PlaneGeometry(width,height,n,h)
+ const n=64,h=4,key=width+'x'+height,original=uncut.get(key)
+ // Each player still pulls a completely independent dynamic sheet.
+ const g=original?new T.BufferGeometry().copy(original):new T.PlaneGeometry(width,height,n,h)
  const strip=mesh(parent,g,ribbon(paper,ink,foil))
  strip.frustumCulled=false;strip.name=foil?'Heat-sealed rim':'Perforated paper pull'
  const a=g.attributes.position
@@ -68,6 +70,10 @@ export function peelStrip(parent,{width,height,ink='#694827',paper='#f5dfb8',foi
   }
   a.needsUpdate=true;g.computeVertexNormals()
  }
- set(0)
+ if(original){last=old=0;dir=1;strip.frustumCulled=true}
+ else{
+  set(0)
+  if(uncut.size<10)uncut.set(key,new T.BufferGeometry().copy(g))
+ }
  return {set,strip,dispose:()=>g.dispose()}
 }

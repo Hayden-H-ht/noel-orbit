@@ -1,3 +1,4 @@
+import {unpackBoards} from './board-stock.js'
 import * as T from 'three'
 import {clipHull} from './hull-view.js'
 import {adoptParcel,parcelPaints} from './parcel.js'
@@ -69,14 +70,16 @@ function install(data,tree,spruce){
   tree.add(...root.children.slice())
   return top
  }
+ if(data.boards)unpackBoards(data.boards,geometry)
  if(data.parcel)adoptParcel(data.parcel,parts[data.parcel.root],geometry)
  const live={},node=i=>parts[i]
  for(const [key,id]of Object.entries(data.controls)){
   if(key!=='hull')live[key]=Array.isArray(id)?id.map(node):node(id)
  }
  if(data.room){
-  const {frames,quilt,cloth,props}=data.room
+  const {frames,quilt,cloth,props,fringe}=data.room
   live.furniture={frames:frames.map(node),quilt:materials[quilt],cloth:geometry[cloth],
+   fringe:fringe&&{g:geometry[fringe.geometry],data:fringe.data,knots:fringe.knots},
    ...Object.fromEntries(Object.entries(props).map(([k,i])=>[k,node(i)]))}
  }
  live.blinds=bindShutters(live.compass,data.shutters.map(([i,y,index,s])=>({g:node(i),y,index,s})))
@@ -112,7 +115,7 @@ export async function adoptCabin(renderer){
   worker.onmessage=e=>finish(e.data)
   worker.onmessageerror=()=>finish(null)
   worker.onerror=e=>{e.preventDefault();finish(null)}
-  try{worker.postMessage({plan,position:tree.position.toArray()})}
+  try{worker.postMessage({seed:plan.seed,position:tree.position.toArray()})}
   catch{finish(null)}
  })
 }
