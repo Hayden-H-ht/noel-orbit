@@ -1,3 +1,4 @@
+import {Texture,SRGBColorSpace} from 'three'
 import {printPanel} from './paper-print.js'
 import {surfaceURL} from 'noel:assets'
 import {texture,ready} from './world.js'
@@ -60,9 +61,11 @@ export function pantryThread(){
 export function surface(key,w,h,seed,panel){
  const paint=c=>panel?printPanel(c,panel):paintSurface(c,key,seed)
  if(!surfaceURL||!globalThis.Worker||!globalThis.OffscreenCanvas)return texture(w,h,paint)
- // Don't allocate and upload a blank fabric while the worker paints.
- // The real image is installed before the first visible draw.
- const tex=texture(1,1,()=>{})
+ // A hidden warm-up can sample a pending map. Leave its version at zero
+ // so Three binds the empty default without allocating immutable 1x1
+ // storage. The first upload must use the worker's full image dimensions.
+ const tex=new Texture()
+ tex.colorSpace=SRGBColorSpace;tex.anisotropy=12
  ready.push(new Promise((resolve,reject)=>{
   const timer=setTimeout(fallback,25000)
   jobs.set(key,bitmap=>{

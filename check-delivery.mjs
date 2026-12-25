@@ -250,6 +250,34 @@ for(const path of oldFiles){
  assert(!boot.includes(bytes.subarray(600,744).toString('base64')),path+' is inline')
 }
 
+// Let the renderer prepare its shaders before the spruce worker replies.
+// Uploading a placeholder here would reserve an immutable 1x1 allocation.
+{
+ const ready=[]
+ let thread
+ const lib=await bundle('surface.js',false,{globalName:'sheets',external:['./world.js','three']})
+ const sheets=runInNewContext(lib+'\nsheets',{
+  Worker:class{constructor(){thread=this}postMessage(){}},OffscreenCanvas:class{},
+  setTimeout(){},clearTimeout(){},
+  document:{createElement(){return {getContext(){return {transferFromImageBitmap(){}}}}}},
+  require(name){
+   if(name==='three')return T
+   assert.equal(name,'./world.js')
+   return {ready,texture:(w,h)=>new T.CanvasTexture({width:w,height:h})}
+  }
+ })
+ const tex=sheets.surface('spruce',1024,1024,0)
+ assert.equal(tex.version,0)
+ assert.equal(tex.image,null)
+ assert.equal(ready.length,1)
+ thread.onmessage({data:{key:'spruce',bitmap:{width:1024,height:1024}}})
+ assert.equal(await ready[0],tex)
+ assert.equal(tex.version,1)
+ assert.equal(tex.image.width,1024)
+ assert.equal(tex.image.height,1024)
+ assert.equal(tex.anisotropy,12)
+ assert.equal(tex.colorSpace,T.SRGBColorSpace)
+}
 // Exercise the WebView fallback against the exact compressed payload.
 const raw=fs.readFileSync(POP_MART_CATALOG[0].detail.file)
 const native=globalThis.DecompressionStream
