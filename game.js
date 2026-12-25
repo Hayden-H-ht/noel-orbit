@@ -740,13 +740,19 @@ export async function create(renderer,notify=()=>{},play=()=>{},update=()=>{},sh
  function resize(w,h){
  if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false)
  film.size(w,h);hands.resize(w,h);fireworks.resize(h);friend.resize(w,h)
+ configureView(w,h)
+ }
+ function configureView(w,h){
  camera.aspect=w/h;camera.fov=clamp(62+Math.max(0,1.42-camera.aspect)*35,62,98);camera.updateProjectionMatrix()
  }
  // Start linking shader variants as the network finishes the cabin images.
  if(boarding)await boarding(73)
  reset()
  if(boarding){
-  fixedTransforms(scene,fixtures.hull)
+  // Prime the same view that will be visible after boarding. Keep the
+  // hidden target at 1×1 until the full camera and UI are ready.
+  configureView(innerWidth,innerHeight)
+  fixedTransforms(scene,fixtures.hull,camera,presents,renderer)
   fixtures.lights.quality(boarding.quality)
   fixtures.lights.view(true)
  }

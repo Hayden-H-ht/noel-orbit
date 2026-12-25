@@ -1,6 +1,6 @@
 import {Texture,Vector2,Box2} from 'three'
 
-// The launch image carries only the original JPEG blocks visible from
+// The launch image carries only the original texture blocks visible from
 // the cabin, including camera movement, rotation and the filtering margin.
 // Each destination is the original full-size native texture. UVs, sampling,
 // shading and the interactive scene are independent of the transport.
@@ -101,7 +101,7 @@ async function backgroundImage(url,slot,defer){
   try{
    for(;;){
     const {done,value}=await reader.read()
-    if(done)return new Blob(chunks,{type:'image/jpeg'})
+    if(done)return new Blob(chunks,{type:url.split('?')[0].endsWith('.webp')?'image/webp':'image/jpeg'})
     chunks.push(value);offset+=value.byteLength
     if(offset<end&&defer()){
      await reader.cancel()

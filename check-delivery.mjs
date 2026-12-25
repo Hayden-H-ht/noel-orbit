@@ -60,7 +60,7 @@ for(const [source,{source:digest,tiles,width}] of Object.entries(manifest)){
   assert.equal(route[i].width,part.width)
  }
  if(tiles.length>1){
-  assert.equal(width,source==='moon2k.jpg'?2048:4096)
+  assert.equal(width,['moon2k.jpg','earth_lights_2048.png'].includes(source)?2048:4096)
   const cell=64,cols=width/cell,grid=new Uint8Array(cols*cols/2)
   for(const [i,part] of tiles.entries()){
    assert.deepEqual(route[i].areas,part.areas)
@@ -98,7 +98,7 @@ for(const [url,order]of groups){
   const [original,canvas]=jobs[index],file=original.split('?')[0]
   assert.equal(original,ref(file))
   assert.equal(type,file.endsWith('.webp')?'image/webp':'image/jpeg')
-  assert.equal(canvas,file.endsWith('-face.jpg'))
+  assert.equal(canvas,/-face\.(jpg|webp)$/.test(file))
   assert.deepEqual(bytes.subarray(start,start+size),fs.readFileSync(file))
   start+=size
  }
@@ -234,6 +234,29 @@ for(let i=1;i<=8;i++)assert(firstMaps.includes(ref('packaging/0'+i+'.jpg')))
  }
  assert.deepEqual([...geom.index.array],order)
  assert.deepEqual([...geom.attributes.position.array],positions)
+ // A gap between visible sections requires index byte offsets. Without
+ // multi-draw, the full original strip is submitted, in either index type.
+ for(const Index of [Uint16Array,Uint32Array]){
+  const g=geom.clone()
+  g.setIndex(new T.BufferAttribute(new Index(order.map(n=>n<3?n:n>5?n-3:n+3)),1))
+  const test=new T.Mesh(g,wall.material)
+  clipHull(test,hullBounds(test))
+  camera.position.set(-23,0,45);camera.updateMatrixWorld()
+  for(const multi of [true,false,true]){
+   test.onBeforeRender(null,{shipCamera:camera,shipMulti:multi},camera,g)
+   assert.deepEqual(g.drawRange,{start:0,count:20736})
+   if(multi){
+    const spans=test.shipSpans
+    assert.equal(spans.length,2)
+    assert.deepEqual([...spans.starts.slice(0,2)],[0,13824*Index.BYTES_PER_ELEMENT])
+    assert.deepEqual([...spans.counts.slice(0,2)],[6912,6912])
+   }else assert.equal(test.shipSpans,null)
+   test.onAfterRender(null,null,camera,g)
+   assert.equal(test.shipSpans,null)
+   assert.deepEqual(g.drawRange,{start:0,count:Infinity})
+  }
+  g.dispose()
+ }
  wall.material.transparent=true
  assert.equal(hullBounds(wall),undefined)
 }

@@ -43,7 +43,7 @@ export function parcelShades(scene,parcels){
 
 // A closed drawer or a hidden carton may contain hundreds of leaves.
 // Retain the unmodified world matrices until a visible ancestor moves.
-export function fixedTransforms(scene,hull){
+export function fixedTransforms(scene,hull,camera,presents,renderer){
  // The cabin and its baked structural meshes never move in ship space.
  // Keep the controls, tree, lights and movable furniture on normal updates.
  function stand(o){o.updateMatrix();o.matrixAutoUpdate=false}
@@ -57,5 +57,39 @@ export function fixedTransforms(scene,hull){
   }
   native.call(this,force)
  }
- scene.traverse(o=>{if(o.children.length&&o.updateMatrixWorld===native)o.updateMatrixWorld=update})
+ scene.shipCamera=camera
+ scene.shipMulti=renderer.extensions.has('WEBGL_multi_draw')
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  scene.shipMulti=renderer.extensions.has('WEBGL_multi_draw')
+ })
+ scene.traverse(o=>{
+  if(o.children.length&&o.updateMatrixWorld===native)o.updateMatrixWorld=update
+  const m=o.material
+  if(m&&o.isMesh&&!o.isInstancedMesh&&!o.isSkinnedMesh&&!o.morphTargetInfluences&&
+   (m.isMeshPhongMaterial||m.isMeshBasicMaterial)&&!m.transparent)o.shipSurface=m
+ })
+ for(const p of presents){
+  const root=p.o
+  const nativeUpdate=root.updateMatrixWorld
+  let initialized=false
+  const local=new T.Matrix4()
+  const volume=new T.Sphere(),world=new T.Sphere()
+  volume.center.y=p.s*p.boxHeight*.5
+  volume.radius=p.s*1.28
+  root.updateMatrixWorld=function(force){
+   const closed=!p.opening&&!p.popOpening&&(p.star?p.closed?.visible:p.wrap?.parent===this)
+   if(!closed||!this.visible){
+    this.shipBounds=null
+    initialized=false
+    nativeUpdate.call(this,force)
+    return
+   }
+   if(this.matrixAutoUpdate)this.updateMatrix()
+   if(!force&&initialized&&local.equals(this.matrix))return
+   nativeUpdate.call(this,true)
+   local.copy(this.matrix)
+   this.shipBounds=world.copy(volume).applyMatrix4(this.matrixWorld)
+   initialized=true
+  }
+ }
 }

@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import {createHash} from 'node:crypto'
 import path from 'node:path'
 import {build} from 'esbuild'
+import {shipRenderer} from './ship-renderer.mjs'
 import {POP_MART_CATALOG} from './pop-catalog.js'
 
 const digest=data=>createHash('sha256').update(data).digest('hex')
@@ -269,7 +270,7 @@ function assets(offline,sidecars=false){
 }
 export async function bundle(file,offline=true,options={}){
  const {sidecars=false,...settings}=options
- const out=await build({entryPoints:[file],bundle:true,minify:true,charset:'utf8',format:'iife',plugins:[assets(offline,sidecars)],
+ const out=await build({entryPoints:[file],bundle:true,minify:true,charset:'utf8',format:'iife',plugins:!offline&&file==='play.js'?[shipRenderer,assets(offline,sidecars)]:[assets(offline,sidecars)],
    loader:{'.bin':'binary','.gz':'binary','.glb':'binary','.png':'dataurl','.jpg':'dataurl','.mp3':'dataurl','.webp':'dataurl'},
    write:false,legalComments:'inline',target:'es2022',...settings})
  return out.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')
@@ -342,7 +343,7 @@ if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve('build.mjs')){
  const args=[...files.map(versioned),...files.map(f=>fs.readFileSync(f,'utf8'))]
  const hull='<script>('+startCabin+')(...'+JSON.stringify(args).replace(/<\/script/gi,'<\\/script')+')</script>'
  const camera='<script>('+prepareCamera+')()</script>'
- const main=shell.replace('<style>',()=>hull+queue+'<style>').replace('</canvas>','</canvas>'+camera).replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
+ const main=shell.replace('<style>',()=>queue+hull+'<style>').replace('</canvas>','</canvas>'+camera).replace(/^ *<input id="meshFile"[^>]*>\r?\n/m,'').replace('<script>/*game*/</script>',()=>script)
  write('index.html',(main+licenses()).replaceAll('\r\n','\n'))
  // Old bookmarks lead to the same full web game, preserving direct series links.
  const redirect=`<!doctype html>

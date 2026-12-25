@@ -1,8 +1,8 @@
-import {Box3,Frustum,Matrix4} from 'three'
+import {Frustum,Matrix4} from 'three'
 
 // Large opaque batches follow the order of the original ship sections.
 // Store conservative bounds in the worker, without reordering any indices.
-const stride=768*3
+const stride=384*3
 const sections=new WeakSet()
 export function isSection(mesh){return sections.has(mesh)}
 export function hullBounds(mesh){
@@ -27,33 +27,64 @@ export function hullBounds(mesh){
  return boxes
 }
 
-// Only skip runs completely outside the eye frustum. Keep all triangles
-// between the first and last potentially visible run in one draw call.
-// The temporary range never affects ray tests, shadows or other cameras.
+// A column of the ship may be behind the eye even when both ends
+// of the same mesh are visible. Group consecutive in-view chunks and
+// submit them in the original order. A single full range is always a
+// safe fallback for browsers that lack WEBGL_multi_draw.
 export function clipHull(mesh,limits){
  sections.add(mesh)
- const boxes=[]
- for(let i=0;i<limits.length;i+=6){
-  const bounds=new Box3()
-  bounds.min.fromArray(limits,i);bounds.max.fromArray(limits,i+3)
-  boxes.push(bounds.expandByScalar(.002))
- }
+ const n=limits.length/6,g=mesh.geometry
  const clip=new Matrix4(),previous=new Matrix4().makeScale(0,0,0),frustum=new Frustum()
- let start=0,count=Infinity
+ const spans={starts:new Int32Array(n),counts:new Int32Array(n),length:0}
+ const bytes=g.index.array.BYTES_PER_ELEMENT
+ let start=0,count=Infinity,lastMulti
+ function outside(i){
+  for(let j=0;j<6;j++){
+   const plane=frustum.planes[j],{x,y,z}=plane.normal
+   if(x*limits[x<0?i:i+3]+y*limits[y<0?i+1:i+4]+z*limits[z<0?i+2:i+5]+plane.constant<-.004)return true
+  }
+  return false
+ }
+ function ranges(multi){
+  spans.length=0
+  let first=0,end=n
+  while(first<end&&outside(first*6))first++
+  while(end>first&&outside((end-1)*6))end--
+  start=Math.min(g.index.count,first*stride)
+  count=Math.min(g.index.count,end*stride)-start
+  if(!multi||end-first<3)return
+  let left=first
+  for(let pos=first+1;pos<end;){
+   if(!outside(pos*6)){pos++;continue}
+   const gap=pos++
+   while(pos<end-1&&outside(pos*6))pos++
+   // Don't fragment an otherwise contiguous draw for a tiny gap.
+   if(pos-gap<2)continue
+   spans.starts[spans.length]=left*stride*bytes
+   spans.counts[spans.length++]=(gap-left)*stride
+   left=pos
+  }
+  if(spans.length){
+   spans.starts[spans.length]=left*stride*bytes
+   spans.counts[spans.length++]=start+count-left*stride
+  }
+ }
  mesh.onBeforeRender=function(renderer,scene,camera,g){
+  const multi=scene?.shipCamera===camera&&scene.shipMulti
   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(this.matrixWorld)
-  if(!clip.equals(previous)){
+  if(!clip.equals(previous)||multi!==lastMulti){
    previous.copy(clip)
    frustum.setFromProjectionMatrix(clip)
-   let first=0,end=boxes.length
-   while(first<end&&!frustum.intersectsBox(boxes[first]))first++
-   while(end>first&&!frustum.intersectsBox(boxes[end-1]))end--
-   start=Math.min(g.index.count,first*stride)
-   count=Math.min(g.index.count,end*stride)-start
+   ranges(multi)
+   lastMulti=multi
   }
+  this.shipSpans=spans.length?spans:null
   g.setDrawRange(start,count)
  }
- mesh.onAfterRender=function(renderer,scene,camera,g){g.setDrawRange(0,Infinity)}
+ mesh.onAfterRender=function(renderer,scene,camera,g){
+  this.shipSpans=null
+  g.setDrawRange(0,Infinity)
+ }
 }
 
 // A browser without the assembly worker uses the same bounds and meshes.
